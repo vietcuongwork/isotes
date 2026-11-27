@@ -31,9 +31,17 @@ With the argument `weekly`, or a prompt starting `[weekly-retro:scheduled]`, fol
 - **Model change**: list rules that compensate for model behaviour (not user preferences) and propose removing one at a time, checking the next few sessions for regressions. _Use when_ the session ran on a newer model than the last retro.
 - **Principle pruning**: take the last 4 weekly reports (`~/.claude/usage/<week>.json`) whose `fingerprints` list `.claude/principles/` files. For each principle with no `typed` or `called` use in any of them, propose a vault `Tasks_backlog.md` item "drop or reword its use-when line?"; the user decides each one. Fewer than 4 such reports: say so and prune nothing. _Use when_ any retro runs.
 
-4. Present these candidates to the user, in order of severity.
+4. Filter the candidates that add prose (a rule line in a skill, a rule file, CLAUDE.md or AGENTS.md):
+   - **Second occurrence.** Keep one only when the same class of setback happened in two features; cite both. A first occurrence stays a lesson in the review note's "What planning missed", and the next retro counts it.
+   - **Class, not instance.** Word the rule for the class ("open the installed source for every API a snippet calls"), with the instances as examples, and merge any existing rule it covers into it.
+   - **One in, one out.** Each added rule names a rule it removes or merges: one no Deviation line or review has cited since it was written, or one the new rule covers. Name none only with the reason.
+   - A deterministic check (lint rule, script, hook) passes without the filter, and it deletes the prose rule it replaces.
 
-5. Each suggestion the user accepts is applied per "Smallest steps" (AGENTS.md) — retro proposes, it doesn't edit.
+   The harness grew by about a line per feature while the same setback layers recurred (see the vault's `Feat_*_review` tallies), so a rule earns its context load only by covering a class.
+
+5. Present the candidates that pass to the user, in order of severity, each with its two occurrences and its removal.
+
+6. Each suggestion the user accepts is applied per "Smallest steps" (AGENTS.md) — retro proposes, it doesn't edit.
 
 ## Reference
 

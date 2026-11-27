@@ -18,7 +18,7 @@ The user hands you one **phase** of `Feat_{slug}_planning.md` to run without per
 - The phase starts in a session that hasn't run one yet. If this session already ran a phase to its Demo, run `/preserve` and hand over its `/recall` line: a phase needs the room for its Demo and report.
 - Record `git status --porcelain` as the baseline, so the end report separates this phase's changes from work already in progress. If it covers an earlier phase, ask whether to commit that first: a phase should start from a committed Demo.
 - If the phase has `[Live]` tasks that change `src/`, smoke-test first with `verify-isotes` (CLI): Doctor → `doctor: ok`, then `scripts/green.sh check`. `same`: the last green Demo ran on this `src`, so it stands in for the flow. `changed`: `.sim/cu.sh mark`, the golden-path flow (that skill's Drive command) green, then `.sim/cu.sh show` with no ERROR lines. Broken → stop and report before task 1. When the flow was skipped and the first `[Live]` Verify fails, run golden-path before blaming the task.
-- Read the spec, this phase, `Feat_{slug}_implementation.md`, and the `implementing-tasks` skill (Deviation labels, Plan drift, Setbacks). Also read the `verify-isotes/features/` note for each screen the phase touches (`features/README.md` maps them), so a check starts from the saved labels and selectors.
+- Read the spec, this phase, `Feat_{slug}_implementation.md`, and the `implementing-tasks` skill (Deviation lines, Plan drift, Setbacks). Also read the `verify-isotes/features/` note for each screen the phase touches (`features/README.md` maps them), so a check starts from the saved labels and selectors.
 
 Done when the phase is identified, its blockers are done, the session is fresh, and the baseline is recorded.
 
@@ -42,7 +42,7 @@ Stop, report where you are, and wait for the user when:
 - The next change touches a file no task in this phase names, or installs a package the phase doesn't list.
 - A Verify line, acceptance criterion, or existing test assertion looks wrong: changing it needs the user's OK (CLAUDE.md "Frozen targets").
 
-Once the user answers, log it on that task's Q&A line as `Q (hand-back) … → A …`. An answer that changes the code also gets its Deviation (`decision`) or Design choices line, and the task is edited in place in the planning note, prose and code blocks, with `· changed in implementation` (`feature-workflow` Step 3).
+Once the user answers, log it on that task's Q&A line as `Q (hand-back) … → A …`. An answer that changes the code also gets its Deviation or Design choices line, and the task is edited in place in the planning note, prose and code blocks, with `· changed in implementation` (`feature-workflow` Step 3).
 
 ## 3. Finish at the Demo
 

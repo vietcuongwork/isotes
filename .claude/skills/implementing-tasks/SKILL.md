@@ -1,6 +1,6 @@
 ---
 name: implementing-tasks
-description: Bookkeeping rules for implementing a Feat_ planning task or a Fix_ task in isotes: Open checks, Caught late, Deviation labels, Plan drift, Spin-offs, Setbacks. Read before the first task of a feature or Fix_ note, and when /autopilot hits a failed Verify or a plan-drift finding.
+description: Bookkeeping rules for implementing a Feat_ planning task or a Fix_ task in isotes: Open checks, Caught late, Deviation lines, Plan drift, Spin-offs, Setbacks. Read before the first task of a feature or Fix_ note, and when /autopilot hits a failed Verify or a plan-drift finding.
 ---
 
 # Implementing tasks: bookkeeping
@@ -19,19 +19,13 @@ Moved out of the `feature-workflow` skill's Step 3 so it loads only when a task 
 - **Caught late** — when a Demo or a later task fails on something a check
   moved off its task (Step 2's tag and Verify rules) would have caught, the
   task that fixes it writes `caught late, check deferred from T{n}` on its
-  Deviation line, with a `spec`, `context` or `verify` label. `/retro` counts
-  these against `Ref_usage-report` → Current focus.
-- **Deviation label** — a Deviation line starts `**Deviation (<label>):**`
-  with exactly one label: `spec` (the spec or plan was wrong or missed a
-  case), `context` (a fact about the code or a library the agent didn't
-  have), `verify` (the check was wrong, flaky, too slow, or let a failure
-  through), `env` (tooling, simulator, Metro or browser setup), `state`
-  (leftover app, database or simulator state), `observe` (the agent couldn't
-  see what happened), `decision` (a choice the user made that the plan
-  didn't record). `spec`, `context` and `verify` count as rework in the
-  weekly report, `env`, `state` and `observe` as friction. The Spec half of
-  `review-two-axis` flags a missing, unknown or doubled label. `Fix_` notes
-  are exempt.
+  Deviation line. `/retro` counts these against `Ref_usage-report` →
+  Current focus.
+- **Deviation line** — during implementation it starts `**Deviation:**`
+  with no label and says what the plan said, what the code does, and why.
+  The review session adds the labels (`feature-workflow` Step 4), because
+  three of six features left labels out under task load and the review
+  re-derived them anyway. `Fix_` notes keep unlabelled lines.
 - **Plan drift** — when a finding changes what later tasks build: record
   the detail by size (Deviation line / `Debug_` / `Investigate_` chain, per
   "Issue Scoping"), then fix the planning note in place with a one-line

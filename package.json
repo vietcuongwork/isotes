@@ -79,6 +79,7 @@
     "lint": "expo lint",
     "test": "jest",
     "design:check": "node scripts/design-check/index.js",
+    "plan:check": "node scripts/plan-check/index.js",
     "check": "tsc --noEmit && expo lint --max-warnings 0 && prettier --check src && jest"
   },
   "jest": {
