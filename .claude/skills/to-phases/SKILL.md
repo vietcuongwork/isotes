@@ -12,8 +12,9 @@ Turn a reviewed `Feat_{slug}_spec.md` into **phases**: tracer-bullet vertical sl
 - The spec: numbered user stories, acceptance criteria, testing decisions.
 - `GLOSSARY.md` (if it exists) for names, and the accepted ADRs in the area you're touching (`documentation/adr/README.md`).
 - The code each user story touches. Look for prefactoring: "make the change easy, then make the easy change."
+- Each outside artifact a task will write to or copy from (a design canvas, a board): open its index and confirm the named board or file is there. A plan that named a canvas without opening it sent a board task to a canvas with no matching board, and the spec had to be reworded mid-implementation.
 
-Done when, for every user story, you can name the modules it touches, from where its data lives to where the user sees it. A story may touch one layer or many; the feature's scope decides.
+Done when, for every user story, you can name the modules it touches, from where its data lives to where the user sees it, and every outside artifact a task names is confirmed by file name. A story may touch one layer or many; the feature's scope decides.
 
 ## 2. Draft the phases
 
@@ -59,6 +60,10 @@ A task that renames, removes or replaces a labelled element, or puts a new scree
 An `accessible` row or card exposes one joined label, so wrapping texts in one replaces their labels. Its flows and **Verify** lines match the whole label by regex (`".*, You paid, \\$7\\.25"`), and a size inside it is measured from a screenshot.
 
 Write each **Verify** as something only the change can produce (a db row, a trait), never a label that is always on screen. For a race guard, plan the widened-race run: a temporary delay, two parallel taps, guard on and off.
+
+A **Verify** names its fixture by the trip's flow and the person's role ("the one person in no expense on the check folder's trip"), never by a person's name. Names planned for one feature (Hoa, Mai, Linh) didn't exist on the simulator three times, and each check ran on whoever was there.
+
+A temporary seam (a delay knob, a debug log) that a later Demo or acceptance check needs stays in the code until the acceptance task. That task saves it as the check's patch (`git diff` into `<name>.patch`, with a `# Needs:` header, `verify-isotes` features README) and then removes it, so `ctr.sh --with-temp` can re-run the check later. A plan that removed a delay knob in a middle phase made two later checks re-add it by hand and restore the hook from a copy.
 
 A **Verify** that depends on simulator state no flow sets (the hardware keyboard, the pasteboard) says how to set that state, and a baseline task checks it before the first shot. Keyboard-up shots planned without this showed no keyboard, and the gap lasted until acceptance.
 

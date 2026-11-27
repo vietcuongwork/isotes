@@ -22,7 +22,10 @@ This directory is the maintained source for verifying isotes' user-facing behavi
 - Pick the flow's trip as the newest by `created_at`: two runs in one minute share a name.
 - Quote rows and tree values in the vault task log; run folders are scratch.
 - Report an unreachable path with the command tried and the unmet precondition; never count a different path as verified.
-- Save each check flow a `[Live]` task writes in `.sim/ctr/<feature-slug>/`, named by the acceptance criterion it checks (`c07-chips.yaml`), with its measuring command (`pixels.sh`, `traits.sh`, `db.sh`) as a comment at the top. The acceptance task re-runs the folder with one `maestro test` call. A task that renames a label greps this folder as well as `flows/`.
+- Save each check flow a `[Live]` task writes in `.sim/ctr/<feature-slug>/`, named by the acceptance criterion it checks (`c07-chips.yaml`), with its measuring command (`pixels.sh`, `traits.sh`, `db.sh`) as a comment at the top. A task that renames a label greps this folder as well as `flows/`.
+- The folder's `setup.yaml` creates its own trip, `Flow ctr-<feature-slug> <MM-DD HH:mm>`, and adds every person the checks need, so no check reads or changes another flow's trip. A check that removes or renames someone does it to a person only that check uses. why: checks that deleted and renamed people on a shared trip needed hand restores, and `cleanup.sh` later deleted that trip with 17 checks tied to it ([[Feat_person-detail_implementation]] T24).
+- Each check's header names its trip by prefix, never with a date stamp (`# Trip: Flow ctr-<feature-slug>`). A check that needs temporary code adds `# Needs: <name>.patch`, a `git diff` saved next to it in the folder.
+- The acceptance task re-runs the folder with `../scripts/ctr.sh <feature-slug> --with-temp`. It runs `setup.yaml`, then each check on the newest trip its header names. It applies a check's patch only for that check, and it writes a PASS/SKIP/FAIL summary file.
 
 ## Feature entry contract
 

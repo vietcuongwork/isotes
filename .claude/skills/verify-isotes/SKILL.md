@@ -63,9 +63,15 @@ IFS='|' read -r A_ID A < <(.claude/skills/verify-isotes/scripts/trip.sh "Flow pa
 
 **Keyboard:** close it with `pressKey: Enter` (Return, or Search on a search field). `hideKeyboard` taps or swipes outside the keyboard, so it can land on a field, fail with nothing to swipe, or blur a search field, which hides its `Clear text` button.
 
-**Writes:** a flow that saves anything creates its own trip, `Flow <flow> <MM-DD HH:mm>`, and never edits or deletes other trips. Flows never delete. A trip seeded by hand follows the same pattern (`Flow <purpose> <MM-DD HH:mm>`); without the stamp, `cleanup.sh` leaves it behind.
+**Clearing a field:** `eraseText` presses backspace from the cursor (up to 50 by default), and a tap puts the cursor where it lands, so text after that point survives. A tap in the middle of a long name once left "Ana-Featherstonehaugh" saved. Clear it by selecting all first: `longPressOn` the field, `tapOn: "Select All"`, then `eraseText: 1` ([Maestro docs](https://docs.maestro.dev/api-reference/commands/erasetext)).
+
+**After a `console.warn`:** the dev warning toast once swallowed the next tap on a button under it, in four runs, with no log line to explain it (cause unconfirmed). Assert the screen changed after that tap, and tap again only if it didn't. Never tap the toast itself (CLAUDE.md, Simulator testing).
+
+**Writes:** a flow that saves anything creates its own trip, `Flow <flow> <MM-DD HH:mm>`, and never edits or deletes other trips. The flows in `flows/` never delete. A check in `.sim/ctr/<slug>/` removes or renames only a person its folder's `setup.yaml` added (`features/README.md`, Proof and skip reporting). A trip seeded by hand follows the same pattern (`Flow <purpose> <MM-DD HH:mm>`); without the stamp, `cleanup.sh` leaves it behind.
 
 **Don't save files while a flow runs:** Metro's fast refresh reloads the app mid-flow (a blue "Refreshing…" banner), and the next step fails on a screen that isn't there.
+
+**Holding a short-lived state:** a flow that asserts a state lasting only while a temporary delay runs (placeholders, a spinner) sets the delay from its steps: count the steps up to the last assert on that state, multiply by about 1.7 s, and double it when an animation runs on screen. A guessed 3000 ms failed three flows in a row. Measured values per screen are in `features/`.
 
 ## Drive headless
 
