@@ -5,7 +5,7 @@ description: Drive isotes (the Expo iOS trip-expense app) on the working simulat
 
 # Verify isotes
 
-isotes is a mobile app: one dev build (`com.anonymous.isotes`) on this checkout's Stim simulator (`stim-isotes` in the main checkout), loading its JS from the Metro Stim runs for that checkout. `scripts/sim-env.sh` prints the simulator's UDID and the Metro port, which can change after a `stim stop`. A user touches it only through the screen; its state lives in `isotes.db` (SQLite) inside the app's data container. Run every command from the repo root. Features and how to reach each: `features/README.md`. Reference files next to this one: `HEADLESS.md` (idb gestures and visual evidence), `MAESTRO-MCP.md` (the Maestro MCP server) and `HELPERS.md` (every script's arguments).
+isotes is a mobile app: one dev build (`com.anonymous.isotes`) on this checkout's Stim simulator (`stim-isotes` in the main checkout), loading its JS from the Metro Stim runs for that checkout. `scripts/sim-env.sh` prints the simulator's UDID and the Metro port, which can change after a `stim stop`. A user touches it only through the screen; its state lives in `isotes.db` (SQLite) inside the app's data container. Run every command from the repo root. Features and how to reach each: `features/README.md`. Reference files next to this one: `HEADLESS.md` (idb gestures and visual evidence), `MAESTRO-MCP.md` (the Maestro MCP server), `HELPERS.md` (every script's arguments) and `SIM.md` (where a file goes in `.sim/`, and how long it stays).
 
 ## Launch
 
@@ -90,14 +90,14 @@ Prove the real user path: the action and the state it leaves, not just the last 
 - **Text attributes** (a placeholder drawn low, clipped or narrow): `scripts/label-read.sh "<placeholder regex>"` (Helpers).
 - **Screenshots** only for a visual check (layout, color, spacing) or a failed check. A failed flow leaves exactly one in its run folder (`find .sim/maestro/<run> -name '*.png'`); read that one, nothing else.
 
-Quote the values (rows, tree lines, log result) in the task's log in the vault's implementation note. That note is where evidence lives; run folders are scratch.
+Quote the values (rows, tree lines, log result) in the task's log in the vault's implementation note. That note is where evidence lives; run folders are scratch. Anything a check writes outside its run folder (a recording, a screenshot set, a comparison) goes in `.sim/scratch/<slug>/` (`SIM.md`).
 
 ## Cleanup
 
-- `flow.sh` deletes a passing run's `device-simulator.log` (about 10 MB of each run's 11) and run folders older than 7 days, keeping `.sim/maestro/home/`. Once findings are quoted in the vault, delete that run's folder sooner: `rm -rf .sim/maestro/<flow>-<time>`.
+- `flow.sh` deletes a passing run's `device-simulator.log` (about 10 MB of each run's 11), cuts a failed run's to its `isotes` lines, and deletes run folders older than 7 days, keeping `.sim/maestro/home/`. Once findings are quoted in the vault, delete that run's folder sooner: `rm -rf .sim/maestro/<flow>-<time>`.
 - Flow runs and tree reads write nothing to `~/.maestro/tests/`, but each MCP driver start (an `xctest_runner_*.log`) and each `maestro list-devices` does: delete the `~/.maestro/tests/<time>/` folders this session created (`ls -lt ~/.maestro/tests | head`).
 - Stop only what this session started, by its background task or PID, such as `caffeinate`. Stim's Metro and simulator stay up between sessions; run `stim stop` only when the user asks, because it shuts the simulator down and frees the Metro port. Never kill by process name; never stop another project's Metro.
-- Run `scripts/cleanup.sh` once, at the end of the work that needs the trips, once the evidence is quoted in the vault: the feature's acceptance task (autopilot and companion mode alike), or the last task of a `Fix_` note or a Small bug's fix. It deletes flow trips, keeping the newest per flow and the baseline trip, and the user's own trips never match the flow-name pattern. A phase Demo or a mid-feature session doesn't run it, because later phases re-use those trips. The run needs no extra go from the user.
+- Run `scripts/cleanup.sh` once, at the end of the work that needs the trips, once the evidence is quoted in the vault: the feature's acceptance task (autopilot and companion mode alike), or the last task of a `Fix_` note or a Small bug's fix. It deletes flow trips, keeping the newest per flow and the baseline trip, and the user's own trips never match the flow-name pattern. A phase Demo or a mid-feature session doesn't run it, because later phases re-use those trips. Right after it, delete the work's files the same way: `rm -rf .sim/scratch/<slug> .sim/frames/*`, then `rm -f .sim/review/<slug>-*`. The run needs no extra go from the user.
 
 ## Helpers
 

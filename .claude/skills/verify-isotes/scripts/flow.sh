@@ -36,7 +36,16 @@ run() {
   find "$out" -name device-simulator.log -delete
 }
 
+# A failed run keeps only the system log's isotes lines (~0.4 MB of ~13.6 MB): the
+# app's own process plus launch, kill and crash lines about it. why: 26 failed runs held 354 MB (2026-11-27)
+trim_log() {
+  find "$out" -name device-simulator.log 2>/dev/null | while read -r log; do
+    grep -F isotes "$log" >"$log.isotes" && mv "$log.isotes" "$log" || rm -f "$log.isotes"
+  done
+}
+
 run "$@" && exit 0
+trim_log
 # The runner logs the app in front as it starts. why: [[Fix_textinput-recycled-placeholder]] Task 2
 front=$(grep -ohm1 'Detected running apps: .*' "$out"/.maestro/tests/*/xctest_runner_*.log 2>/dev/null)
 case $front in *"$BUNDLE"* | '') exit 1 ;; esac

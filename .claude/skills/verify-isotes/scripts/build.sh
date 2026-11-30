@@ -8,6 +8,7 @@ SCRIPTS=.claude/skills/verify-isotes/scripts
 
 mkdir -p .sim/build
 log=.sim/build/build-$(date +%m%d-%H%M%S).log
+ls -t .sim/build/build-*.log 2>/dev/null | tail -n +5 | xargs rm -f || true # the newest 5 logs, this one included
 # Also starts this workspace's Metro if it's down
 if ! stim ios >"$log" 2>&1; then
   echo "build.sh: stim ios failed. Log: $log" >&2

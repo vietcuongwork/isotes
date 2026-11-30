@@ -34,6 +34,8 @@ sqlite3 -readonly "$db" "SELECT count(*) || ' other trips left alone' FROM trips
 xcrun simctl terminate "$SIM" "$BUNDLE" 2>/dev/null || true
 backup=".sim/backup/isotes-$(date +%m%d-%H%M%S)"
 mkdir -p .sim/backup
+# Keep the newest 10 backups, the one written below included. why: 59 had piled up since 2026-10-16
+ls -t .sim/backup/isotes-*.db 2>/dev/null | tail -n +10 | while read -r old; do rm -f "$old" "$old-wal" "$old-shm"; done || true
 for s in "" -wal -shm; do if [ -e "$db$s" ]; then cp "$db$s" "$backup.db$s"; fi; done
 echo "before: $(sqlite3 "$db" "$COUNTS")"
 
