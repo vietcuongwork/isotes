@@ -13,8 +13,8 @@ Spec: `[[Feat_autopilot-all_spec]]`. Plan: `[[Feat_autopilot-all_planning]]`. A 
 | Form | Does |
 |---|---|
 | `/autopilot-all <slug>` | Preflight, build `run.json`, start the driver, watch |
-| `/autopilot-all status <slug>` | Print stage, state, elapsed time and last milestone from `run.json` and `log` (Phase 2) |
-| `/autopilot-all stop <slug>` | End the stage session and the driver, set `stopped (user)` (Phase 2) |
+| `/autopilot-all status <slug>` | Run `status.sh <slug>`: stage, state, elapsed time and last log line. Prints `no run for <slug>` and exits 1 when there is no run folder |
+| `/autopilot-all stop <slug>` | Run `stop.sh <slug>`: ends the driver, then the stage session, and sets `stopped (user)` |
 
 ## Run folder
 
@@ -22,7 +22,7 @@ Spec: `[[Feat_autopilot-all_spec]]`. Plan: `[[Feat_autopilot-all_planning]]`. A 
 
 - `run.json`: the state, described below.
 - `log`: one line per milestone, each starting with its kind (`stage`, `task`, `workaround`, `park`, `commit`, `run end`). The watcher greps on that first word.
-- `stage-<n>.jsonl` and `stage-<n>.err`: stream-json output and stderr of stage `n` (1-based).
+- `stage-<n>.jsonl` and `stage-<n>.err`: stream-json output and stderr of stage `n` (1-based). A resume or a usage-limit retry writes `stage-<n>-a<k>.jsonl` and `.err` for its `k`-th extra session.
 - `driver.out`: the driver's own output.
 
 `run.json` fields:
@@ -31,12 +31,12 @@ Spec: `[[Feat_autopilot-all_spec]]`. Plan: `[[Feat_autopilot-all_planning]]`. A 
 |---|---|
 | `slug`, `branch`, `worktree` | Feature slug, the planning note's Branch value, the worktree path or empty |
 | `cwd` | The main checkout, where every stage runs |
-| `state` | `queued`, `running`, `done` or `stopped` |
+| `state` | `queued`, `running`, `done`, `stopped` (hard stop, with `reason`), `stopped (user)` or `stopped (usage limit)` |
 | `stage` | 1-based number of the current stage, or of the next one to run |
 | `stages` | `[{name, prompt, model, effort}]`, in run order |
 | `pid`, `stage_pid` | The driver's pid (the driver writes it) and the running `claude -p` pid |
 | `started` | Start time, ISO 8601 |
-| `continues` | How many `continue` words in a row the current task has had |
+| `continues`, `last_task` | How many `continue` words in a row the task `last_task` has had. A third in a row is a hard stop. Both reset on a `done` stage |
 | `history` | One `{stage, name, word, cost, secs, exit}` per finished stage |
 | `reason` | Why the run is `stopped`, set only then |
 
@@ -49,9 +49,18 @@ Stage word: the last line of a stage's result text is `done`, `continue <task>`,
 3. **Start.** Run `start.sh <run-dir>`. It starts the driver detached and holds `caffeinate` for the run's length.
 4. **Watch.** Arm both, in this order:
    - Monitor on `tail -F <run-dir>/log | grep --line-buffered -E '^(stage|task|workaround|park|commit|run end)'` with `timeout_ms` 1800000. The cap is 30 minutes, so re-arm it on each expiry while `state` is `running`.
-   - One Bash command with `run_in_background` that loops until `state` is `done` or `stopped`, then prints the final state. Its completion wakes this session for the handoff.
+   - One Bash command with `run_in_background` that loops until `state` is `done` or starts with `stopped`, then prints the final state. Its completion wakes this session for the handoff.
 5. **Say what closing does.** Closing this session loses the live lines and the wake-up, not the run: `/autopilot-all status <slug>` reads `run.json` from any session. A closed lid on battery pauses the run, because `caffeinate` can't prevent that. Don't edit or commit in the main checkout during a `Branch: main` run.
 
 ## Dry run
 
-`dry-run.sh <scenario>` builds a scratch repo and a stub `run.json` (haiku at low effort, a few cents per run) so the driver can be tested without a feature. Scenarios: `ok`.
+`dry-run.sh <scenario>` builds a scratch repo and a stub `run.json` (haiku at low effort, a few cents per run) so the driver can be tested without a feature. Scenarios: `ok`, `continue`, `continue3`, `crash`, `crash2`, `limit`, `limit-forever`, `hardstop`. The crash scenarios need `dry-kill.sh <run-dir> 2 <times>` running beside the driver, which kills the stage's `claude` 5 s after each start. The limit scenarios set `AUTOPILOT_ALL_RETRY_SECS=5` (and `AUTOPILOT_ALL_RETRY_MAX=12` for `limit-forever`).
+
+## Driver rules
+
+- `continue <task>`: the same stage runs again in a fresh session. The third `continue` on one task in a row is a hard stop.
+- No `result` event (killed, crashed): one `--resume` of the same session. A second miss is a hard stop.
+- A last line that isn't a stage word and matches `LIMIT_PATTERN` in `driver.sh` is a usage limit: wait `AUTOPILOT_ALL_RETRY_SECS` (1800) and rerun, until the waits pass `AUTOPILOT_ALL_RETRY_MAX` (21600), then `stopped (usage limit)`.
+- Any other non-stage-word last line, or an error result, is a hard stop.
+- A hard stop sets `stopped`, keeps commits, and logs `run end stopped: <reason>`, `done: <stages>` and `not done: <stages>`.
+- `.claude/hooks/autopilot-context.sh` runs only when `AUTOPILOT_ALL_RUN` is set. From 300K context it tells the stage to finish its task and end with `continue <next task>`.

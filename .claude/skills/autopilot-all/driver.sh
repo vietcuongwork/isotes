@@ -1,10 +1,17 @@
 #!/bin/bash
 # driver.sh <run-dir>: run the stages in <run-dir>/run.json, one headless claude -p each.
-# Never reads the vault. Phase 2 adds resume, retry, continue and stop handling.
+# Never reads the vault. Handles continue reruns, one resume after a crash, usage-limit
+# retries and hard stops. stop.sh ends it from outside.
 set -u
 RUN="$(cd "$1" && pwd)"
 J="$RUN/run.json"
 LOG="$RUN/log"
+
+RETRY_SECS="${AUTOPILOT_ALL_RETRY_SECS:-1800}"
+RETRY_MAX="${AUTOPILOT_ALL_RETRY_MAX:-21600}"
+# The usage-limit text is matched on the last line of a stage's result. The first real limit
+# hit confirms this pattern (spec, Not confirmed); until then it is a guess at the CLI's wording.
+LIMIT_PATTERN='usage limit|limit reached|rate limit'
 
 # upd [jq args...] 'filter': rewrite run.json atomically
 upd() {
@@ -14,10 +21,31 @@ upd() {
 }
 log() { printf '%s\n' "$*" >> "$LOG"; }
 
-stop_run() { # stop_run <reason>
+names() { # names <from> <to>: stage names from..to (1-based, inclusive), comma-joined
+  jq -r --argjson a "$1" --argjson b "$2" \
+    '[.stages | to_entries[] | select(.key + 1 >= $a and .key + 1 <= $b) | .value.name] | if length == 0 then "none" else join(", ") end' "$J"
+}
+
+# hard_stop <reason>: keep commits, say what is and isn't done, exit
+hard_stop() {
   upd --arg r "$1" '.state="stopped" | .reason=$r | .stage_pid=null'
   log "run end stopped: $1"
+  log "done: $(names 1 $((n - 1)))"
+  log "not done: $(names "$n" "$total")"
   exit 1
+}
+
+# run_claude <outfile> <claude args...>: run one claude -p, record stage_pid, set CODE
+run_claude() {
+  local out="$1"; shift
+  # exec inside the subshell, so $! is the claude pid itself
+  ( cd "$cwd" && AUTOPILOT_ALL_RUN="$RUN" exec claude "$@" ) \
+    < /dev/null > "$out" 2> "${out%.jsonl}.err" &
+  local spid=$!
+  upd --argjson p "$spid" '.stage_pid=$p'
+  wait "$spid"
+  CODE=$?
+  upd '.stage_pid=null'
 }
 
 upd --argjson p "$$" '.pid=$p'
@@ -36,39 +64,85 @@ while [ "$n" -le "$total" ]; do
   upd --argjson n "$n" '.state="running" | .stage=$n'
   log "stage $n $name start"
 
-  args=(-p "$prompt" --model "$model" --effort "$effort" --permission-mode auto
-        --output-format stream-json --verbose)
-  [ -n "$worktree" ] && args+=(--add-dir "$worktree")
+  flags=(--model "$model" --effort "$effort" --permission-mode auto
+         --output-format stream-json --verbose)
+  [ -n "$worktree" ] && flags+=(--add-dir "$worktree")
 
-  # exec inside the subshell, so $! is the claude pid itself
-  ( cd "$cwd" && AUTOPILOT_ALL_RUN="$RUN" exec claude "${args[@]}" ) \
-    < /dev/null > "$RUN/stage-$n.jsonl" 2> "$RUN/stage-$n.err" &
-  spid=$!
-  upd --argjson p "$spid" '.stage_pid=$p'
-  wait "$spid"
-  code=$?
-  upd '.stage_pid=null'
+  # one stage session, plus at most one resume and any usage-limit retries
+  attempt=0 resumed=0 waited=0
+  out="$RUN/stage-$n.jsonl"
+  run_claude "$out" -p "$prompt" "${flags[@]}"
+  while :; do
+    res=$(jq -c 'select(.type=="result")' "$out" 2> /dev/null | tail -1)
 
-  res=$(jq -c 'select(.type=="result")' "$RUN/stage-$n.jsonl" 2> /dev/null | tail -1)
-  if [ -z "$res" ]; then
-    stop_run "stage $n $name: no result event (exit $code)"
-  fi
-  cost=$(jq -r '.total_cost_usd // 0' <<< "$res")
-  secs=$(jq -r '((.duration_ms // 0) / 1000 | floor)' <<< "$res")
-  word=$(jq -r '.result // ""' <<< "$res" | awk 'NF { l = $0 } END { print l }' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+    if [ -z "$res" ]; then
+      # killed or crashed: resume the same session once
+      sid=$(jq -r 'select(.type=="system" and .subtype=="init") | .session_id' "$out" 2> /dev/null | head -1)
+      if [ "$resumed" = 1 ] || [ -z "$sid" ]; then
+        hard_stop "stage $n $name: no result after resume"
+      fi
+      resumed=1
+      attempt=$((attempt + 1))
+      log "stage $n $name resume (exit $CODE)"
+      out="$RUN/stage-$n-a$attempt.jsonl"
+      run_claude "$out" -p "Continue the stage from where you stopped." --resume "$sid" "${flags[@]}"
+      continue
+    fi
 
-  upd --argjson n "$n" --arg name "$name" --arg w "$word" --argjson c "$cost" \
-      --argjson s "$secs" --argjson x "$code" \
-      '.history += [{stage:$n, name:$name, word:$w, cost:$c, secs:$s, exit:$x}]'
-  log "stage $n $name end $word \$$cost ${secs}s"
+    cost=$(jq -r '.total_cost_usd // 0' <<< "$res")
+    secs=$(jq -r '((.duration_ms // 0) / 1000 | floor)' <<< "$res")
+    text=$(jq -r '.result // ""' <<< "$res")
+    word=$(awk 'NF { l = $0 } END { print l }' <<< "$text" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+    upd --argjson n "$n" --arg name "$name" --arg w "$word" --argjson c "$cost" \
+        --argjson s "$secs" --argjson x "$CODE" \
+        '.history += [{stage:$n, name:$name, word:$w, cost:$c, secs:$s, exit:$x}]'
+    log "stage $n $name end $word \$$cost ${secs}s"
+
+    case "$word" in
+      done | continue\ * | added\ * | stopped:\ *) break ;;
+    esac
+
+    # not a stage word: a usage limit is waited out, anything else stops the run
+    if grep -qiE "$LIMIT_PATTERN" <<< "$word"; then
+      if [ $((waited + RETRY_SECS)) -gt "$RETRY_MAX" ]; then
+        upd --arg r "stage $n $name: rerun it" '.state="stopped (usage limit)" | .reason=$r | .stage_pid=null'
+        log "run end stopped (usage limit): rerun stage $n $name"
+        log "done: $(names 1 $((n - 1)))"
+        log "not done: $(names "$n" "$total")"
+        exit 1
+      fi
+      log "stage $n $name retry in ${RETRY_SECS}s (usage limit)"
+      sleep "$RETRY_SECS"
+      waited=$((waited + RETRY_SECS))
+      attempt=$((attempt + 1))
+      resumed=0
+      out="$RUN/stage-$n-a$attempt.jsonl"
+      run_claude "$out" -p "$prompt" "${flags[@]}"
+      continue
+    fi
+    if [ "$(jq -r '.is_error // false' <<< "$res")" = true ]; then
+      hard_stop "stage $n $name: error result: $word"
+    fi
+    hard_stop "stage $n $name: no stage word"
+  done
 
   case "$word" in
-    done) ;;
-    continue\ *|added\ *|stopped:\ *) stop_run "stage $n $name returned '$word' (handled in Phase 2)" ;;
-    *) stop_run "no stage word" ;;
+    done)
+      upd '.continues=0 | .last_task=null'
+      n=$((n + 1))
+      upd --argjson n "$n" '.stage=$n'
+      ;;
+    continue\ *)
+      task="${word#continue }"
+      upd --arg t "$task" 'if .last_task == $t then .continues += 1 else .continues = 1 | .last_task = $t end'
+      c=$(jq -r '.continues' "$J")
+      if [ "$c" -ge 3 ]; then hard_stop "continue x3 on $task"; fi
+      log "stage $n $name continue $task ($c)"
+      # the same stage again, in a fresh session
+      ;;
+    added\ *) hard_stop "stage $n $name returned '$word' (handled in a later phase)" ;;
+    stopped:\ *) hard_stop "${word#stopped: }" ;;
   esac
-  n=$((n + 1))
-  upd --argjson n "$n" '.stage=$n'
 done
 
 upd '.state="done"'
