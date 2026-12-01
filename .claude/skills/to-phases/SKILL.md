@@ -46,6 +46,8 @@ Present the phase list only, no tasks yet: number, title, Demo, Covers, Blocked 
 
 Iterate until the user approves the phase list. Then ask: "Companion, or should I write the tasks myself?"
 
+Before step 4, run one more grilling round for a headless run (`/autopilot-all`). It asks each question a run would otherwise ask: open UI choices, tie-breaks a Verify line can't settle, and which saved flows to update. Write each answer, with the recommended option marked, into the planning note's `## Autopilot decisions` table. A run follows these answers and never stops to ask.
+
 - **Write them yourself:** go to step 4.
 - **Companion:** follow [`companion.md`](companion.md), then go to step 4, which adds the tags, **Verify** lines and criterion numbers to what the rounds produced.
 
@@ -75,7 +77,7 @@ Done when every acceptance criterion in the spec traces to a task — write that
 
 ## 5. Write the planning note
 
-Write `Feat_{slug}_planning.md` from `templates/Tasks_template.md`, and copy the spec's `screen/` and `area/` tags into its frontmatter `tags`. Under the Goal, declare `Schema change: yes` or `Schema change: no`. `/worktree-start` reads that line, because only one schema-changing worktree runs at a time. Each phase is a section under **Task List**:
+Write `Feat_{slug}_planning.md` from `templates/Tasks_template.md`, and copy the spec's `screen/` and `area/` tags into its frontmatter `tags`. Under the Goal, declare `Schema change: yes` or `Schema change: no`, and `Branch: main` or `Branch: feature/<slug> (worktree)`. `/worktree-start` reads the schema line, because only one schema-changing worktree runs at a time, and a headless run reads the Branch line to pick where it commits. Each phase is a section under **Task List**:
 
     ### Phase 2: <title>
 
@@ -87,4 +89,4 @@ Write `Feat_{slug}_planning.md` from `templates/Tasks_template.md`, and copy the
     - [ ] **T5 — <title>. [TDD]**
       - **Verify:** …
 
-Then run `pnpm plan:check /Users/admin/repository/vault/isotes/Feat_{slug}_planning.md` from the repo root. It reports class names Tailwind can't build with this config, rem-based sizes (NativeWind's rem is 14 px), `@/` imports that are missing or don't export a name, and each package's installed version. Fix the plan until it prints `plan:check ok`, then hand back to the `feature-workflow` skill's Step 2 review gate.
+Then run `pnpm plan:check /Users/admin/repository/vault/isotes/Feat_{slug}_planning.md` from the repo root. It reports class names Tailwind can't build with this config, rem-based sizes (NativeWind's rem is 14 px), `@/` imports that are missing or don't export a name, and each package's installed version. When the user intends `/autopilot-all`, run it again with `--autopilot` (`pnpm plan:check --autopilot <note>`). It also fails a task whose Verify needs computer use, Device Hub, a real iPhone, VoiceOver or Plannotator, and a task whose code imports an uninstalled package. Fix the plan until it prints `plan:check ok`, then hand back to the `feature-workflow` skill's Step 2 review gate.

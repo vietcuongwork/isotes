@@ -35,6 +35,8 @@ Status follows the feature: `in-progress` from spec approval until acceptance cl
 - Each task is as small as possible (one focused change), non-breaking, and revertible alone. It is tagged after the title: `[TDD]` for logic callable as a plain function (see the `tdd` skill's scope), `[Live]` for running the real thing (the app on the simulator, or a tool's real command), `[Live, checked in T{n}]` for a piece a later task renders (no Verify line of its own).
 - A task that keeps behaviour unchanged runs its own tests and `tsc`; its flows and screenshots wait for the phase Demo.
 - Prefactoring tasks come first. A task that depends on a non-adjacent task says `Blocked by: T{n}`. Tasks cover the full scope.
+- Install every package the plan uses at plan approval, before Step 3, because a headless run can't install one. The planning note's `Branch:` line (`main` or a worktree) picks where Step 3 runs.
+- For a run with `/autopilot-all`, `to-phases` fills the `## Autopilot decisions` table with one grilling round.
 - Agents as in Step 1. Planning stays on `main` too. Then Plannotator, STOP.
 - After approval, check that Plannotator kept the approved copy: the newest numbered file in `~/.plannotator/history/isotes/annotate-feat-{slug}-planning-md-*/`. It is the handoff version that Step 4 compares against, so later edits to done tasks lose nothing. If no copy exists, copy the note to `.sim/review/{slug}-planning-handoff.md` before the first task.
 
