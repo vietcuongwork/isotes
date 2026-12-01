@@ -16,6 +16,7 @@ either a tool, a marker, or scratch.
 | `review/<slug>-*.diff` | The diff the review agents read | Until the feature's acceptance |
 | `frames/<video>/` | `frames.sh` output | Until the feature's acceptance |
 | `scratch/<slug>/` | Anything else a check writes: recordings, screenshot sets, one-off logs and outputs | Until the feature's acceptance |
+| `autopilot-all/<slug>/` | An `/autopilot-all` run: `run.json`, `log`, one `stage-<n>.jsonl` per stage | Until the feature's acceptance |
 | `build/` | `build.sh` logs | The newest 5 |
 | `backup/` | `cleanup.sh`'s database copies, for a restore | The newest 10 |
 
