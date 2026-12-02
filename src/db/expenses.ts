@@ -30,3 +30,24 @@ export function getExpensesByTripId(tripId: string) {
     orderBy: [desc(expenses.date), desc(expenses.createdAt)],
   });
 }
+
+export type DeleteExpenseResult = { kind: "deleted" } | { kind: "not-found" };
+
+// The callback is synchronous so both drivers run it between begin and commit
+export async function deleteExpense(
+  expenseId: string,
+): Promise<DeleteExpenseResult> {
+  return db.transaction((tx) => {
+    tx.delete(expenseSplits)
+      .where(eq(expenseSplits.expenseId, expenseId))
+      .run();
+    const deleted = tx
+      .delete(expenses)
+      .where(eq(expenses.id, expenseId))
+      .returning({ id: expenses.id })
+      .all(); // none when the id is already gone
+    return deleted.length > 0
+      ? ({ kind: "deleted" } as const)
+      : ({ kind: "not-found" } as const);
+  });
+}

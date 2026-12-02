@@ -4,7 +4,7 @@ import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import path from "node:path";
 
-import { getExpensesByTripId } from "../expenses";
+import { deleteExpense, getExpensesByTripId } from "../expenses";
 import * as relations from "../relations";
 import * as schema from "../schema";
 
@@ -92,5 +92,57 @@ describe("getExpensesByTripId", () => {
       ["e-new-split"],
       ["e-old-split"],
     ]);
+  });
+});
+
+function seedTrip(id: string): void {
+  mockDb
+    .insert(schema.trips)
+    .values({ id, name: `Trip ${id}`, currencyCode: "USD" })
+    .run();
+  mockDb
+    .insert(schema.members)
+    .values({ id: `m-${id}`, tripId: id, name: "Ana", memberColor: "sand" })
+    .run();
+}
+
+describe("deleteExpense", () => {
+  it("removes the expense and its splits and leaves other expenses alone", async () => {
+    seedTrip("t1");
+    seedTrip("t2");
+    seedExpense("t1", "m-t1", "e-a", "2026-10-12", 100);
+    seedExpense("t1", "m-t1", "e-b", "2026-10-13", 200);
+    seedExpense("t2", "m-t2", "e-c", "2026-10-14", 300);
+
+    const result = await deleteExpense("e-a");
+
+    expect(result).toEqual({ kind: "deleted" });
+    expect(
+      mockDb
+        .select()
+        .from(schema.expenses)
+        .all()
+        .map((r) => r.id)
+        .sort(),
+    ).toEqual(["e-b", "e-c"]);
+    expect(
+      mockDb
+        .select()
+        .from(schema.expenseSplits)
+        .all()
+        .map((r) => r.expenseId)
+        .sort(),
+    ).toEqual(["e-b", "e-c"]);
+  });
+
+  it("returns not-found and changes no row for an unknown id", async () => {
+    seedTrip("t1");
+    seedExpense("t1", "m-t1", "e-a", "2026-10-12", 100);
+
+    const result = await deleteExpense("missing");
+
+    expect(result).toEqual({ kind: "not-found" });
+    expect(mockDb.select().from(schema.expenses).all()).toHaveLength(1);
+    expect(mockDb.select().from(schema.expenseSplits).all()).toHaveLength(1);
   });
 });

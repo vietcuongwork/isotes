@@ -134,6 +134,9 @@ export default function TripSummaryTiles(props: TripSummaryTilesProps) {
           valueClassName={isEmpty ? "text-ink-500" : "text-ink-900"}
         />
         <AmountTile
+          // remount per state: adding shadow-card's CSS variables to a mounted
+          // tile trips css-interop's upgrade warning, which threw on trip home
+          key={state}
           label={getPositionLabel(state)}
           value={getPositionValue(state, balance, currency)}
           tileClassName={position.tile}

@@ -2,6 +2,7 @@ import { Currency } from "@/types/TCreateTrip";
 import { Expense, Member, Split } from "@/types/TExpense";
 import {
   getExpensePosition,
+  getIndexAfterDelete,
   getPagerState,
   getSplitSheet,
   getSplitSummary,
@@ -333,5 +334,17 @@ describe("getSplitSheet", () => {
     });
     expect(sheet.countLabel).toBe("1 person");
     expect(sheet.rows).toHaveLength(1);
+  });
+});
+
+describe("getIndexAfterDelete", () => {
+  it("lands on the expense above, or the new first", () => {
+    expect(getIndexAfterDelete(0, 3)).toBe(0); // first
+    expect(getIndexAfterDelete(2, 3)).toBe(1); // middle or last
+    expect(getIndexAfterDelete(3, 3)).toBe(2); // last of four
+  });
+
+  it("is null when nothing remains", () => {
+    expect(getIndexAfterDelete(0, 0)).toBeNull(); // only
   });
 });

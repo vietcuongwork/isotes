@@ -152,3 +152,12 @@ export function getSplitSheet(input: {
     rows,
   };
 }
+
+// The page to show after a delete: the one above, the new first, or none when empty
+export function getIndexAfterDelete(
+  deletedIndex: number,
+  remaining: number,
+): number | null {
+  if (remaining === 0) return null;
+  return deletedIndex === 0 ? 0 : deletedIndex - 1;
+}

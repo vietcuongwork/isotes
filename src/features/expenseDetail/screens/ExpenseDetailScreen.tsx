@@ -1,16 +1,25 @@
 import BackButton from "@/components/BackButton";
+import ConfirmDialog from "@/components/ConfirmDialog";
+import { deleteExpense } from "@/db/expenses";
 import ExpenseDetailPage from "@/features/expenseDetail/components/ExpenseDetailPage";
 import PagerPill from "@/features/expenseDetail/components/PagerPill";
 import SplitSheet from "@/features/expenseDetail/components/SplitSheet";
-import { getPagerState } from "@/features/expenseDetail/helpers/expenseDetailHelpers";
+import {
+  getIndexAfterDelete,
+  getPagerState,
+} from "@/features/expenseDetail/helpers/expenseDetailHelpers";
 import useExpenseDetailScreen from "@/features/expenseDetail/hooks/useExpenseDetailScreen";
+import { colors } from "@/themes/color";
+import { formatDisplayAmount } from "@/utils/currency";
 import { router } from "expo-router";
-import { useRef, useState } from "react";
+import { Trash2 } from "lucide-react-native";
+import { useEffect, useRef, useState } from "react";
 import {
   FlatList,
   LayoutChangeEvent,
   NativeScrollEvent,
   NativeSyntheticEvent,
+  Pressable,
   Text,
   View,
 } from "react-native";
@@ -23,11 +32,26 @@ export default function ExpenseDetailScreen() {
   // The page on screen. Set when a swipe settles, so the count doesn't change mid-drag
   const [index, setIndex] = useState<number | null>(null);
   const [isSplitOpen, setIsSplitOpen] = useState(false);
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const listRef = useRef<FlatList>(null);
+  const [startIndex] = useState(initialIndex); // the list's initial page stays put after a delete drops the route's expense
+  // Set after a delete: the page to scroll to once the store no longer holds the deleted id
+  const landingRef = useRef<{ deletedId: string; index: number } | null>(null);
+  const deletingRef = useRef(false); // a second tap on Delete does nothing while one runs
 
-  if (initialIndex === -1) return null; // the hook's effect goes back to trip home
+  useEffect(() => {
+    const landing = landingRef.current;
+    if (!landing || expenses.some((e) => e.id === landing.deletedId)) return;
+    listRef.current?.scrollToIndex({ index: landing.index, animated: false });
+    landingRef.current = null;
+  }, [expenses]);
+
+  // A stale link goes back from the hook's effect. A deleted expense has an index set
+  if (initialIndex === -1 && index === null) return null;
 
   const current = index ?? initialIndex;
+  const currentExpense = expenses[current]; // undefined for a frame after a delete
   const pager = getPagerState(current, expenses.length);
 
   const onLayout = (e: LayoutChangeEvent) =>
@@ -35,6 +59,34 @@ export default function ExpenseDetailScreen() {
 
   const onMomentumScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     setIndex(Math.round(e.nativeEvent.contentOffset.y / pageHeight));
+  };
+
+  const handleDelete = async () => {
+    const target = expenses[current];
+    if (deletingRef.current || !target) return;
+    deletingRef.current = true;
+    setIsDeleting(true);
+    try {
+      const result = await deleteExpense(target.id);
+      if (__DEV__ && result.kind === "not-found") {
+        console.warn("[ExpenseDetail] expense already gone", target.id);
+      }
+      setIsConfirmOpen(false);
+      const next = getIndexAfterDelete(current, expenses.length - 1);
+      if (next === null) {
+        router.back(); // the only expense: the guard stays on while the screen leaves
+        return;
+      }
+      landingRef.current = { deletedId: target.id, index: next };
+      setIndex(next);
+    } catch (error) {
+      setIsConfirmOpen(false);
+      deletingRef.current = false;
+      setIsDeleting(false);
+      throw error; // the page stays, the error logs in dev
+    }
+    deletingRef.current = false;
+    setIsDeleting(false);
   };
 
   const goTo = (next: number) => {
@@ -61,6 +113,9 @@ export default function ExpenseDetailScreen() {
       <View className="flex-1" onLayout={onLayout}>
         {pageHeight > 0 && (
           <FlatList
+            // The first layout can run before the safe area inset applies. A new height remounts
+            // the list, so its starting offset is never left over from the old one
+            key={pageHeight}
             ref={listRef}
             data={expenses}
             keyExtractor={(e) => e.id}
@@ -80,7 +135,7 @@ export default function ExpenseDetailScreen() {
               offset: pageHeight * i,
               index: i,
             })}
-            initialScrollIndex={initialIndex}
+            initialScrollIndex={Math.max(index ?? startIndex, 0)}
             snapToInterval={pageHeight}
             disableIntervalMomentum
             decelerationRate="fast"
@@ -91,13 +146,45 @@ export default function ExpenseDetailScreen() {
         )}
       </View>
 
-      <SplitSheet
-        visible={isSplitOpen}
-        onClose={() => setIsSplitOpen(false)}
-        expense={expenses[current]}
-        members={members}
-        currency={currency}
-      />
+      {/* Footer */}
+      <View className="border-t border-ink-200 bg-ink-50 px-space-5 pb-space-8 pt-space-3">
+        {/* NOTE - no token for the 52pt pill height, falling back to h-[52px] (as Person's RemoveFooter) */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Delete expense"
+          onPress={() => setIsConfirmOpen(true)}
+          className="h-[52px] flex-row items-center justify-center gap-space-2 rounded-pill bg-owe-100"
+        >
+          <Trash2 size={20} strokeWidth={1.75} color={colors.owe[600]} />
+          <Text className="text-owe-600 text-label">Delete expense</Text>
+        </Pressable>
+      </View>
+
+      {currentExpense && (
+        <SplitSheet
+          visible={isSplitOpen}
+          onClose={() => setIsSplitOpen(false)}
+          expense={currentExpense}
+          members={members}
+          currency={currency}
+        />
+      )}
+
+      {isConfirmOpen && currentExpense && (
+        <ConfirmDialog
+          title="Delete this expense?"
+          body={`${currentExpense.description || currentExpense.activity.label} (${formatDisplayAmount(
+            currentExpense.amount,
+            currency.symbol,
+            currency.decimalDigits,
+          )}) leaves the trip, and everyone's balances update to match.`}
+          cancelLabel="Keep it"
+          actLabel="Delete"
+          onCancel={() => setIsConfirmOpen(false)}
+          onAct={handleDelete}
+          actDisabled={isDeleting}
+        />
+      )}
     </SafeAreaView>
   );
 }

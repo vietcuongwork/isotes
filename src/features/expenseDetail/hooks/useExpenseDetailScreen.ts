@@ -12,13 +12,20 @@ export default function useExpenseDetailScreen() {
   const members = useExpenseSheetStore((s) => s.members);
   const currency = useExpenseSheetStore((s) => s.currency);
   const leftRef = useRef(false);
+  const seenRef = useRef(false); // the route's expense was in the store once
 
   const ownerId = getOwnerId(members);
   const initialIndex = expenses.findIndex((e) => e.id === expenseId);
 
-  // A stale link: the store has loaded but doesn't hold this expense
+  // A stale link: the store has loaded but never held this expense. One deleted here was seen first
   useEffect(() => {
-    if (expenses.length > 0 && initialIndex === -1 && !leftRef.current) {
+    if (initialIndex !== -1) seenRef.current = true;
+    if (
+      expenses.length > 0 &&
+      initialIndex === -1 &&
+      !seenRef.current &&
+      !leftRef.current
+    ) {
       leftRef.current = true;
       router.back();
     }
