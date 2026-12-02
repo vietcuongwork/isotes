@@ -56,9 +56,15 @@ Stage word: the last line of a stage's result text is `done`, `continue <task>`,
    - One Bash command with `run_in_background` that loops until `state` is `done` or starts with `stopped`, then prints the final state. Its completion wakes this session for the handoff.
 6. **Say what closing does.** Closing this session loses the live lines and the wake-up, not the run: `/autopilot-all status <slug>` reads `run.json` from any session. A closed lid on battery pauses the run, because `caffeinate` can't prevent that. Don't edit or commit in the main checkout during a `Branch: main` run.
 
+7. **Handoff.** Runs when the wake-up reports `done`.
+   - Open the handoff diff in Plannotator, in the background: `git diff --no-index <approved copy> <planning note> | plannotator review --patch-file -`, with `run_in_background`. Don't poll it.
+   - Print, in this order: the review-launch line, then what waits for the user (each `park` and `workaround` log line, each finding and criterion marked `pending your call`), the retro proposals from the review note's `## Retro proposals`, the commits (each `commit` log line), and a `whats-next` recommendation.
+   - Write the run's one diary entry, linking the four notes. The stages wrote none.
+   - On `stopped`, print the `done:` and `not done:` lines from the log and the stage to rerun instead of the list above.
+
 ## Dry run
 
-`dry-run.sh <scenario>` builds a scratch repo and a stub `run.json` (haiku at low effort, a few cents per run) so the driver can be tested without a feature. Scenarios: `ok`, `continue`, `continue3`, `crash`, `crash2`, `limit`, `limit-forever`, `hardstop`, `branch-main`, `branch-nocommit`, `branch-worktree` (the last three have code stages that commit, or don't, in the scratch `main` or in a `feature/stub` worktree). The crash scenarios need `dry-kill.sh <run-dir> 2 <times>` running beside the driver, which kills the stage's `claude` 5 s after each start. The limit scenarios set `AUTOPILOT_ALL_RETRY_SECS=5` (and `AUTOPILOT_ALL_RETRY_MAX=12` for `limit-forever`).
+`dry-run.sh <scenario>` builds a scratch repo and a stub `run.json` (haiku at low effort, a few cents per run) so the driver can be tested without a feature. Scenarios: `ok`, `continue`, `continue3`, `crash`, `crash2`, `limit`, `limit-forever`, `hardstop`, `branch-main`, `branch-nocommit`, `branch-worktree`, `handoff` (the three `branch-` ones have code stages that commit, or don't, in the scratch `main` or in a `feature/stub` worktree). The crash scenarios need `dry-kill.sh <run-dir> 2 <times>` running beside the driver, which kills the stage's `claude` 5 s after each start. The limit scenarios set `AUTOPILOT_ALL_RETRY_SECS=5` (and `AUTOPILOT_ALL_RETRY_MAX=12` for `limit-forever`).
 
 ## Driver rules
 

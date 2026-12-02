@@ -90,6 +90,8 @@ For a feature at its end, write the aggregate into `Feat_{slug}_review` from `te
 
 Report only — don't fix anything. Each fix the user picks is proposed per "Smallest steps" (AGENTS.md).
 
+In an autopilot-all run (`AUTOPILOT_ALL_RUN` set), the review stage decides each finding or marks it `pending your call`, applies the small fix-now ones itself under `feature-workflow` Step 4, and fills "Cost and time" in the Summary from `run.json` `history`.
+
 ## Why two axes
 
 A change can pass one axis and fail the other:

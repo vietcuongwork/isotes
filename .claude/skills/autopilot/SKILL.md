@@ -34,6 +34,8 @@ Done when the phase is identified, its blockers are done, the session is fresh, 
 
 ## 2. Hand back early
 
+When `AUTOPILOT_ALL_RUN` is set, follow `headless.md` instead: a hand-back becomes a decision or a park.
+
 Stop, report where you are, and wait for the user when:
 
 - A Verify fails and two fix attempts don't turn it green. Report both attempts and why each failed, and write the setback note per `implementing-tasks`.

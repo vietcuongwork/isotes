@@ -157,7 +157,20 @@ while [ "$n" -le "$total" ]; do
       log "stage $n $name continue $task ($c)"
       # the same stage again, in a fresh session
       ;;
-    added\ *) hard_stop "stage $n $name returned '$word' (handled in a later phase)" ;;
+    added\ *)
+      # the review stage added a phase to the planning note: run it before acceptance, as a
+      # code stage on the implement row of the model table (sonnet, medium)
+      phase="${word#added }"
+      at=$(jq -r '[.stages | to_entries[] | select(.value.name == "acceptance") | .key][0] // empty' "$J")
+      if [ -z "$at" ]; then hard_stop "stage $n $name added $phase but the run has no acceptance stage"; fi
+      upd --argjson at "$at" --arg p "$phase" \
+        '.stages |= (.[:$at] + [{name:$p, prompt:("/autopilot " + $p), model:"sonnet", effort:"medium", code:true}] + .[$at:])'
+      total=$(jq '.stages | length' "$J")
+      log "stage $n $name added phase $phase before acceptance"
+      upd '.continues=0 | .last_task=null'
+      n=$((n + 1))
+      upd --argjson n "$n" '.stage=$n'
+      ;;
     stopped:\ *) hard_stop "${word#stopped: }" ;;
   esac
 done

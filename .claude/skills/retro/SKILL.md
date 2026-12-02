@@ -39,7 +39,7 @@ With the argument `weekly`, or a prompt starting `[weekly-retro:scheduled]`, fol
 
    The harness grew by about a line per feature while the same setback layers recurred (see the vault's `Feat_*_review` tallies), so a rule earns its context load only by covering a class.
 
-5. Present the candidates that pass to the user, in order of severity, each with its two occurrences and its removal.
+5. Present the candidates that pass to the user, in order of severity, each with its two occurrences and its removal. In an autopilot-all run (`AUTOPILOT_ALL_RUN` set), write them under `## Retro proposals` at the bottom of the review note, below the handoff diff, and apply none.
 
 6. Each suggestion the user accepts is applied per "Smallest steps" (AGENTS.md) — retro proposes, it doesn't edit.
 
