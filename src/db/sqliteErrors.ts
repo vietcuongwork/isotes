@@ -9,10 +9,21 @@ function driverError(error: unknown): unknown {
   return error instanceof DrizzleQueryError ? error.cause : error;
 }
 
+// Not instanceof Error: under Jest, better-sqlite3 throws the first test file's
+// SqliteError in later files. why: [[Debug_better-sqlite3-second-test-file-instanceof]]
+function hasMessage(value: unknown): value is { message: string } {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "message" in value &&
+    typeof value.message === "string"
+  );
+}
+
 // "index 'members_trip_name_unique'" for an expression index, "members.id" for a column
 export function uniqueViolationTarget(error: unknown): string | undefined {
   const inner = driverError(error);
-  if (!(inner instanceof Error)) return undefined;
+  if (!hasMessage(inner)) return undefined;
   const at = inner.message.indexOf(UNIQUE_FAILED);
   if (at === -1) return undefined;
   const start = at + UNIQUE_FAILED.length;
