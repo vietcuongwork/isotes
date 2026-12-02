@@ -38,7 +38,7 @@ function PositionLine(props: {
   const { position, currency } = props;
   const classes = POSITION_CLASSES[position.tone];
   const amount =
-    position.amount === undefined
+    position.tone === "neutral"
       ? null
       : `${position.tone === "get" ? "+" : ""}${formatDisplayAmount(
           position.amount,

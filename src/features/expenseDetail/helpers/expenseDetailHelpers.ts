@@ -4,11 +4,27 @@ import { getInitial } from "@/utils/utils";
 import { getMemberNetForExpense } from "@/domain/tripBalance";
 import { formatDisplayAmount, roundToDecimals } from "@/utils/currency";
 
-export interface ExpensePosition {
-  tone: "owe" | "get" | "neutral";
-  label: string;
-  amount?: number;
+// The amount exists only when there is money to settle.
+export type ExpensePosition =
+  | { tone: "owe" | "get"; label: string; amount: number }
+  | { tone: "neutral"; label: string };
+
+export interface SplitSheetRow {
+  id: string;
+  name: string;
+  initial: string;
+  color: Member["memberColor"];
+  share: string;
+  caption?: string;
+  sharesLabel?: string;
+  accessibilityLabel: string;
 }
+
+const SPLIT_TITLES: Record<Expense["splitMethod"], string> = {
+  equally: "Split equally",
+  amounts: "Split by amounts",
+  shares: "Split by shares",
+};
 
 // The viewer's position on one expense. Amounts are real columns, so the net
 // is rounded the way ExpenseRow's getNetLine rounds it.
@@ -42,12 +58,6 @@ export function getPagerState(index: number, total: number) {
     canDown: index < total - 1,
   };
 }
-
-const SPLIT_TITLES: Record<Expense["splitMethod"], string> = {
-  equally: "Split equally",
-  amounts: "Split by amounts",
-  shares: "Split by shares",
-};
 
 export function getCountLabel(count: number): string {
   return count === 1 ? "1 person" : `${count} people`;
@@ -89,17 +99,6 @@ export function getSplitSummary(input: {
     result,
     accessibilityLabel: `${title} between ${countLabel}, ${result}. View the split`,
   };
-}
-
-export interface SplitSheetRow {
-  id: string;
-  name: string;
-  initial: string;
-  color: Member["memberColor"];
-  share: string;
-  caption?: string;
-  sharesLabel?: string;
-  accessibilityLabel: string;
 }
 
 // The read-only split sheet: one row per person in the split, in trip order.

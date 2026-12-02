@@ -79,7 +79,7 @@ describe("getExpensePosition", () => {
       expense: { paidByMemberId: "ana", amount: 0.3 },
       splits: [split("me", 0.1 + 0.2), split("ana", 0)],
     });
-    expect(result.amount).toBe(0.3);
+    expect(result).toMatchObject({ tone: "owe", amount: 0.3 });
   });
 });
 
