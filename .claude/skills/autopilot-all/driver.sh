@@ -164,7 +164,7 @@ while [ "$n" -le "$total" ]; do
       at=$(jq -r '[.stages | to_entries[] | select(.value.name == "acceptance") | .key][0] // empty' "$J")
       if [ -z "$at" ]; then hard_stop "stage $n $name added $phase but the run has no acceptance stage"; fi
       upd --argjson at "$at" --arg p "$phase" \
-        '.stages |= (.[:$at] + [{name:$p, prompt:("/autopilot " + $p), model:"sonnet", effort:"medium", code:true}] + .[$at:])'
+        '.slug as $s | .stages |= (.[:$at] + [{name:$p, prompt:("/autopilot " + $p + " " + $s + " (Feat_" + $s + "_planning)"), model:"sonnet", effort:"medium", code:true}] + .[$at:])'
       total=$(jq '.stages | length' "$J")
       log "stage $n $name added phase $phase before acceptance"
       upd '.continues=0 | .last_task=null'
