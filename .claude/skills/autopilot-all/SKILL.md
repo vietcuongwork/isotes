@@ -33,7 +33,7 @@ Spec: `[[Feat_autopilot-all_spec]]`. Plan: `[[Feat_autopilot-all_planning]]`. A 
 | `cwd` | The main checkout, where every stage runs |
 | `state` | `queued`, `running`, `done`, `stopped` (hard stop, with `reason`), `stopped (user)` or `stopped (usage limit)` |
 | `stage` | 1-based number of the current stage, or of the next one to run |
-| `stages` | `[{name, prompt, model, effort}]`, in run order |
+| `stages` | `[{name, prompt, model, effort, code}]`, in run order. `code: true` marks a code-phase stage: when it ends `done`, the driver logs `commit <sha> <name>` if HEAD moved in the worktree (or the main checkout), else `park no Demo commit for <name>`. The driver never pushes |
 | `pid`, `stage_pid` | The driver's pid (the driver writes it) and the running `claude -p` pid |
 | `started` | Start time, ISO 8601 |
 | `continues`, `last_task` | How many `continue` words in a row the task `last_task` has had. A third in a row is a hard stop. Both reset on a `done` stage |
@@ -44,17 +44,21 @@ Stage word: the last line of a stage's result text is `done`, `continue <task>`,
 
 ## Launcher steps
 
-1. **Preflight.** Added in Phase 4.
-2. **Build `run.json`.** Read the planning note with the Obsidian MCP. One stage per code phase not ticked done (prompt `/autopilot <phase>`), then `review`, `acceptance` and `retro`, each with its prompt and the model and effort from the table in `~/.claude/commands/recall.md` step 7. The driver never reads the vault. Set `state` to `queued`, `stage` to 1, `continues` to 0, `history` to `[]`.
-3. **Start.** Run `start.sh <run-dir>`. It starts the driver detached and holds `caffeinate` for the run's length.
-4. **Watch.** Arm both, in this order:
+1. **Preflight.** Create nothing until every check passes. Each refusal is one line, `refuse: <reason>`, and the run stops there.
+   - Read `Feat_<slug>_planning.md` with the Obsidian MCP. Refuse when it has no `Branch:` line under the Goal, or when the line is neither `main` nor `feature/<slug> (worktree)`.
+   - For a worktree branch, read this note's `Schema change:` line and the `Schema change:` line of each running worktree's note, the way `/worktree-start` step 2b does (`git worktree list --porcelain`, every entry except the main checkout; the note is `Feat_<name>_planning.md`, or `Fix_<name>.md` when it exists). A missing note or line counts as `no`, and the refusal says which one it assumed. Refuse when both are `yes`, naming the other worktree (folder, branch and note).
+   - Run `preflight.sh <slug> /Users/admin/repository/vault/isotes/Feat_<slug>_planning.md`. It refuses when the planning note has no approved Plannotator copy, when `pnpm plan:check --autopilot` doesn't print `plan:check ok`, or when `run.json` already says `running` with a live driver pid.
+2. **Worktree.** Only when the Branch line is `feature/<slug> (worktree)`. Run `~/.claude/skills/worktree-start/SKILL.md` steps 1 to 6 yourself for `feature <slug>`, and skip steps 4.3 to 5 (warm, `stim ios`, keep setting, database copy) in a dry run, which has no isotes package. The worktree is `../isotes-<slug>` on branch `feature/<slug>`. Put its absolute path in `run.json` `worktree`, so the driver passes `--add-dir` and reads commits there. With `Branch: main`, `worktree` stays empty.
+3. **Build `run.json`.** Read the planning note with the Obsidian MCP. One stage per code phase not ticked done (prompt `/autopilot <phase>`, `code: true`), then `review`, `acceptance` and `retro`, each with its prompt and the model and effort from the table in `~/.claude/commands/recall.md` step 7. The driver never reads the vault. Set `state` to `queued`, `stage` to 1, `continues` to 0, `history` to `[]`.
+4. **Start.** Run `start.sh <run-dir>`. It starts the driver detached and holds `caffeinate` for the run's length.
+5. **Watch.** Arm both, in this order:
    - Monitor on `tail -F <run-dir>/log | grep --line-buffered -E '^(stage|task|workaround|park|commit|run end)'` with `timeout_ms` 1800000. The cap is 30 minutes, so re-arm it on each expiry while `state` is `running`.
    - One Bash command with `run_in_background` that loops until `state` is `done` or starts with `stopped`, then prints the final state. Its completion wakes this session for the handoff.
-5. **Say what closing does.** Closing this session loses the live lines and the wake-up, not the run: `/autopilot-all status <slug>` reads `run.json` from any session. A closed lid on battery pauses the run, because `caffeinate` can't prevent that. Don't edit or commit in the main checkout during a `Branch: main` run.
+6. **Say what closing does.** Closing this session loses the live lines and the wake-up, not the run: `/autopilot-all status <slug>` reads `run.json` from any session. A closed lid on battery pauses the run, because `caffeinate` can't prevent that. Don't edit or commit in the main checkout during a `Branch: main` run.
 
 ## Dry run
 
-`dry-run.sh <scenario>` builds a scratch repo and a stub `run.json` (haiku at low effort, a few cents per run) so the driver can be tested without a feature. Scenarios: `ok`, `continue`, `continue3`, `crash`, `crash2`, `limit`, `limit-forever`, `hardstop`. The crash scenarios need `dry-kill.sh <run-dir> 2 <times>` running beside the driver, which kills the stage's `claude` 5 s after each start. The limit scenarios set `AUTOPILOT_ALL_RETRY_SECS=5` (and `AUTOPILOT_ALL_RETRY_MAX=12` for `limit-forever`).
+`dry-run.sh <scenario>` builds a scratch repo and a stub `run.json` (haiku at low effort, a few cents per run) so the driver can be tested without a feature. Scenarios: `ok`, `continue`, `continue3`, `crash`, `crash2`, `limit`, `limit-forever`, `hardstop`, `branch-main`, `branch-nocommit`, `branch-worktree` (the last three have code stages that commit, or don't, in the scratch `main` or in a `feature/stub` worktree). The crash scenarios need `dry-kill.sh <run-dir> 2 <times>` running beside the driver, which kills the stage's `claude` 5 s after each start. The limit scenarios set `AUTOPILOT_ALL_RETRY_SECS=5` (and `AUTOPILOT_ALL_RETRY_MAX=12` for `limit-forever`).
 
 ## Driver rules
 

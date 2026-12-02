@@ -52,6 +52,8 @@ upd --argjson p "$$" '.pid=$p'
 total=$(jq '.stages | length' "$J")
 cwd=$(jq -r '.cwd' "$J")
 worktree=$(jq -r '.worktree // ""' "$J")
+# commits land in the worktree for a worktree run, else in the main checkout
+repo="${worktree:-$cwd}"
 
 n=$(jq -r '.stage' "$J")
 while [ "$n" -le "$total" ]; do
@@ -60,6 +62,12 @@ while [ "$n" -le "$total" ]; do
   prompt=$(jq -r ".stages[$i].prompt" "$J")
   model=$(jq -r ".stages[$i].model" "$J")
   effort=$(jq -r ".stages[$i].effort" "$J")
+
+  # HEAD before the stage's first session, kept across continue reruns of the same stage
+  if [ "${head_n:-}" != "$n" ]; then
+    head0=$(git -C "$repo" log -1 --format=%h 2> /dev/null)
+    head_n=$n
+  fi
 
   upd --argjson n "$n" '.state="running" | .stage=$n'
   log "stage $n $name start"
@@ -128,6 +136,15 @@ while [ "$n" -le "$total" ]; do
 
   case "$word" in
     done)
+      # a code-phase stage ends on a committed Demo; this driver never pushes
+      if [ "$(jq -r ".stages[$i].code // false" "$J")" = true ]; then
+        head1=$(git -C "$repo" log -1 --format=%h 2> /dev/null)
+        if [ -n "$head1" ] && [ "$head1" != "$head0" ]; then
+          log "commit $head1 $name"
+        else
+          log "park no Demo commit for $name"
+        fi
+      fi
       upd '.continues=0 | .last_task=null'
       n=$((n + 1))
       upd --argjson n "$n" '.stage=$n'

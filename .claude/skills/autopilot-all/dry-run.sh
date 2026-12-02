@@ -1,6 +1,7 @@
 #!/bin/bash
 # dry-run.sh <scenario>: build the scratch repo and a stub run.json, print the run folder.
-# Scenarios: ok, continue, continue3, crash, crash2, limit, limit-forever, hardstop. Later phases add more.
+# Scenarios: ok, continue, continue3, crash, crash2, limit, limit-forever, hardstop,
+# branch-main, branch-nocommit, branch-worktree. Later phases add more.
 set -eu
 SCENARIO="${1:?usage: dry-run.sh <scenario>}"
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
@@ -27,7 +28,28 @@ slow() {
     prompt: ("Append the line " + $n + " to stub.txt in the current directory, using a shell command. Then run this exact shell command and wait for it: perl -e \"sleep 25\". Then end your reply with a last line that is exactly " + $w + " and nothing after it.")}'
 }
 
+# codestub <name> <dir> <commit|nocommit>: a code-phase stage that writes code.txt in <dir> and
+# commits it (or not), the way a phase's Demo commit would
+codestub() {
+  jq -n --arg n "$1" --arg d "$2" --arg c "$3" '{
+    name: $n, model: "haiku", effort: "low", code: true,
+    prompt: ("Using shell commands, append the line " + $n + " to " + $d + "/code.txt." +
+      (if $c == "commit" then " Then commit it with exactly this command: git -C " + $d + " add code.txt && git -C " + $d + " -c user.name=dry -c user.email=dry@example.com commit -q -m " + $n + ". Do not push."
+       else " Do not commit it." end) +
+      " Then end your reply with a last line that is exactly the following text, with nothing after it: done")}'
+}
+
+BRANCH=main
+WT=""
+WTDIR="$ROOT/.sim/scratch/autopilot-all/dry-stub"
 case "$SCENARIO" in
+  branch-main) stages=$(jq -s '.' <(codestub phase-1 "$DRY" commit) <(codestub phase-2 "$DRY" commit)) ;;
+  branch-nocommit) stages=$(jq -s '.' <(codestub phase-1 "$DRY" nocommit)) ;;
+  branch-worktree)
+    BRANCH="feature/stub (worktree)"
+    WT="$WTDIR"
+    stages=$(jq -s '.' <(codestub phase-1 "$WTDIR" commit) <(codestub phase-2 "$WTDIR" commit))
+    ;;
   ok) stages=$(jq -s '.' <(stub stage-a haiku low done) <(stub stage-b haiku medium done) <(stub stage-c haiku low done)) ;;
   continue) stages=$(jq -s '.' <(counted stage-a 3 "continue T1" done) <(stub stage-b haiku low done)) ;;
   continue3) stages=$(jq -s '.' <(stub stage-a haiku low "continue T1") <(stub stage-b haiku low done)) ;;
@@ -38,15 +60,18 @@ case "$SCENARIO" in
   *) echo "unknown scenario: $SCENARIO" >&2; exit 2 ;;
 esac
 
-rm -rf "$DRY"
+rm -rf "$DRY" "$WTDIR"
 mkdir -p "$RUN"
-git -C "$DRY" init -q
+git -C "$DRY" init -q -b main
 echo "dry" > "$DRY/README.md"
 git -C "$DRY" add README.md
 git -C "$DRY" -c user.name=dry -c user.email=dry@example.com commit -q -m "dry baseline"
+# the dry run stands in for the launcher's worktree step (no isotes package to warm)
+[ -n "$WT" ] && git -C "$DRY" worktree add -q -b feature/stub "$WT"
 
-jq -n --argjson stages "$stages" --arg cwd "$DRY" --arg started "$(date -u +%FT%TZ)" '{
-  slug: "dry", branch: "main", worktree: "", cwd: $cwd, state: "queued", stage: 1,
+jq -n --argjson stages "$stages" --arg cwd "$DRY" --arg started "$(date -u +%FT%TZ)" \
+  --arg branch "$BRANCH" --arg wt "$WT" '{
+  slug: "dry", branch: $branch, worktree: $wt, cwd: $cwd, state: "queued", stage: 1,
   stages: $stages, pid: null, stage_pid: null, started: $started, continues: 0, last_task: null, history: []}' \
   > "$RUN/run.json"
 echo "$RUN"
