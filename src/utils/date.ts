@@ -22,3 +22,12 @@ export function formatDateLabel(dateId: string) {
     year: "numeric",
   });
 }
+
+// "Mon, Oct 12": the expense detail's meta line, no year
+export function formatWeekdayDate(dateId: string): string {
+  return parseDateId(dateId).toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
+}

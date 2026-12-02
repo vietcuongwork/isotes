@@ -1,0 +1,155 @@
+import Avatar from "@/components/Avatar";
+import {
+  ExpensePosition,
+  getExpensePosition,
+  getSplitSummary,
+} from "@/features/expenseDetail/helpers/expenseDetailHelpers";
+import { colors } from "@/themes/color";
+import { tabularNums } from "@/themes/typography";
+import { Currency } from "@/types/TCreateTrip";
+import { Expense, Member } from "@/types/TExpense";
+import { cn } from "@/utils/cn";
+import { formatDisplayAmount } from "@/utils/currency";
+import { formatWeekdayDate } from "@/utils/date";
+import { getInitial } from "@/utils/utils";
+import { Text, View } from "react-native";
+
+interface ExpenseDetailPageProps {
+  expense: Expense;
+  members: Member[];
+  currency: Currency;
+  ownerId: string;
+  onOpenSplit?: () => void;
+}
+
+const POSITION_CLASSES: Record<
+  ExpensePosition["tone"],
+  { pill: string; text: string }
+> = {
+  owe: { pill: "bg-owe-100", text: "text-owe-600" },
+  get: { pill: "bg-get-100", text: "text-get-600" },
+  neutral: { pill: "bg-ink-100", text: "text-ink-700" },
+};
+
+function PositionLine(props: {
+  position: ExpensePosition;
+  currency: Currency;
+}) {
+  const { position, currency } = props;
+  const classes = POSITION_CLASSES[position.tone];
+  const amount =
+    position.amount === undefined
+      ? null
+      : `${position.tone === "get" ? "+" : ""}${formatDisplayAmount(
+          position.amount,
+          currency.symbol,
+          currency.decimalDigits,
+        )}`;
+
+  return (
+    <View
+      accessible
+      accessibilityLabel={[position.label, amount].filter(Boolean).join(" ")}
+      className={cn(
+        "flex-row items-center justify-between rounded-lg px-space-4 py-space-3",
+        classes.pill,
+      )}
+    >
+      <Text className={cn("text-label", classes.text)}>{position.label}</Text>
+      {amount && (
+        <Text style={tabularNums} className={cn("text-amount", classes.text)}>
+          {amount}
+        </Text>
+      )}
+    </View>
+  );
+}
+
+export default function ExpenseDetailPage(props: ExpenseDetailPageProps) {
+  const { expense, members, currency, ownerId } = props;
+  const { Icon } = expense.activity;
+  const title = expense.description || expense.activity.label;
+  const payer = members.find((m) => m.id === expense.paidByMemberId);
+  const payerName = payer?.isOwner ? "You" : (payer?.name ?? "");
+  const amount = formatDisplayAmount(
+    expense.amount,
+    currency.symbol,
+    currency.decimalDigits,
+  );
+  const splitMembers = expense.splits
+    .map((s) => members.find((m) => m.id === s.memberId))
+    .filter((m): m is Member => m !== undefined);
+  const summary = getSplitSummary({ expense, currency });
+  const position = getExpensePosition({
+    expense,
+    splits: expense.splits,
+    ownerId,
+    payerName: payer?.name ?? "",
+    decimalDigits: currency.decimalDigits,
+  });
+
+  return (
+    <View className="gap-space-4 px-space-5 pt-space-6">
+      {/* Hero: tile, amount, title, meta */}
+      <View className="items-center gap-space-2">
+        <View className="h-space-10 w-space-10 items-center justify-center rounded-md bg-ink-100">
+          <Icon size={20} color={colors.ink[900]} />
+        </View>
+        <Text
+          style={tabularNums}
+          className="text-ink-900 text-hero-amount"
+          numberOfLines={1}
+          adjustsFontSizeToFit
+        >
+          {amount}
+        </Text>
+        <Text
+          numberOfLines={2}
+          className="text-center text-ink-900 text-heading"
+        >
+          {title}
+        </Text>
+        <Text className="text-ink-500 text-caption">
+          {`${expense.activity.label} · ${formatWeekdayDate(expense.date)}`}
+        </Text>
+      </View>
+
+      {/* Card: Paid by and the split row */}
+      <View className="rounded-lg bg-card px-space-4 shadow-card">
+        <View className="flex-row items-center gap-space-3 py-space-3">
+          {payer && (
+            <Avatar label={getInitial(payer.name)} color={payer.memberColor} />
+          )}
+          <Text className="min-w-0 flex-1 text-ink-900 text-label">
+            {`${payerName} paid`}
+          </Text>
+          <Text style={tabularNums} className="text-ink-900 text-amount">
+            {amount}
+          </Text>
+        </View>
+
+        <View className="flex-row items-center gap-space-3 border-t border-ink-100 py-space-3">
+          <View className="flex-row">
+            {splitMembers.slice(0, 4).map((m, i) => (
+              <View key={m.id} className={cn(i > 0 && "-ml-space-2")}>
+                <Avatar
+                  label={getInitial(m.name)}
+                  color={m.memberColor}
+                  ringClassName="bg-card"
+                />
+              </View>
+            ))}
+          </View>
+          <View className="min-w-0 flex-1">
+            <Text className="text-ink-900 text-label">{summary.label}</Text>
+            <Text style={tabularNums} className="text-ink-500 text-caption">
+              {summary.result}
+            </Text>
+          </View>
+        </View>
+      </View>
+
+      <PositionLine position={position} currency={currency} />
+    </View>
+  );
+}
