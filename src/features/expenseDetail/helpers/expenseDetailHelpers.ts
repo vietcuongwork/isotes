@@ -1,5 +1,6 @@
 import { Currency } from "@/types/TCreateTrip";
-import { Expense, Split } from "@/types/TExpense";
+import { Expense, Member, Split } from "@/types/TExpense";
+import { getInitial } from "@/utils/utils";
 import { getMemberNetForExpense } from "@/domain/tripBalance";
 import { formatDisplayAmount, roundToDecimals } from "@/utils/currency";
 
@@ -87,5 +88,67 @@ export function getSplitSummary(input: {
     label: `${title} · ${countLabel}`,
     result,
     accessibilityLabel: `${title} between ${countLabel}, ${result}. View the split`,
+  };
+}
+
+export interface SplitSheetRow {
+  id: string;
+  name: string;
+  initial: string;
+  color: Member["memberColor"];
+  share: string;
+  caption?: string;
+  sharesLabel?: string;
+  accessibilityLabel: string;
+}
+
+// The read-only split sheet: one row per person in the split, in trip order.
+export function getSplitSheet(input: {
+  expense: Expense;
+  members: Member[];
+  currency: Currency;
+}) {
+  const { expense, members, currency } = input;
+  const money = (n: number) =>
+    formatDisplayAmount(n, currency.symbol, currency.decimalDigits);
+  const displayName = (m: Member) => (m.isOwner ? "You" : m.name);
+  const payer = members.find((m) => m.id === expense.paidByMemberId);
+
+  const rows: SplitSheetRow[] = [];
+  for (const m of members) {
+    const row = expense.splits.find((s) => s.memberId === m.id);
+    if (!row) continue;
+    const share = money(row.individualAmount);
+    const paid = m.id === expense.paidByMemberId;
+    const caption = paid ? `Paid ${money(expense.amount)}` : undefined;
+    const sharesLabel =
+      expense.splitMethod === "shares"
+        ? `${row.shares ?? 0} ${row.shares === 1 ? "share" : "shares"}`
+        : undefined;
+    rows.push({
+      id: m.id,
+      name: displayName(m),
+      initial: getInitial(m.name),
+      color: m.memberColor,
+      share,
+      caption,
+      sharesLabel,
+      accessibilityLabel: [
+        displayName(m),
+        share,
+        sharesLabel,
+        paid ? `paid ${money(expense.amount)}` : undefined,
+      ]
+        .filter(Boolean)
+        .join(", "),
+    });
+  }
+
+  return {
+    title: SPLIT_TITLES[expense.splitMethod],
+    amountLine: money(expense.amount),
+    paidByLine: `paid by ${payer ? displayName(payer) : ""}`,
+    countLabel: getCountLabel(rows.length),
+    rows,
   };
 }

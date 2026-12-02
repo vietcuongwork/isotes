@@ -1,6 +1,7 @@
 import BackButton from "@/components/BackButton";
 import ExpenseDetailPage from "@/features/expenseDetail/components/ExpenseDetailPage";
 import PagerPill from "@/features/expenseDetail/components/PagerPill";
+import SplitSheet from "@/features/expenseDetail/components/SplitSheet";
 import { getPagerState } from "@/features/expenseDetail/helpers/expenseDetailHelpers";
 import useExpenseDetailScreen from "@/features/expenseDetail/hooks/useExpenseDetailScreen";
 import { router } from "expo-router";
@@ -21,6 +22,7 @@ export default function ExpenseDetailScreen() {
   const [pageHeight, setPageHeight] = useState(0);
   // The page on screen. Set when a swipe settles, so the count doesn't change mid-drag
   const [index, setIndex] = useState<number | null>(null);
+  const [isSplitOpen, setIsSplitOpen] = useState(false);
   const listRef = useRef<FlatList>(null);
 
   if (initialIndex === -1) return null; // the hook's effect goes back to trip home
@@ -69,6 +71,7 @@ export default function ExpenseDetailScreen() {
                   members={members}
                   currency={currency}
                   ownerId={ownerId}
+                  onOpenSplit={() => setIsSplitOpen(true)}
                 />
               </View>
             )}
@@ -87,6 +90,14 @@ export default function ExpenseDetailScreen() {
           />
         )}
       </View>
+
+      <SplitSheet
+        visible={isSplitOpen}
+        onClose={() => setIsSplitOpen(false)}
+        expense={expenses[current]}
+        members={members}
+        currency={currency}
+      />
     </SafeAreaView>
   );
 }

@@ -12,7 +12,7 @@ import { cn } from "@/utils/cn";
 import { formatDisplayAmount } from "@/utils/currency";
 import { formatWeekdayDate } from "@/utils/date";
 import { getInitial } from "@/utils/utils";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 interface ExpenseDetailPageProps {
   expense: Expense;
@@ -66,7 +66,7 @@ function PositionLine(props: {
 }
 
 export default function ExpenseDetailPage(props: ExpenseDetailPageProps) {
-  const { expense, members, currency, ownerId } = props;
+  const { expense, members, currency, ownerId, onOpenSplit } = props;
   const { Icon } = expense.activity;
   const title = expense.description || expense.activity.label;
   const payer = members.find((m) => m.id === expense.paidByMemberId);
@@ -128,7 +128,13 @@ export default function ExpenseDetailPage(props: ExpenseDetailPageProps) {
           </Text>
         </View>
 
-        <View className="flex-row items-center gap-space-3 border-t border-ink-100 py-space-3">
+        {/* Split row */}
+        <Pressable
+          onPress={onOpenSplit}
+          accessibilityRole="button"
+          accessibilityLabel={summary.accessibilityLabel}
+          className="flex-row items-center gap-space-3 border-t border-ink-100 py-space-3 active:bg-ink-100"
+        >
           <View className="flex-row">
             {splitMembers.slice(0, 4).map((m, i) => (
               <View key={m.id} className={cn(i > 0 && "-ml-space-2")}>
@@ -146,7 +152,7 @@ export default function ExpenseDetailPage(props: ExpenseDetailPageProps) {
               {summary.result}
             </Text>
           </View>
-        </View>
+        </Pressable>
       </View>
 
       <PositionLine position={position} currency={currency} />

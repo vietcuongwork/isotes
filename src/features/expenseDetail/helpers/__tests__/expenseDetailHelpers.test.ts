@@ -1,8 +1,9 @@
 import { Currency } from "@/types/TCreateTrip";
-import { Split } from "@/types/TExpense";
+import { Expense, Member, Split } from "@/types/TExpense";
 import {
   getExpensePosition,
   getPagerState,
+  getSplitSheet,
   getSplitSummary,
 } from "../expenseDetailHelpers";
 
@@ -211,5 +212,126 @@ describe("getSplitSummary", () => {
     });
     expect(result.countLabel).toBe("1 person");
     expect(result.label).toBe("Split equally · 1 person");
+  });
+});
+
+describe("getSplitSheet", () => {
+  const usd: Currency = {
+    code: "USD",
+    name: "US Dollar",
+    symbol: "$",
+    decimalDigits: 2,
+  };
+  const member = (
+    id: string,
+    name: string,
+    isOwner = false,
+    memberColor: Member["memberColor"] = "coral",
+  ): Member => ({
+    id,
+    tripId: "t1",
+    name,
+    isOwner,
+    memberColor,
+    createdAt: 0,
+  });
+  const members = [
+    member("me", "Viet", true),
+    member("ana", "Ana"),
+    member("ben", "Ben"),
+  ];
+  const expense = (
+    overrides: Partial<Expense> & Pick<Expense, "splits">,
+  ): Expense => ({
+    id: "e1",
+    tripId: "t1",
+    paidByMemberId: "me",
+    amount: 60,
+    description: "Dinner",
+    activity: { id: "food", label: "Food", Icon: (() => null) as never },
+    date: "2026-10-12",
+    splitMethod: "equally",
+    createdAt: 0,
+    ...overrides,
+  });
+
+  it("lists an equal split in trip order with the payer's caption", () => {
+    const sheet = getSplitSheet({
+      expense: expense({
+        splits: [split("ben", 20), split("me", 20), split("ana", 20)],
+      }),
+      members,
+      currency: usd,
+    });
+    expect(sheet.title).toBe("Split equally");
+    expect(sheet.amountLine).toBe("$60.00");
+    expect(sheet.paidByLine).toBe("paid by You");
+    expect(sheet.countLabel).toBe("3 people");
+    expect(sheet.rows.map((r) => r.id)).toEqual(["me", "ana", "ben"]);
+    expect(sheet.rows[0]).toMatchObject({
+      name: "You",
+      initial: "V",
+      share: "$20.00",
+      caption: "Paid $60.00",
+      accessibilityLabel: "You, $20.00, paid $60.00",
+    });
+    expect(sheet.rows[1].caption).toBeUndefined();
+    expect(sheet.rows[1].accessibilityLabel).toBe("Ana, $20.00");
+  });
+
+  it("shows each person's amount for an amounts split", () => {
+    const sheet = getSplitSheet({
+      expense: expense({
+        amount: 40,
+        paidByMemberId: "ana",
+        splitMethod: "amounts",
+        splits: [split("me", 15), split("ana", 25)],
+      }),
+      members,
+      currency: usd,
+    });
+    expect(sheet.title).toBe("Split by amounts");
+    expect(sheet.paidByLine).toBe("paid by Ana");
+    expect(sheet.rows.map((r) => r.share)).toEqual(["$15.00", "$25.00"]);
+    expect(sheet.rows[1].caption).toBe("Paid $40.00");
+  });
+
+  it("adds share counts in a shares split, '1 share' for one", () => {
+    const sheet = getSplitSheet({
+      expense: expense({
+        amount: 40,
+        paidByMemberId: "ben",
+        splitMethod: "shares",
+        splits: [split("me", 10, 1), split("ana", 30, 3)],
+      }),
+      members,
+      currency: usd,
+    });
+    expect(sheet.rows[0].sharesLabel).toBe("1 share");
+    expect(sheet.rows[1].sharesLabel).toBe("3 shares");
+    expect(sheet.rows[1].accessibilityLabel).toBe("Ana, $30.00, 3 shares");
+  });
+
+  it("puts no caption anywhere when the payer isn't in the split", () => {
+    const sheet = getSplitSheet({
+      expense: expense({
+        paidByMemberId: "ben",
+        splits: [split("me", 30), split("ana", 30)],
+      }),
+      members,
+      currency: usd,
+    });
+    expect(sheet.rows.every((r) => r.caption === undefined)).toBe(true);
+    expect(sheet.paidByLine).toBe("paid by Ben");
+  });
+
+  it("handles one person", () => {
+    const sheet = getSplitSheet({
+      expense: expense({ amount: 12, splits: [split("me", 12)] }),
+      members,
+      currency: usd,
+    });
+    expect(sheet.countLabel).toBe("1 person");
+    expect(sheet.rows).toHaveLength(1);
   });
 });
