@@ -49,6 +49,7 @@ export default function useAddExpenseBottomSheet(
   const splitShares = useExpenseSheetStore((s) => s.splitShares);
   const currency = useExpenseSheetStore((s) => s.currency);
   const resetDraft = useExpenseSheetStore((s) => s.resetDraft);
+  const setDraft = useExpenseSheetStore((s) => s.setDraft);
   const endEdit = useExpenseSheetStore((s) => s.endEdit);
 
   const draft = {
@@ -63,31 +64,25 @@ export default function useAddExpenseBottomSheet(
     splitShares,
   };
 
-  // Captured once, at mount, via a lazy initializer — re-evaluating this on
-  // every render would flip it true the instant the user types anything in
-  // the CURRENT session, showing "picked up where you left off" on a
-  // session that never left anything.
-  const [isDraftRestored, setIsDraftRestore] = useState<boolean>(
-    () =>
-      !editing &&
-      getIsDraftChanged(draft, getAddBaseline(members), {
-        members,
-        decimalDigits: currency.decimalDigits,
-      }),
-  );
-  const [isStartOverDialogOpen, setStartOverDialogOpen] = useState(false);
-
-  // Editing only: nothing to save while the draft resolves to the saved expense
+  // Editing only: the saved expense as a draft
   const baseline = useMemo(
     () => editing && getDraftFromExpense(editing, currency.decimalDigits),
     [editing, currency.decimalDigits],
   );
-  const isSaveDisabled =
-    !!baseline &&
-    !getIsDraftChanged(draft, baseline, {
-      members,
-      decimalDigits: currency.decimalDigits,
-    });
+  // Changed from the saved expense, or from the empty draft when adding
+  const isDraftChanged = getIsDraftChanged(
+    draft,
+    baseline ?? getAddBaseline(members),
+    { members, decimalDigits: currency.decimalDigits },
+  );
+  // Nothing to save while an edit resolves to the saved expense
+  const isSaveDisabled = !!editing && !isDraftChanged;
+
+  // Captured once, at mount — following isDraftChanged on every render would
+  // flip it true the instant the user types anything in the CURRENT session,
+  // showing "picked up where you left off" on a session that never left anything.
+  const [isDraftRestored, setIsDraftRestore] = useState(isDraftChanged);
+  const [isStartOverDialogOpen, setStartOverDialogOpen] = useState(false);
 
   const errors = validateExpenseSheet({
     amount,
@@ -154,7 +149,8 @@ export default function useAddExpenseBottomSheet(
   const handleStartOver = () => setStartOverDialogOpen(true);
   const handleCancelStartOver = () => setStartOverDialogOpen(false);
   const handleConfirmStartOver = () => {
-    resetDraft();
+    if (baseline) setDraft(baseline);
+    else resetDraft();
     setIsDraftRestore(false);
     setStartOverDialogOpen(false);
     setHasAttemptedSubmit(false);

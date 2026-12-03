@@ -4,6 +4,7 @@ import {
   BottomSheet,
   BottomSheetScrollView,
 } from "@/components/sheet-keyboard";
+import { getExpenseTitle } from "@/domain/expenseTitle";
 import { Expense } from "@/types/TExpense";
 import { ReactElement, useState } from "react";
 import { Pressable, View } from "react-native";
@@ -131,7 +132,11 @@ function AddExpenseContent(
         {isStartOverDialogOpen && (
           <ConfirmDialog
             title="Start over?"
-            body="This clears the amount, description, activity, date, payer and split, back to a blank expense. People you added stay on the trip, since they aren't part of this form."
+            body={
+              props.editing
+                ? `This drops your changes and puts back ${getExpenseTitle(props.editing)} as it was saved.`
+                : "This clears the amount, description, activity, date, payer and split, back to a blank expense. People you added stay on the trip, since they aren't part of this form."
+            }
             cancelLabel="Keep editing"
             actLabel="Start over"
             onCancel={handleCancelStartOver}

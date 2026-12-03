@@ -12,6 +12,7 @@ import {
   getIndexAfterDelete,
   getIndexAfterEdit,
   getPagerState,
+  shouldEndEdit,
 } from "@/features/expenseDetail/helpers/expenseDetailHelpers";
 import useExpenseDetailScreen from "@/features/expenseDetail/hooks/useExpenseDetailScreen";
 import { useExpenseSheetStore } from "@/stores/useExpenseSheetStore";
@@ -40,6 +41,8 @@ export default function ExpenseDetailScreen() {
   const [isSplitOpen, setIsSplitOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const startEdit = useExpenseSheetStore((s) => s.startEdit);
+  const endEdit = useExpenseSheetStore((s) => s.endEdit);
+  const editingExpenseId = useExpenseSheetStore((s) => s.editingExpenseId);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const listRef = useRef<FlatList>(null);
@@ -68,6 +71,15 @@ export default function ExpenseDetailScreen() {
     listRef.current?.scrollToIndex({ index: next, animated: false });
     setIndex(next);
   }, [expenses, index, startIndex]);
+
+  // A chevron, a settled swipe and the landing after a delete all change the page on screen
+  const shownId = expenses[index ?? initialIndex]?.id;
+  useEffect(() => {
+    if (shouldEndEdit(editingExpenseId, shownId)) endEdit();
+  }, [editingExpenseId, shownId, endEdit]);
+
+  // Leaving the screen drops the edit draft too
+  useEffect(() => () => endEdit(), [endEdit]);
 
   // A stale link goes back from the hook's effect. A deleted expense has an index set
   if (initialIndex === -1 && index === null) return null;

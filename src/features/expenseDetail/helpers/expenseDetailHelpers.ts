@@ -174,3 +174,15 @@ export function getIndexAfterEdit(
   const index = expenses.findIndex((e) => e.id === editedId);
   return index === -1 ? null : index;
 }
+
+// The edit draft belongs to one expense: it goes once the screen shows another
+export function shouldEndEdit(
+  editingExpenseId: string | null,
+  currentId: string | undefined,
+): boolean {
+  return (
+    editingExpenseId !== null &&
+    currentId !== undefined &&
+    currentId !== editingExpenseId
+  );
+}

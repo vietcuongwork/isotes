@@ -7,6 +7,7 @@ import {
   getPagerState,
   getSplitSheet,
   getSplitSummary,
+  shouldEndEdit,
 } from "../expenseDetailHelpers";
 
 const split = (
@@ -359,5 +360,23 @@ describe("getIndexAfterEdit", () => {
 
   it("is null while the list doesn't hold it", () => {
     expect(getIndexAfterEdit(list, "z")).toBeNull();
+  });
+});
+
+describe("shouldEndEdit", () => {
+  it("is false with no edit", () => {
+    expect(shouldEndEdit(null, "a")).toBe(false);
+  });
+
+  it("keeps the draft on its own expense", () => {
+    expect(shouldEndEdit("a", "a")).toBe(false);
+  });
+
+  it("drops the draft on another expense", () => {
+    expect(shouldEndEdit("a", "b")).toBe(true);
+  });
+
+  it("waits while no expense is on screen", () => {
+    expect(shouldEndEdit("a", undefined)).toBe(false);
   });
 });
