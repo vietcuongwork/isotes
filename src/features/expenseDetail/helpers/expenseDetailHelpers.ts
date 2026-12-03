@@ -26,6 +26,14 @@ const SPLIT_TITLES: Record<Expense["splitMethod"], string> = {
   shares: "Split by shares",
 };
 
+function formatMoney(n: number, currency: Currency): string {
+  return formatDisplayAmount(n, currency.symbol, currency.decimalDigits);
+}
+
+export function getDisplayName(member: Member): string {
+  return member.isOwner ? "You" : member.name;
+}
+
 // The viewer's position on one expense. Amounts are real columns, so the net
 // is rounded the way ExpenseRow's getNetLine rounds it.
 export function getExpensePosition(input: {
@@ -68,8 +76,6 @@ export function getSplitSummary(input: {
   currency: Currency;
 }) {
   const { expense, currency } = input;
-  const money = (n: number) =>
-    formatDisplayAmount(n, currency.symbol, currency.decimalDigits);
   const amounts = expense.splits.map((s) => s.individualAmount);
   const min = Math.min(...amounts);
   const max = Math.max(...amounts);
@@ -83,13 +89,13 @@ export function getSplitSummary(input: {
       (sum, s) => sum + (s.shares ?? 0),
       0,
     );
-    result = `${money(expense.amount / totalShares)} per share`;
+    result = `${formatMoney(expense.amount / totalShares, currency)} per share`;
   } else if (expense.splitMethod === "amounts" && min !== max) {
-    result = `${money(min)} to ${money(max)} each`;
+    result = `${formatMoney(min, currency)} to ${formatMoney(max, currency)} each`;
   } else {
     // Equally: the payer's row holds the rounding remainder, so the smallest
     // row is the plain share.
-    result = `${money(min)} each`;
+    result = `${formatMoney(min, currency)} each`;
   }
 
   return {
@@ -108,35 +114,34 @@ export function getSplitSheet(input: {
   currency: Currency;
 }) {
   const { expense, members, currency } = input;
-  const money = (n: number) =>
-    formatDisplayAmount(n, currency.symbol, currency.decimalDigits);
-  const displayName = (m: Member) => (m.isOwner ? "You" : m.name);
   const payer = members.find((m) => m.id === expense.paidByMemberId);
 
   const rows: SplitSheetRow[] = [];
   for (const m of members) {
     const row = expense.splits.find((s) => s.memberId === m.id);
     if (!row) continue;
-    const share = money(row.individualAmount);
+    const share = formatMoney(row.individualAmount, currency);
     const paid = m.id === expense.paidByMemberId;
-    const caption = paid ? `Paid ${money(expense.amount)}` : undefined;
+    const caption = paid
+      ? `Paid ${formatMoney(expense.amount, currency)}`
+      : undefined;
     const sharesLabel =
       expense.splitMethod === "shares"
         ? `${row.shares ?? 0} ${row.shares === 1 ? "share" : "shares"}`
         : undefined;
     rows.push({
       id: m.id,
-      name: displayName(m),
+      name: getDisplayName(m),
       initial: getInitial(m.name),
       color: m.memberColor,
       share,
       caption,
       sharesLabel,
       accessibilityLabel: [
-        displayName(m),
+        getDisplayName(m),
         share,
         sharesLabel,
-        paid ? `paid ${money(expense.amount)}` : undefined,
+        paid ? `paid ${formatMoney(expense.amount, currency)}` : undefined,
       ]
         .filter(Boolean)
         .join(", "),
@@ -145,8 +150,8 @@ export function getSplitSheet(input: {
 
   return {
     title: SPLIT_TITLES[expense.splitMethod],
-    amountLine: money(expense.amount),
-    paidByLine: `paid by ${payer ? displayName(payer) : ""}`,
+    amountLine: formatMoney(expense.amount, currency),
+    paidByLine: `paid by ${payer ? getDisplayName(payer) : ""}`,
     countLabel: getCountLabel(rows.length),
     rows,
   };

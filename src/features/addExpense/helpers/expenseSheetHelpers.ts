@@ -9,53 +9,50 @@ import {
 } from "@/types/TExpense";
 import { parseAmountInput, roundToDecimals } from "@/utils/currency";
 
-export function getIsDraftRestored(
-  params: ExpenseDraft & { members: Member[] },
-): boolean {
-  const {
+// The draft Add expense starts from: the empty one, seeded from the members once
+// they load (getDefaultExpenseSplit needs at least one)
+export function getAddBaseline(members: Member[]): ExpenseDraft {
+  if (members.length === 0) return draftInitialState;
+  return { ...draftInitialState, ...getDefaultExpenseSplit(members) };
+}
+
+// The values a save would write, so retyping one in another form changes nothing
+function getResolvedDraft(
+  draft: ExpenseDraft,
+  context: { members: Member[]; decimalDigits: number },
+) {
+  const amount = parseAmountInput(draft.amount);
+  const rows = resolveSplitAmounts(
+    context.members,
+    draft.splitMethod,
     amount,
-    description,
-    date,
-    activity,
-    splitMethod,
-    splitAmounts,
-    paidByMemberId,
-    selectedMemberIds,
-    splitShares,
-    members,
-  } = params;
+    context.decimalDigits,
+    draft,
+    draft.paidByMemberId,
+  );
 
-  if (amount !== draftInitialState.amount) return true;
-  if (description !== draftInitialState.description) return true;
-  if (date !== draftInitialState.date) return true;
-  if (activity.id !== draftInitialState.activity.id) return true;
-  if (splitMethod !== draftInitialState.splitMethod) return true;
-  if (Object.keys(splitAmounts).length > 0) return true;
+  return {
+    amount,
+    description: draft.description,
+    date: draft.date,
+    activityId: draft.activity.id,
+    paidByMemberId: draft.paidByMemberId,
+    splitMethod: draft.splitMethod,
+    rows: rows
+      .map((row) => [row.memberId, row.individualAmount, row.shares ?? null])
+      .sort(([a], [b]) => String(a).localeCompare(String(b))),
+  };
+}
 
-  // paidByMemberId/selectedMemberIds/splitShares get auto-seeded from
-  // current members (getDefaultExpenseSplit) as soon as paidByMemberId is
-  // empty — so by the time this runs, an untouched session may already be
-  // seeded rather than blank. "Not edited" means the value is EITHER still
-  // blank (not yet seeded) OR matches what seeding would currently produce —
-  // only flag it once it's neither, i.e. the user actually changed it.
-  const defaults = getDefaultExpenseSplit(members);
-
-  if (paidByMemberId !== defaults.paidByMemberId) return true;
-
-  const isEquallySelectedEdited =
-    selectedMemberIds.length !== defaults.selectedMemberIds.length ||
-    !defaults.selectedMemberIds.every((id) => selectedMemberIds.includes(id));
-  if (isEquallySelectedEdited) return true;
-
-  const isSplitSharesEdited =
-    Object.keys(splitShares).length !==
-      Object.keys(defaults.splitShares).length ||
-    Object.entries(defaults.splitShares).some(
-      ([memberId, shares]) => splitShares[memberId] !== shares,
-    );
-  if (isSplitSharesEdited) return true;
-
-  return false;
+export function getIsDraftChanged(
+  draft: ExpenseDraft,
+  baseline: ExpenseDraft,
+  context: { members: Member[]; decimalDigits: number },
+): boolean {
+  return (
+    JSON.stringify(getResolvedDraft(draft, context)) !==
+    JSON.stringify(getResolvedDraft(baseline, context))
+  );
 }
 
 export function validateExpenseSheet(

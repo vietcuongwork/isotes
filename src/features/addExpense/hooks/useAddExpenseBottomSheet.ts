@@ -5,7 +5,8 @@ import { toDateId } from "@marceloterreiro/flash-calendar";
 import { useRef, useState } from "react";
 import { resolveSplitAmounts } from "@/features/addExpense/split/helpers/splitHelpers";
 import {
-  getIsDraftRestored,
+  getAddBaseline,
+  getIsDraftChanged,
   validateExpenseSheet,
 } from "@/features/addExpense/helpers/expenseSheetHelpers";
 
@@ -41,21 +42,23 @@ export default function useAddExpenseBottomSheet(
   // Captured once, at mount, via a lazy initializer — re-evaluating this on
   // every render would flip it true the instant the user types anything in
   // the CURRENT session, showing "picked up where you left off" on a
-  // session that never left anything. See getIsDraftRestored for why the
-  // comparison itself isn't a simple blank check.
+  // session that never left anything.
   const [isDraftRestored, setIsDraftRestore] = useState<boolean>(() =>
-    getIsDraftRestored({
-      amount,
-      description,
-      date,
-      activity,
-      splitMethod,
-      splitAmounts,
-      paidByMemberId,
-      selectedMemberIds,
-      splitShares,
-      members,
-    }),
+    getIsDraftChanged(
+      {
+        amount,
+        description,
+        date,
+        activity,
+        splitMethod,
+        splitAmounts,
+        paidByMemberId,
+        selectedMemberIds,
+        splitShares,
+      },
+      getAddBaseline(members),
+      { members, decimalDigits: currency.decimalDigits },
+    ),
   );
   const [isStartOverDialogOpen, setStartOverDialogOpen] = useState(false);
 

@@ -4,7 +4,11 @@ import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import path from "node:path";
 
-import { deleteExpense, getExpensesByTripId } from "../expenses";
+import {
+  deleteExpense,
+  getExpensesByTripId,
+  insertExpenseWithSplits,
+} from "../expenses";
 import * as relations from "../relations";
 import * as schema from "../schema";
 
@@ -26,6 +30,9 @@ jest.mock("../client", () => ({
     return mockDb;
   },
 }));
+
+// Node's global `crypto` stands in for the native module
+jest.mock("expo-crypto", () => ({ randomUUID: () => crypto.randomUUID() }));
 
 beforeEach(() => {
   mockDb = freshDb();
@@ -144,5 +151,60 @@ describe("deleteExpense", () => {
     expect(result).toEqual({ kind: "not-found" });
     expect(mockDb.select().from(schema.expenses).all()).toHaveLength(1);
     expect(mockDb.select().from(schema.expenseSplits).all()).toHaveLength(1);
+  });
+});
+
+describe("insertExpenseWithSplits", () => {
+  const data = {
+    tripId: "t1",
+    paidByMemberId: "m-t1",
+    amount: 10,
+    activityId: "food",
+    date: "2026-10-12",
+    splitMethod: "equally" as const,
+  };
+
+  it("returns the id and writes the expense and every split", async () => {
+    seedTrip("t1");
+    mockDb
+      .insert(schema.members)
+      .values({ id: "m-b", tripId: "t1", name: "Ben", memberColor: "sand" })
+      .run();
+
+    const id = await insertExpenseWithSplits(data, [
+      { memberId: "m-t1", individualAmount: 6 },
+      { memberId: "m-b", individualAmount: 4 },
+    ]);
+
+    expect(
+      mockDb
+        .select()
+        .from(schema.expenses)
+        .all()
+        .map((r) => r.id),
+    ).toEqual([id]);
+    expect(
+      mockDb
+        .select()
+        .from(schema.expenseSplits)
+        .all()
+        .map((r) => [r.expenseId, r.memberId, r.individualAmount])
+        .sort(),
+    ).toEqual([
+      [id, "m-b", 4],
+      [id, "m-t1", 6],
+    ]);
+  });
+
+  it("leaves no expense row when a split row fails", async () => {
+    seedTrip("t1");
+
+    await expect(
+      insertExpenseWithSplits(data, [
+        { memberId: "m-t1", individualAmount: null as never },
+      ]),
+    ).rejects.toThrow();
+
+    expect(mockDb.select().from(schema.expenses).all()).toHaveLength(0);
   });
 });

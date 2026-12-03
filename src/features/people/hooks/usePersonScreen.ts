@@ -5,6 +5,7 @@ import {
   getPersonExpenses,
   getPersonSummaries,
 } from "@/features/people/helpers/peopleHelpers";
+import { getExpenseTitle } from "@/domain/expenseTitle";
 import { getOwnerId } from "@/domain/memberHelpers";
 import useDeletePerson from "@/features/people/hooks/useDeletePerson";
 import { EXPO_ROUTER } from "@/navigation/route";
@@ -38,7 +39,7 @@ export default function usePersonScreen() {
         : `${payer?.name ?? ""} paid`;
       return {
         id: expense.id,
-        title: expense.description || expense.activity.label,
+        title: getExpenseTitle(expense),
         meta: `${payerText} · ${formatShortDate(expense.date, now)}`,
         share: formatDisplayAmount(
           expense.share,

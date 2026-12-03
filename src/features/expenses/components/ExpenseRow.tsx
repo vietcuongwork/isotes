@@ -1,3 +1,4 @@
+import { getExpenseTitle } from "@/domain/expenseTitle";
 import { colors } from "@/themes/color";
 import { tabularNums } from "@/themes/typography";
 import { Currency } from "@/types/TCreateTrip";
@@ -36,7 +37,7 @@ function getNetLine(
 export default function ExpenseRow(props: ExpenseRowProps) {
   const { expense, payer, viewerNet, currency } = props;
   const { Icon } = expense.activity;
-  const title = expense.description || expense.activity.label;
+  const title = getExpenseTitle(expense);
   const payerText = payer.isOwner ? "You paid" : `${payer.name} paid`;
   const amount = formatDisplayAmount(
     expense.amount,

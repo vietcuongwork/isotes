@@ -1,3 +1,4 @@
+import ConfirmDialog from "@/components/ConfirmDialog";
 import PrimaryButton from "@/components/PrimaryButton";
 import {
   BottomSheet,
@@ -13,7 +14,6 @@ import AddDateBottomSheet from "@/features/addExpense/date/components/AddDateBot
 import DescriptionField from "./description/DescriptionField";
 import PaidAndSplitSection from "./PaidAndSplitSection";
 import RestoredDraftBanner from "./RestoredDraftBanner";
-import StartOverDialog from "./StartOverDialog";
 
 interface AddExpenseBottomSheetProps {
   visible: boolean;
@@ -110,9 +110,13 @@ function AddExpenseContent(props: { onClose: () => void }): ReactElement {
           />
         )}
         {isStartOverDialogOpen && (
-          <StartOverDialog
+          <ConfirmDialog
+            title="Start over?"
+            body="This clears the amount, description, activity, date, payer and split, back to a blank expense. People you added stay on the trip, since they aren't part of this form."
+            cancelLabel="Keep editing"
+            actLabel="Start over"
             onCancel={handleCancelStartOver}
-            onConfirm={handleConfirmStartOver}
+            onAct={handleConfirmStartOver}
           />
         )}
       </BottomSheetScrollView>

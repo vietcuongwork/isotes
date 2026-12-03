@@ -1,6 +1,8 @@
 import Avatar from "@/components/Avatar";
+import { getExpenseTitle } from "@/domain/expenseTitle";
 import {
   ExpensePosition,
+  getDisplayName,
   getExpensePosition,
   getSplitSummary,
 } from "@/features/expenseDetail/helpers/expenseDetailHelpers";
@@ -69,9 +71,9 @@ function PositionLine(props: {
 export default function ExpenseDetailPage(props: ExpenseDetailPageProps) {
   const { expense, members, currency, ownerId, onOpenSplit } = props;
   const { Icon } = expense.activity;
-  const title = expense.description || expense.activity.label;
+  const title = getExpenseTitle(expense);
   const payer = members.find((m) => m.id === expense.paidByMemberId);
-  const payerName = payer?.isOwner ? "You" : (payer?.name ?? "");
+  const payerName = payer ? getDisplayName(payer) : "";
   const amount = formatDisplayAmount(
     expense.amount,
     currency.symbol,

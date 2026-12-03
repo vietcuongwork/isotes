@@ -1,6 +1,7 @@
 import BackButton from "@/components/BackButton";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { deleteExpense } from "@/db/expenses";
+import { getExpenseTitle } from "@/domain/expenseTitle";
 import ExpenseDetailPage from "@/features/expenseDetail/components/ExpenseDetailPage";
 import PagerPill from "@/features/expenseDetail/components/PagerPill";
 import SplitSheet from "@/features/expenseDetail/components/SplitSheet";
@@ -173,7 +174,7 @@ export default function ExpenseDetailScreen() {
       {isConfirmOpen && currentExpense && (
         <ConfirmDialog
           title="Delete this expense?"
-          body={`${currentExpense.description || currentExpense.activity.label} (${formatDisplayAmount(
+          body={`${getExpenseTitle(currentExpense)} (${formatDisplayAmount(
             currentExpense.amount,
             currency.symbol,
             currency.decimalDigits,

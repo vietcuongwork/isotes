@@ -9,15 +9,16 @@ export async function insertExpenseWithSplits(
 ) {
   const expenseId = randomUUID();
 
-  await db.transaction(async (tx) => {
-    await tx.insert(expenses).values({ ...data, id: expenseId });
-    await tx.insert(expenseSplits).values(
-      splits.map((split) => ({
-        ...split,
-        id: randomUUID(),
-        expenseId: expenseId,
-      })),
-    );
+  // The callback is synchronous so both drivers run it between begin and commit
+  db.transaction((tx) => {
+    tx.insert(expenses)
+      .values({ ...data, id: expenseId })
+      .run();
+    tx.insert(expenseSplits)
+      .values(
+        splits.map((split) => ({ ...split, id: randomUUID(), expenseId })),
+      )
+      .run();
   });
 
   return expenseId;

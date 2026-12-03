@@ -103,7 +103,6 @@ const LEGACY_SPACING_FILES = [
   "src/features/addExpense/components/ActivityAndDateSection.tsx",
   "src/features/addExpense/components/AddExpenseBottomSheet.tsx",
   "src/features/addExpense/components/RestoredDraftBanner.tsx",
-  "src/features/addExpense/components/StartOverDialog.tsx",
   "src/features/addExpense/components/activity/ActivityField.tsx",
   "src/features/addExpense/components/activity/ActivityPicker.tsx",
   "src/components/person/AddPerson.tsx",
