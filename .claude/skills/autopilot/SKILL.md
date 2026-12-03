@@ -30,7 +30,7 @@ Done when the phase is identified, its blockers are done, the session is fresh, 
 - Run the task's **Verify** line and log evidence for each item. An item with no evidence becomes an Open check.
 - The acceptance task: put each of its checks on the task list as its own step (`pnpm check`, the saved check flows, the golden path, each group of criteria, cleanup), so the user sees progress during a run of 20 minutes or more.
 - Review: read each task's diff inline against AGENTS.md, `isotes-code-style.md` and `isotes-architecture.md` before logging it. The feature-level review is not part of `/autopilot`. It runs in its own session, recorded in `Feat_{slug}_review`, after the last code phase.
-- Log the task in the implementation note per the `feature-workflow` skill's Step 3 (one `· as planned` line, or Verify, Q&A, Design choices, Change and Deviation), and tick it in the planning note.
+- Log the task in the implementation note per the `feature-workflow` skill's Step 3 (one `· as planned` line, or Verify, Q&A, Design choices, Change and Deviation), and tick it in the planning note. Done when every hunk in the task's diff that the task's code blocks don't show has a Design choices or Deviation line: twice a review found code no log line named.
 
 ## 2. Hand back early
 

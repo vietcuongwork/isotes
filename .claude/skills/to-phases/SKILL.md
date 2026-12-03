@@ -12,7 +12,7 @@ Turn a reviewed `Feat_{slug}_spec.md` into **phases**: tracer-bullet vertical sl
 - The spec: numbered user stories, acceptance criteria, testing decisions.
 - `GLOSSARY.md` (if it exists) for names, and the accepted ADRs in the area you're touching (`documentation/adr/README.md`).
 - The code each user story touches. Look for prefactoring: "make the change easy, then make the easy change."
-- Each outside artifact a task will write to or copy from (a design canvas, a board): open its index and confirm the named board or file is there. A plan that named a canvas without opening it sent a board task to a canvas with no matching board, and the spec had to be reworded mid-implementation.
+- Each outside artifact a task will write to or copy from (a design canvas, a board): open it from the place the implementing session will read it (the `claude_design` project its connector opens), confirm the named board or file is there, and copy the values a board check compares (bounds, type roles, colors) into the task's Facts line as its fallback. Planning twice named a board the implementing session couldn't use: once a canvas with no matching board, once a canvas outside the connector's project, which parked three board checks.
 
 Done when, for every user story, you can name the modules it touches, from where its data lives to where the user sees it, and every outside artifact a task names is confirmed by file name. A story may touch one layer or many; the feature's scope decides.
 
@@ -69,7 +69,7 @@ A temporary seam (a delay knob, a debug log) that a later Demo or acceptance che
 
 A criterion about a trait or container `idb` doesn't expose (a header trait, a group label) says `verified by: real-device pass` from the start.
 
-A UI task's board check compares bounds with the board's HTML, as the vault's `Ref_claude-design.md` → "In the feature workflow" describes. Its **Verify** line says so; a rendered picture of the board is used only when the user asks for one. The same line names a fallback for when the `claude_design` connector is down: the board's values listed in `Ref_claude-design.md`, plus a pixel measurement from a screenshot. Without one, an outage leaves the check open until acceptance.
+A UI task's board check compares bounds with the board's HTML, as the vault's `Ref_claude-design.md` → "In the feature workflow" describes. Its **Verify** line says so; a rendered picture of the board is used only when the user asks for one. When the board can't be opened, the check compares against the Facts line values (step 1) plus a pixel measurement from a screenshot.
 
 Each code snippet or class list a task writes rests on facts about installed code. Under the task, add a **Facts used** line: every component prop, hook, package API and theme token the snippet relies on, each with the `file:line` or versioned docs URL that confirms it (the package version comes from `pnpm plan:check`). Open the file or page to write the line, because a fact from memory is the thing this line replaces: the reviews of three features traced a snippet's wrong class, wrong role or wrong API to an installed file nobody opened.
 
