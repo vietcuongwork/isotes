@@ -12,6 +12,7 @@ import { cn } from "@/utils/cn";
 import { formatDisplayAmount } from "@/utils/currency";
 import { formatWeekdayDate } from "@/utils/date";
 import { getInitial } from "@/utils/utils";
+import { ChevronRight } from "lucide-react-native";
 import { Pressable, Text, View } from "react-native";
 
 interface ExpenseDetailPageProps {
@@ -90,11 +91,8 @@ export default function ExpenseDetailPage(props: ExpenseDetailPageProps) {
 
   return (
     <View className="gap-space-4 px-space-5 pt-space-6">
-      {/* Hero: tile, amount, title, meta */}
-      <View className="items-center gap-space-2">
-        <View className="h-space-10 w-space-10 items-center justify-center rounded-md bg-ink-100">
-          <Icon size={20} color={colors.ink[900]} />
-        </View>
+      {/* Hero: amount, title, icon + meta, left-aligned (canvas 08) */}
+      <View className="gap-space-1">
         <Text
           style={tabularNums}
           className="text-ink-900 text-hero-amount"
@@ -103,20 +101,21 @@ export default function ExpenseDetailPage(props: ExpenseDetailPageProps) {
         >
           {amount}
         </Text>
-        <Text
-          numberOfLines={2}
-          className="text-center text-ink-900 text-heading"
-        >
+        <Text numberOfLines={2} className="text-ink-900 text-heading">
           {title}
         </Text>
-        <Text className="text-ink-500 text-caption">
-          {`${expense.activity.label} · ${formatWeekdayDate(expense.date)}`}
-        </Text>
+        <View className="mt-space-1 flex-row items-center gap-space-2">
+          <Icon size={20} strokeWidth={1.75} color={colors.ink[500]} />
+          <Text className="text-ink-500 text-caption">
+            {`${expense.activity.label} · ${formatWeekdayDate(expense.date)}`}
+          </Text>
+        </View>
       </View>
 
-      {/* Card: Paid by and the split row */}
-      <View className="rounded-lg bg-card px-space-4 shadow-card">
-        <View className="flex-row items-center gap-space-3 py-space-3">
+      {/* Card: Paid by and the split row. Side padding sits on each row so the
+          split row's pressed fill reaches both card edges */}
+      <View className="rounded-lg bg-card shadow-card">
+        <View className="flex-row items-center gap-space-3 px-space-4 py-space-3">
           {payer && (
             <Avatar label={getInitial(payer.name)} color={payer.memberColor} />
           )}
@@ -127,13 +126,14 @@ export default function ExpenseDetailPage(props: ExpenseDetailPageProps) {
             {amount}
           </Text>
         </View>
+        <View className="mx-space-4 border-t border-ink-100" />
 
-        {/* Split row */}
+        {/* Split row: rounded-b-lg instead of overflow-hidden on the card, which would clip its iOS shadow */}
         <Pressable
           onPress={onOpenSplit}
           accessibilityRole="button"
           accessibilityLabel={summary.accessibilityLabel}
-          className="flex-row items-center gap-space-3 border-t border-ink-100 py-space-3 active:bg-ink-100"
+          className="flex-row items-center gap-space-3 rounded-b-lg px-space-4 py-space-3 active:bg-ink-100"
         >
           <View className="flex-row">
             {splitMembers.slice(0, 4).map((m, i) => (
@@ -152,6 +152,7 @@ export default function ExpenseDetailPage(props: ExpenseDetailPageProps) {
               {summary.result}
             </Text>
           </View>
+          <ChevronRight size={20} strokeWidth={1.75} color={colors.ink[500]} />
         </Pressable>
       </View>
 
