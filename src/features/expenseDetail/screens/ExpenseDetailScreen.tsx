@@ -1,7 +1,10 @@
 import BackButton from "@/components/BackButton";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import PrimaryButton from "@/components/PrimaryButton";
 import { deleteExpense } from "@/db/expenses";
+import { getDraftFromExpense } from "@/domain/expenseDraft";
 import { getExpenseTitle } from "@/domain/expenseTitle";
+import AddExpenseBottomSheet from "@/features/addExpense/components/AddExpenseBottomSheet";
 import ExpenseDetailPage from "@/features/expenseDetail/components/ExpenseDetailPage";
 import PagerPill from "@/features/expenseDetail/components/PagerPill";
 import SplitSheet from "@/features/expenseDetail/components/SplitSheet";
@@ -10,6 +13,7 @@ import {
   getPagerState,
 } from "@/features/expenseDetail/helpers/expenseDetailHelpers";
 import useExpenseDetailScreen from "@/features/expenseDetail/hooks/useExpenseDetailScreen";
+import { useExpenseSheetStore } from "@/stores/useExpenseSheetStore";
 import { colors } from "@/themes/color";
 import { formatDisplayAmount } from "@/utils/currency";
 import { router } from "expo-router";
@@ -33,6 +37,8 @@ export default function ExpenseDetailScreen() {
   // The page on screen. Set when a swipe settles, so the count doesn't change mid-drag
   const [index, setIndex] = useState<number | null>(null);
   const [isSplitOpen, setIsSplitOpen] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const startEdit = useExpenseSheetStore((s) => s.startEdit);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const listRef = useRef<FlatList>(null);
@@ -88,6 +94,15 @@ export default function ExpenseDetailScreen() {
     }
     deletingRef.current = false;
     setIsDeleting(false);
+  };
+
+  const handleEdit = () => {
+    if (!currentExpense) return;
+    startEdit(
+      currentExpense.id,
+      getDraftFromExpense(currentExpense, currency.decimalDigits),
+    );
+    setIsEditOpen(true);
   };
 
   const goTo = (next: number) => {
@@ -148,16 +163,18 @@ export default function ExpenseDetailScreen() {
       </View>
 
       {/* Footer */}
-      <View className="border-t border-ink-200 bg-ink-50 px-space-5 pb-space-8 pt-space-3">
-        {/* NOTE - no token for the 52pt pill height, falling back to h-[52px] (as Person's RemoveFooter) */}
+      <View className="flex-row gap-space-3 border-t border-ink-200 bg-ink-50 px-space-5 pb-space-8 pt-space-3">
+        <View className="flex-1">
+          <PrimaryButton label="Edit expense" onPress={handleEdit} />
+        </View>
+        {/* NOTE - no token for the 52pt round button, falling back to h-[52px] w-[52px] (the pill's height) */}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Delete expense"
           onPress={() => setIsConfirmOpen(true)}
-          className="h-[52px] flex-row items-center justify-center gap-space-2 rounded-pill bg-owe-100"
+          className="h-[52px] w-[52px] items-center justify-center rounded-pill bg-ink-100"
         >
           <Trash2 size={20} strokeWidth={1.75} color={colors.owe[600]} />
-          <Text className="text-owe-600 text-label">Delete expense</Text>
         </Pressable>
       </View>
 
@@ -168,6 +185,14 @@ export default function ExpenseDetailScreen() {
           expense={currentExpense}
           members={members}
           currency={currency}
+        />
+      )}
+
+      {currentExpense && (
+        <AddExpenseBottomSheet
+          visible={isEditOpen}
+          onClose={() => setIsEditOpen(false)}
+          editing={currentExpense}
         />
       )}
 

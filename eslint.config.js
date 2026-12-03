@@ -77,10 +77,13 @@ const featureZone = (feature, from, except) => ({
   ...(except && { except }),
   message: FEATURE_ZONE_MESSAGE,
 });
+// Trip home adds with the sheet, and the expense detail screen edits with it (ADR 0018)
+const ADD_EXPENSE_SHEET_OPENERS = ["expenses", "expenseDetail"];
 const FEATURE_ZONES = FEATURES.flatMap((feature) => {
   const others = FEATURES.filter((other) => other !== feature);
-  if (feature !== "expenses") return [featureZone(feature, others)];
-  // The one exception: trip home opens the Add expense sheet (ADR 0018)
+  if (!ADD_EXPENSE_SHEET_OPENERS.includes(feature))
+    return [featureZone(feature, others)];
+  // The one exception: these two open the Add expense sheet
   return [
     featureZone(
       feature,

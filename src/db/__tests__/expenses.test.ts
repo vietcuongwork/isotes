@@ -8,6 +8,7 @@ import {
   deleteExpense,
   getExpensesByTripId,
   insertExpenseWithSplits,
+  updateExpenseWithSplits,
 } from "../expenses";
 import * as relations from "../relations";
 import * as schema from "../schema";
@@ -206,5 +207,90 @@ describe("insertExpenseWithSplits", () => {
     ).rejects.toThrow();
 
     expect(mockDb.select().from(schema.expenses).all()).toHaveLength(0);
+  });
+});
+
+describe("updateExpenseWithSplits", () => {
+  const data = {
+    paidByMemberId: "m-b",
+    amount: 30,
+    description: "Dinner",
+    activityId: "transport",
+    date: "2026-10-20",
+    splitMethod: "amounts" as const,
+  };
+
+  const allRows = () => ({
+    expenses: mockDb.select().from(schema.expenses).all(),
+    splits: mockDb.select().from(schema.expenseSplits).all(),
+  });
+
+  function seed(): void {
+    seedTrip("t1");
+    seedTrip("t2");
+    mockDb
+      .insert(schema.members)
+      .values({ id: "m-b", tripId: "t1", name: "Ben", memberColor: "sand" })
+      .run();
+    seedExpense("t1", "m-t1", "e-a", "2026-10-12", 100);
+    seedExpense("t1", "m-t1", "e-b", "2026-10-13", 200);
+    seedExpense("t2", "m-t2", "e-c", "2026-10-14", 300);
+  }
+
+  it("writes the new fields and splits, keeping id, trip and createdAt", async () => {
+    seed();
+    const others = () => ({
+      expenses: allRows().expenses.filter((r) => r.id !== "e-a"),
+      splits: allRows().splits.filter((r) => r.expenseId !== "e-a"),
+    });
+    const before = others();
+
+    const result = await updateExpenseWithSplits("e-a", data, [
+      { memberId: "m-t1", individualAmount: 10 },
+      { memberId: "m-b", individualAmount: 20 },
+    ]);
+
+    expect(result).toEqual({ kind: "updated" });
+    expect(allRows().expenses.find((r) => r.id === "e-a")).toMatchObject({
+      ...data,
+      id: "e-a",
+      tripId: "t1",
+      createdAt: 100,
+    });
+    expect(
+      allRows()
+        .splits.filter((r) => r.expenseId === "e-a")
+        .map((r) => [r.memberId, r.individualAmount])
+        .sort(),
+    ).toEqual([
+      ["m-b", 20],
+      ["m-t1", 10],
+    ]);
+    expect(others()).toEqual(before);
+  });
+
+  it("returns not-found and writes nothing for an unknown id", async () => {
+    seed();
+    const before = allRows();
+
+    const result = await updateExpenseWithSplits("missing", data, [
+      { memberId: "m-t1", individualAmount: 30 },
+    ]);
+
+    expect(result).toEqual({ kind: "not-found" });
+    expect(allRows()).toEqual(before);
+  });
+
+  it("keeps the old expense and splits when a split row fails", async () => {
+    seed();
+    const before = allRows();
+
+    await expect(
+      updateExpenseWithSplits("e-a", data, [
+        { memberId: "m-t1", individualAmount: null as never },
+      ]),
+    ).rejects.toThrow();
+
+    expect(allRows()).toEqual(before);
   });
 });

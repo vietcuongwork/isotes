@@ -1,7 +1,13 @@
 import { CURRENCY_OPTIONS } from "@/domain/currencies";
 import { ACTIVITIES } from "@/domain/activities";
 import { Currency } from "@/types/TCreateTrip";
-import { Activity, Expense, Member, SplitMethod } from "@/types/TExpense";
+import {
+  Activity,
+  Expense,
+  ExpenseDraft,
+  Member,
+  SplitMethod,
+} from "@/types/TExpense";
 import { toDateId } from "@marceloterreiro/flash-calendar";
 import { create } from "zustand";
 
@@ -21,6 +27,9 @@ interface ExpenseSheetState {
   currency: Currency;
   tripName: string;
   expenses: Expense[];
+  editingExpenseId: string | null;
+  // The Add draft, set aside while an edit draft fills the fields above
+  parkedAddDraft: ExpenseDraft | null;
   setActivity: (activity: Activity) => void;
   setAmount: (amount: string) => void;
   setDescription: (description: string) => void;
@@ -38,6 +47,9 @@ interface ExpenseSheetState {
   setExpenses: (expenses: Expense[]) => void;
   reset: () => void;
   resetDraft: () => void;
+  setDraft: (draft: ExpenseDraft) => void;
+  startEdit: (expenseId: string, draft: ExpenseDraft) => void;
+  endEdit: () => void;
 }
 
 // "members", "currency", "tripName" and "expenses" are session-scoped — live-synced from the trip by
@@ -58,6 +70,20 @@ export const draftInitialState = {
   splitShares: {} as Record<string, number>,
 };
 
+function pickDraft(state: ExpenseDraft): ExpenseDraft {
+  return {
+    activity: state.activity,
+    amount: state.amount,
+    description: state.description,
+    date: state.date,
+    paidByMemberId: state.paidByMemberId,
+    selectedMemberIds: state.selectedMemberIds,
+    splitMethod: state.splitMethod,
+    splitAmounts: state.splitAmounts,
+    splitShares: state.splitShares,
+  };
+}
+
 const initialState: Omit<
   ExpenseSheetState,
   | "setActivity"
@@ -77,12 +103,17 @@ const initialState: Omit<
   | "setExpenses"
   | "reset"
   | "resetDraft"
+  | "setDraft"
+  | "startEdit"
+  | "endEdit"
 > = {
   ...draftInitialState,
   members: [],
   currency: CURRENCY_OPTIONS[0],
   tripName: "",
   expenses: [],
+  editingExpenseId: null,
+  parkedAddDraft: null,
 };
 
 export const useExpenseSheetStore = create<ExpenseSheetState>((set, get) => ({
@@ -148,4 +179,27 @@ export const useExpenseSheetStore = create<ExpenseSheetState>((set, get) => ({
   setExpenses: (expenses) => set({ expenses }),
   reset: () => set(initialState),
   resetDraft: () => set(draftInitialState),
+  setDraft: (draft) => set(draft),
+  startEdit: (expenseId, draft) =>
+    set((state) => {
+      if (state.editingExpenseId === expenseId) return {}; // the kept draft stays
+      return {
+        ...draft,
+        editingExpenseId: expenseId,
+        // Park the Add draft only on the first edit; a second edit replaces the first's draft
+        parkedAddDraft:
+          state.editingExpenseId === null
+            ? pickDraft(state)
+            : state.parkedAddDraft,
+      };
+    }),
+  endEdit: () =>
+    set((state) => {
+      if (state.editingExpenseId === null) return {};
+      return {
+        ...(state.parkedAddDraft ?? draftInitialState),
+        editingExpenseId: null,
+        parkedAddDraft: null,
+      };
+    }),
 }));

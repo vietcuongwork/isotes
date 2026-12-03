@@ -4,6 +4,7 @@ import {
   BottomSheet,
   BottomSheetScrollView,
 } from "@/components/sheet-keyboard";
+import { Expense } from "@/types/TExpense";
 import { ReactElement, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -18,12 +19,15 @@ import RestoredDraftBanner from "./RestoredDraftBanner";
 interface AddExpenseBottomSheetProps {
   visible: boolean;
   onClose: () => void;
+  // The saved expense being edited; without it the sheet adds a new one
+  editing?: Expense;
+  onSaved?: (expenseId: string) => void;
 }
 
 export default function AddExpenseBottomSheet(
   props: AddExpenseBottomSheetProps,
 ): ReactElement {
-  const { visible, onClose } = props;
+  const { visible, onClose, editing, onSaved } = props;
 
   const safeAreaInsets = useSafeAreaInsets();
 
@@ -31,13 +35,17 @@ export default function AddExpenseBottomSheet(
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title="New"
+      title={editing ? "Edit" : "New"}
       titleAccent="expense"
       titleSize="title"
       showCloseButton
       safeAreaInsets={safeAreaInsets}
     >
-      <AddExpenseContent onClose={onClose} />
+      <AddExpenseContent
+        onClose={onClose}
+        editing={editing}
+        onSaved={onSaved}
+      />
     </BottomSheet>
   );
 }
@@ -45,7 +53,9 @@ export default function AddExpenseBottomSheet(
 // Its own component so per-open state (the restored-draft banner, captured at
 // mount; the activity picker) starts fresh on every open: the sheet unmounts
 // its children while hidden, but AddExpenseBottomSheet itself stays mounted
-function AddExpenseContent(props: { onClose: () => void }): ReactElement {
+function AddExpenseContent(
+  props: Omit<AddExpenseBottomSheetProps, "visible">,
+): ReactElement {
   const {
     today,
     isActivityPickerOpen,
@@ -57,7 +67,11 @@ function AddExpenseContent(props: { onClose: () => void }): ReactElement {
     handleStartOver,
     handleCancelStartOver,
     handleConfirmStartOver,
-  } = useAddExpenseBottomSheet({ onClose: props.onClose });
+  } = useAddExpenseBottomSheet({
+    onClose: props.onClose,
+    editing: props.editing,
+    onSaved: props.onSaved,
+  });
 
   const [isDateOpen, setDateOpen] = useState(false);
 
@@ -100,7 +114,10 @@ function AddExpenseContent(props: { onClose: () => void }): ReactElement {
           </View>
 
           <View className="px-space-5 pb-space-5 pt-space-4">
-            <PrimaryButton label="Save expense" onPress={handleSubmit} />
+            <PrimaryButton
+              label={props.editing ? "Save changes" : "Save expense"}
+              onPress={handleSubmit}
+            />
           </View>
         </View>
         {isActivityPickerOpen && (

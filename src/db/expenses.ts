@@ -52,3 +52,41 @@ export async function deleteExpense(
       : ({ kind: "not-found" } as const);
   });
 }
+
+export type UpdateExpenseResult = { kind: "updated" } | { kind: "not-found" };
+
+export type ExpenseUpdate = Pick<
+  NewExpense,
+  | "paidByMemberId"
+  | "amount"
+  | "description"
+  | "activityId"
+  | "date"
+  | "splitMethod"
+>;
+
+// The callback is synchronous so both drivers run it between begin and commit
+export async function updateExpenseWithSplits(
+  expenseId: string,
+  data: ExpenseUpdate,
+  splits: Omit<NewExpenseSplit, "id" | "expenseId">[],
+): Promise<UpdateExpenseResult> {
+  return db.transaction((tx) => {
+    const updated = tx
+      .update(expenses)
+      .set(data)
+      .where(eq(expenses.id, expenseId))
+      .returning({ id: expenses.id })
+      .all();
+    if (updated.length === 0) return { kind: "not-found" } as const;
+    tx.delete(expenseSplits)
+      .where(eq(expenseSplits.expenseId, expenseId))
+      .run();
+    tx.insert(expenseSplits)
+      .values(
+        splits.map((split) => ({ ...split, id: randomUUID(), expenseId })),
+      )
+      .run();
+    return { kind: "updated" } as const;
+  });
+}

@@ -1,8 +1,12 @@
-import { insertExpenseWithSplits } from "@/db/expenses";
+import {
+  insertExpenseWithSplits,
+  updateExpenseWithSplits,
+} from "@/db/expenses";
 import { useExpenseSheetStore } from "@/stores/useExpenseSheetStore";
 import { parseAmountInput } from "@/utils/currency";
 import { toDateId } from "@marceloterreiro/flash-calendar";
 import { useRef, useState } from "react";
+import { Expense } from "@/types/TExpense";
 import { resolveSplitAmounts } from "@/features/addExpense/split/helpers/splitHelpers";
 import {
   getAddBaseline,
@@ -15,12 +19,16 @@ const today = toDateId(new Date());
 interface UseAddExpenseBottomSheetProps {
   // Closes the sheet (the opener's visible state) after a successful save
   onClose: () => void;
+  // The saved expense being edited; without it the sheet adds a new one
+  editing?: Expense;
+  // Called with the id after an edit is saved
+  onSaved?: (expenseId: string) => void;
 }
 
 export default function useAddExpenseBottomSheet(
   props: UseAddExpenseBottomSheetProps,
 ) {
-  const { onClose } = props;
+  const { onClose, editing, onSaved } = props;
   const [isActivityPickerOpen, setActivityPickerOpen] =
     useState<boolean>(false);
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState<boolean>(false);
@@ -38,27 +46,30 @@ export default function useAddExpenseBottomSheet(
   const splitShares = useExpenseSheetStore((s) => s.splitShares);
   const currency = useExpenseSheetStore((s) => s.currency);
   const resetDraft = useExpenseSheetStore((s) => s.resetDraft);
+  const endEdit = useExpenseSheetStore((s) => s.endEdit);
 
   // Captured once, at mount, via a lazy initializer — re-evaluating this on
   // every render would flip it true the instant the user types anything in
   // the CURRENT session, showing "picked up where you left off" on a
   // session that never left anything.
-  const [isDraftRestored, setIsDraftRestore] = useState<boolean>(() =>
-    getIsDraftChanged(
-      {
-        amount,
-        description,
-        date,
-        activity,
-        splitMethod,
-        splitAmounts,
-        paidByMemberId,
-        selectedMemberIds,
-        splitShares,
-      },
-      getAddBaseline(members),
-      { members, decimalDigits: currency.decimalDigits },
-    ),
+  const [isDraftRestored, setIsDraftRestore] = useState<boolean>(
+    () =>
+      !editing &&
+      getIsDraftChanged(
+        {
+          amount,
+          description,
+          date,
+          activity,
+          splitMethod,
+          splitAmounts,
+          paidByMemberId,
+          selectedMemberIds,
+          splitShares,
+        },
+        getAddBaseline(members),
+        { members, decimalDigits: currency.decimalDigits },
+      ),
   );
   const [isStartOverDialogOpen, setStartOverDialogOpen] = useState(false);
 
@@ -96,20 +107,25 @@ export default function useAddExpenseBottomSheet(
         paidByMemberId,
       );
 
-      await insertExpenseWithSplits(
-        {
-          tripId,
-          paidByMemberId,
-          amount: totalAmount,
-          description: description || null,
-          activityId: activity.id,
-          date,
-          splitMethod,
-        },
-        splits,
-      );
-      onClose();
-      resetDraft();
+      const data = {
+        paidByMemberId,
+        amount: totalAmount,
+        description: description || null,
+        activityId: activity.id,
+        date,
+        splitMethod,
+      };
+
+      if (editing) {
+        await updateExpenseWithSplits(editing.id, data, splits);
+        onClose();
+        endEdit(); // the saved draft goes, and the parked Add draft comes back
+        onSaved?.(editing.id);
+      } else {
+        await insertExpenseWithSplits({ tripId, ...data }, splits);
+        onClose();
+        resetDraft();
+      }
       setHasAttemptedSubmit(false);
     } finally {
       isSavingRef.current = false;

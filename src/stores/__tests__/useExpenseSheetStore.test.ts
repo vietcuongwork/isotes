@@ -1,5 +1,8 @@
 import { ACTIVITIES } from "@/domain/activities";
-import { useExpenseSheetStore } from "@/stores/useExpenseSheetStore";
+import {
+  draftInitialState,
+  useExpenseSheetStore,
+} from "@/stores/useExpenseSheetStore";
 import { Expense } from "@/types/TExpense";
 
 jest.mock("@marceloterreiro/flash-calendar", () => ({
@@ -106,5 +109,80 @@ describe("removeMemberFromDraft", () => {
     useExpenseSheetStore.getState().removeMemberFromDraft("mai", "you");
 
     expect(useExpenseSheetStore.getState().paidByMemberId).toBe("");
+  });
+});
+
+describe("startEdit and endEdit", () => {
+  const editDraft = (amount: string) => ({ ...draftInitialState, amount });
+  const state = () => useExpenseSheetStore.getState();
+
+  it("parks the Add draft and puts it back", () => {
+    state().setAmount("12");
+
+    state().startEdit("e1", editDraft("99"));
+    expect(state().amount).toBe("99");
+    state().endEdit();
+
+    expect(state().amount).toBe("12");
+    expect(state().editingExpenseId).toBeNull();
+    expect(state().parkedAddDraft).toBeNull();
+  });
+
+  it("keeps the edited draft when the same expense is opened again", () => {
+    state().startEdit("e1", editDraft("99"));
+    state().setAmount("100");
+
+    state().startEdit("e1", editDraft("99"));
+
+    expect(state().amount).toBe("100");
+  });
+
+  it("loads a second expense's draft and still restores the Add draft", () => {
+    state().setAmount("12");
+    state().startEdit("e1", editDraft("99"));
+
+    state().startEdit("e2", editDraft("50"));
+    expect(state().amount).toBe("50");
+    expect(state().editingExpenseId).toBe("e2");
+    state().endEdit();
+
+    expect(state().amount).toBe("12");
+  });
+
+  it("does nothing on endEdit with no edit", () => {
+    state().setAmount("12");
+
+    state().endEdit();
+
+    expect(state().amount).toBe("12");
+  });
+
+  it("stays empty when reset runs before endEdit, as on a trip switch", () => {
+    state().setAmount("12");
+    state().startEdit("e1", editDraft("99"));
+
+    state().reset();
+    state().endEdit();
+
+    expect(state().amount).toBe("");
+    expect(state().editingExpenseId).toBeNull();
+  });
+
+  it("replaces the draft fields with setDraft", () => {
+    state().setDraft(editDraft("7"));
+
+    expect(state().amount).toBe("7");
+  });
+
+  it("leaves the session fields alone", () => {
+    state().setExpenses([lunch]);
+    state().setTripName("Kyoto");
+
+    state().startEdit("e1", editDraft("99"));
+    state().setDraft(editDraft("1"));
+    state().endEdit();
+
+    expect(state().expenses).toEqual([lunch]);
+    expect(state().tripName).toBe("Kyoto");
   });
 });
