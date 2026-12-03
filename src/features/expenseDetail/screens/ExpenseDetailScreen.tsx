@@ -17,6 +17,7 @@ import {
 import useExpenseDetailScreen from "@/features/expenseDetail/hooks/useExpenseDetailScreen";
 import { useExpenseSheetStore } from "@/stores/useExpenseSheetStore";
 import { colors } from "@/themes/color";
+import { motion } from "@/themes/motion";
 import { formatDisplayAmount } from "@/utils/currency";
 import { router } from "expo-router";
 import { Trash2 } from "lucide-react-native";
@@ -45,6 +46,7 @@ export default function ExpenseDetailScreen() {
   const editingExpenseId = useExpenseSheetStore((s) => s.editingExpenseId);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [justEditedId, setJustEditedId] = useState<string | null>(null);
   const listRef = useRef<FlatList>(null);
   const [startIndex] = useState(initialIndex); // the list's initial page stays put after a delete drops the route's expense
   // Set after a delete: the page to scroll to once the store no longer holds the deleted id
@@ -80,6 +82,16 @@ export default function ExpenseDetailScreen() {
 
   // Leaving the screen drops the edit draft too
   useEffect(() => () => endEdit(), [endEdit]);
+
+  // Cleared once the mark has played, so a page that scrolls out and back doesn't replay it
+  useEffect(() => {
+    if (!justEditedId) return;
+    const timer = setTimeout(
+      () => setJustEditedId(null),
+      motion.markHold + motion.markFade,
+    );
+    return () => clearTimeout(timer);
+  }, [justEditedId]);
 
   // A stale link goes back from the hook's effect. A deleted expense has an index set
   if (initialIndex === -1 && index === null) return null;
@@ -169,6 +181,7 @@ export default function ExpenseDetailScreen() {
                   members={members}
                   currency={currency}
                   ownerId={ownerId}
+                  isJustEdited={item.id === justEditedId}
                   onOpenSplit={() => setIsSplitOpen(true)}
                 />
               </View>
@@ -222,6 +235,7 @@ export default function ExpenseDetailScreen() {
           editing={currentExpense}
           onSaved={(id) => {
             editLandingRef.current = id;
+            setJustEditedId(id);
           }}
         />
       )}

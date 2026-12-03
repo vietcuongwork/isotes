@@ -7,7 +7,8 @@ import {
   getSplitSummary,
 } from "@/features/expenseDetail/helpers/expenseDetailHelpers";
 import { colors } from "@/themes/color";
-import { tabularNums } from "@/themes/typography";
+import { motion } from "@/themes/motion";
+import { fontFamily, tabularNums } from "@/themes/typography";
 import { Currency } from "@/types/TCreateTrip";
 import { Expense, Member } from "@/types/TExpense";
 import { cn } from "@/utils/cn";
@@ -15,13 +16,23 @@ import { formatDisplayAmount } from "@/utils/currency";
 import { formatWeekdayDate } from "@/utils/date";
 import { getInitial } from "@/utils/utils";
 import { ChevronRight } from "lucide-react-native";
-import { Pressable, Text, View } from "react-native";
+import { useEffect } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import Animated, {
+  Easing,
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from "react-native-reanimated";
 
 interface ExpenseDetailPageProps {
   expense: Expense;
   members: Member[];
   currency: Currency;
   ownerId: string;
+  isJustEdited?: boolean;
   onOpenSplit?: () => void;
 }
 
@@ -69,7 +80,16 @@ function PositionLine(props: {
 }
 
 export default function ExpenseDetailPage(props: ExpenseDetailPageProps) {
-  const { expense, members, currency, ownerId, onOpenSplit } = props;
+  const {
+    expense,
+    members,
+    currency,
+    ownerId,
+    isJustEdited = false,
+    onOpenSplit,
+  } = props;
+  const markOpacity = useSharedValue(1);
+  const markStyle = useAnimatedStyle(() => ({ opacity: markOpacity.get() }));
   const { Icon } = expense.activity;
   const title = getExpenseTitle(expense);
   const payer = members.find((m) => m.id === expense.paidByMemberId);
@@ -91,6 +111,23 @@ export default function ExpenseDetailPage(props: ExpenseDetailPageProps) {
     decimalDigits: currency.decimalDigits,
   });
 
+  useEffect(() => {
+    if (!isJustEdited) return;
+    markOpacity.set(1);
+    // Never: with Reduce Motion on, Reanimated skips the delay and the fade, so the mark
+    // would never show. An opacity fade moves nothing
+    markOpacity.set(
+      withDelay(
+        motion.markHold,
+        withTiming(0, {
+          duration: motion.markFade,
+          easing: Easing.out(Easing.ease),
+        }),
+        ReduceMotion.Never,
+      ),
+    );
+  }, [isJustEdited, markOpacity]);
+
   return (
     <View className="gap-space-4 px-space-5 pt-space-6">
       {/* Hero: amount, title, icon + meta, left-aligned (canvas 08) */}
@@ -107,10 +144,31 @@ export default function ExpenseDetailPage(props: ExpenseDetailPageProps) {
           {title}
         </Text>
         <View className="mt-space-1 flex-row items-center gap-space-2">
-          <Icon size={20} strokeWidth={1.75} color={colors.ink[500]} />
-          <Text className="text-ink-500 text-caption">
-            {`${expense.activity.label} · ${formatWeekdayDate(expense.date)}`}
-          </Text>
+          <View>
+            <Icon size={20} strokeWidth={1.75} color={colors.ink[500]} />
+            {/* The gold icon lies over the grey one, so its color fades by opacity */}
+            {isJustEdited && (
+              <Animated.View style={[StyleSheet.absoluteFill, markStyle]}>
+                <Icon size={20} strokeWidth={1.75} color={colors.shine[700]} />
+              </Animated.View>
+            )}
+          </View>
+          {/* No gap here: the mark's leading space separates it from the meta text */}
+          <View className="flex-row">
+            <Text className="text-ink-500 text-caption">
+              {`${expense.activity.label} · ${formatWeekdayDate(expense.date)}`}
+            </Text>
+            {/* NOTE - no token for caption at weight 500: caption with the medium
+                family in style, as a font-* class loses to text-caption */}
+            {isJustEdited && (
+              <Animated.Text
+                style={[styles.markText, markStyle]}
+                className="text-shine-700 text-caption"
+              >
+                {" · Just edited"}
+              </Animated.Text>
+            )}
+          </View>
         </View>
       </View>
 
@@ -162,3 +220,7 @@ export default function ExpenseDetailPage(props: ExpenseDetailPageProps) {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  markText: { fontFamily: fontFamily["outfit-medium"] },
+});
