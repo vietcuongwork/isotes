@@ -10,6 +10,7 @@ import PagerPill from "@/features/expenseDetail/components/PagerPill";
 import SplitSheet from "@/features/expenseDetail/components/SplitSheet";
 import {
   getIndexAfterDelete,
+  getIndexAfterEdit,
   getPagerState,
 } from "@/features/expenseDetail/helpers/expenseDetailHelpers";
 import useExpenseDetailScreen from "@/features/expenseDetail/hooks/useExpenseDetailScreen";
@@ -46,6 +47,8 @@ export default function ExpenseDetailScreen() {
   // Set after a delete: the page to scroll to once the store no longer holds the deleted id
   const landingRef = useRef<{ deletedId: string; index: number } | null>(null);
   const deletingRef = useRef(false); // a second tap on Delete does nothing while one runs
+  // Set after a saved edit: the id to follow once the store re-sorts, as a new date moves it
+  const editLandingRef = useRef<string | null>(null);
 
   useEffect(() => {
     const landing = landingRef.current;
@@ -53,6 +56,18 @@ export default function ExpenseDetailScreen() {
     listRef.current?.scrollToIndex({ index: landing.index, animated: false });
     landingRef.current = null;
   }, [expenses]);
+
+  useEffect(() => {
+    const editedId = editLandingRef.current;
+    if (!editedId) return;
+    const next = getIndexAfterEdit(expenses, editedId);
+    if (next === null) return;
+    editLandingRef.current = null;
+    // The page the list shows: initialIndex already follows the route's expense to its new place
+    if (next === (index ?? startIndex)) return;
+    listRef.current?.scrollToIndex({ index: next, animated: false });
+    setIndex(next);
+  }, [expenses, index, startIndex]);
 
   // A stale link goes back from the hook's effect. A deleted expense has an index set
   if (initialIndex === -1 && index === null) return null;
@@ -193,6 +208,9 @@ export default function ExpenseDetailScreen() {
           visible={isEditOpen}
           onClose={() => setIsEditOpen(false)}
           editing={currentExpense}
+          onSaved={(id) => {
+            editLandingRef.current = id;
+          }}
         />
       )}
 

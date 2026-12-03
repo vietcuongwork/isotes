@@ -5,7 +5,10 @@ import {
 import { useExpenseSheetStore } from "@/stores/useExpenseSheetStore";
 import { parseAmountInput } from "@/utils/currency";
 import { toDateId } from "@marceloterreiro/flash-calendar";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { getDraftFromExpense } from "@/domain/expenseDraft";
+import { getExpenseTitle } from "@/domain/expenseTitle";
+import { AccessibilityInfo } from "react-native";
 import { Expense } from "@/types/TExpense";
 import { resolveSplitAmounts } from "@/features/addExpense/split/helpers/splitHelpers";
 import {
@@ -48,6 +51,18 @@ export default function useAddExpenseBottomSheet(
   const resetDraft = useExpenseSheetStore((s) => s.resetDraft);
   const endEdit = useExpenseSheetStore((s) => s.endEdit);
 
+  const draft = {
+    amount,
+    description,
+    date,
+    activity,
+    splitMethod,
+    splitAmounts,
+    paidByMemberId,
+    selectedMemberIds,
+    splitShares,
+  };
+
   // Captured once, at mount, via a lazy initializer — re-evaluating this on
   // every render would flip it true the instant the user types anything in
   // the CURRENT session, showing "picked up where you left off" on a
@@ -55,23 +70,24 @@ export default function useAddExpenseBottomSheet(
   const [isDraftRestored, setIsDraftRestore] = useState<boolean>(
     () =>
       !editing &&
-      getIsDraftChanged(
-        {
-          amount,
-          description,
-          date,
-          activity,
-          splitMethod,
-          splitAmounts,
-          paidByMemberId,
-          selectedMemberIds,
-          splitShares,
-        },
-        getAddBaseline(members),
-        { members, decimalDigits: currency.decimalDigits },
-      ),
+      getIsDraftChanged(draft, getAddBaseline(members), {
+        members,
+        decimalDigits: currency.decimalDigits,
+      }),
   );
   const [isStartOverDialogOpen, setStartOverDialogOpen] = useState(false);
+
+  // Editing only: nothing to save while the draft resolves to the saved expense
+  const baseline = useMemo(
+    () => editing && getDraftFromExpense(editing, currency.decimalDigits),
+    [editing, currency.decimalDigits],
+  );
+  const isSaveDisabled =
+    !!baseline &&
+    !getIsDraftChanged(draft, baseline, {
+      members,
+      decimalDigits: currency.decimalDigits,
+    });
 
   const errors = validateExpenseSheet({
     amount,
@@ -88,7 +104,7 @@ export default function useAddExpenseBottomSheet(
   const isSavingRef = useRef(false);
 
   const handleSubmit = async () => {
-    if (isSavingRef.current) return;
+    if (isSavingRef.current || isSaveDisabled) return;
     setHasAttemptedSubmit(true);
     if (Object.values(errors).some(Boolean)) return;
 
@@ -118,6 +134,9 @@ export default function useAddExpenseBottomSheet(
 
       if (editing) {
         await updateExpenseWithSplits(editing.id, data, splits);
+        AccessibilityInfo.announceForAccessibility(
+          `${getExpenseTitle({ description, activity })} updated`,
+        );
         onClose();
         endEdit(); // the saved draft goes, and the parked Add draft comes back
         onSaved?.(editing.id);
@@ -146,6 +165,7 @@ export default function useAddExpenseBottomSheet(
     isActivityPickerOpen,
     setActivityPickerOpen,
     handleSubmit,
+    isSaveDisabled,
     amountError: hasAttemptedSubmit && errors.amount,
     isDraftRestored,
     isStartOverDialogOpen,

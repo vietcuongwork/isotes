@@ -61,6 +61,7 @@ function AddExpenseContent(
     isActivityPickerOpen,
     setActivityPickerOpen,
     handleSubmit,
+    isSaveDisabled,
     amountError,
     isDraftRestored,
     isStartOverDialogOpen,
@@ -117,6 +118,7 @@ function AddExpenseContent(
             <PrimaryButton
               label={props.editing ? "Save changes" : "Save expense"}
               onPress={handleSubmit}
+              disabled={isSaveDisabled}
             />
           </View>
         </View>

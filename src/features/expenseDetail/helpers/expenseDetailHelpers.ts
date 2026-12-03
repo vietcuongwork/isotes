@@ -165,3 +165,12 @@ export function getIndexAfterDelete(
   if (remaining === 0) return null;
   return deletedIndex === 0 ? 0 : deletedIndex - 1;
 }
+
+// The edited expense's page once the list holds it, or null while it doesn't
+export function getIndexAfterEdit(
+  expenses: Pick<Expense, "id">[],
+  editedId: string,
+): number | null {
+  const index = expenses.findIndex((e) => e.id === editedId);
+  return index === -1 ? null : index;
+}
