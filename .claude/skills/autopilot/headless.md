@@ -10,8 +10,9 @@ Read this when the environment variable `AUTOPILOT_ALL_RUN` is set. It means a `
 ## A stuck task
 
 - A failing Verify gets 3 fix attempts instead of 2, each reverted if it fails.
+- **A file the plan doesn't name.** A fix may change up to 3 files that no task names, when a check in this phase needs it. Never a schema or migration file, and never a change that deletes or rewrites user data. A bug fix runs `diagnosing-bugs` Phase 0 with these 3 attempts. Each such file gets a regression test where a correct seam exists, or the Deviation line says why none does, and its existing tests must pass. Record it three ways: a Deviation line on the task in the implementation note, the planning task edited in place with the file named and `· changed in implementation`, and `task <task>: outside <file>, <why>` in the run log.
 - After the third, take a workaround: a code change inside the files the phase names, or the criterion marked not shown with the reason. Log a `workaround` Deviation line on the task and append `workaround <task>: <one line>` to the run log.
-- **Stop.** A file the plan doesn't name, a data risk, or a permission denial with no workaround ends the stage with the stage word `stopped: <reason>`. Make no further change.
+- **Stop.** A fourth file the plan doesn't name, a schema or migration file it doesn't name, a data risk, or a permission denial with no workaround ends the stage with the stage word `stopped: <reason>`. Make no further change.
 
 ## Finishing the phase
 

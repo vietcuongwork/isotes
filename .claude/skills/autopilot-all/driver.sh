@@ -11,7 +11,7 @@ RETRY_SECS="${AUTOPILOT_ALL_RETRY_SECS:-1800}"
 RETRY_MAX="${AUTOPILOT_ALL_RETRY_MAX:-21600}"
 # The usage-limit text is matched on the last line of a stage's result. The first real limit
 # hit confirms this pattern (spec, Not confirmed); until then it is a guess at the CLI's wording.
-LIMIT_PATTERN='usage limit|limit reached|rate limit'
+LIMIT_PATTERN='usage limit|limit reached|rate limit|hit your .*limit'
 
 # upd [jq args...] 'filter': rewrite run.json atomically
 upd() {
@@ -59,7 +59,8 @@ n=$(jq -r '.stage' "$J")
 while [ "$n" -le "$total" ]; do
   i=$((n - 1))
   name=$(jq -r ".stages[$i].name" "$J")
-  prompt=$(jq -r ".stages[$i].prompt" "$J")
+  # a stage can't see AUTOPILOT_ALL_RUN without running a command, so say it in the prompt
+  prompt="$(jq -r ".stages[$i].prompt" "$J") This is a headless autopilot-all stage and nobody will answer: AUTOPILOT_ALL_RUN is set to $RUN. In an /autopilot phase, read .claude/skills/autopilot/headless.md before anything else and follow it. The last line of your reply must be the stage word alone: done, continue <task>, added <phase> or stopped: <reason>."
   model=$(jq -r ".stages[$i].model" "$J")
   effort=$(jq -r ".stages[$i].effort" "$J")
 
