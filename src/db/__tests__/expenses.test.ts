@@ -143,6 +143,38 @@ describe("deleteExpense", () => {
     ).toEqual(["e-b", "e-c"]);
   });
 
+  it("removes the expense's revisions and keeps another expense's", async () => {
+    seedTrip("t1");
+    seedExpense("t1", "m-t1", "e-a", "2026-10-12", 100);
+    seedExpense("t1", "m-t1", "e-b", "2026-10-13", 200);
+    mockDb
+      .insert(schema.expenseRevisions)
+      .values(
+        [
+          ["r1", "e-a"],
+          ["r2", "e-a"],
+          ["r3", "e-b"],
+        ].map(([id, expenseId]) => ({
+          id,
+          expenseId,
+          createdAt: 1,
+          snapshot: {},
+        })),
+      )
+      .run();
+
+    const result = await deleteExpense("e-a");
+
+    expect(result).toEqual({ kind: "deleted" });
+    expect(
+      mockDb
+        .select()
+        .from(schema.expenseRevisions)
+        .all()
+        .map((r) => r.id),
+    ).toEqual(["r3"]);
+  });
+
   it("returns not-found and changes no row for an unknown id", async () => {
     seedTrip("t1");
     seedExpense("t1", "m-t1", "e-a", "2026-10-12", 100);
@@ -184,6 +216,7 @@ describe("insertExpenseWithSplits", () => {
         .all()
         .map((r) => r.id),
     ).toEqual([id]);
+    expect(mockDb.select().from(schema.expenseRevisions).all()).toEqual([]);
     expect(
       mockDb
         .select()
@@ -269,6 +302,55 @@ describe("updateExpenseWithSplits", () => {
     expect(others()).toEqual(before);
   });
 
+  const revisions = () => mockDb.select().from(schema.expenseRevisions).all();
+
+  it("writes one revision holding the expense as it was before the save", async () => {
+    seed();
+
+    await updateExpenseWithSplits("e-a", data, [
+      { memberId: "m-t1", individualAmount: 10 },
+      { memberId: "m-b", individualAmount: 20 },
+    ]);
+
+    expect(revisions()).toEqual([
+      {
+        id: expect.any(String),
+        expenseId: "e-a",
+        createdAt: expect.any(Number),
+        snapshot: {
+          version: 1,
+          amount: 10,
+          description: null,
+          activityId: "food",
+          date: "2026-10-12",
+          splitMethod: "equally",
+          paidByMemberId: "m-t1",
+          splits: [{ memberId: "m-t1", individualAmount: 10, shares: null }],
+          people: [{ id: "m-t1", name: "Ana", color: "sand" }],
+        },
+      },
+    ]);
+  });
+
+  it("writes no revision when nothing changed", async () => {
+    seed();
+    const same = {
+      paidByMemberId: "m-t1",
+      amount: 10,
+      description: null,
+      activityId: "food",
+      date: "2026-10-12",
+      splitMethod: "equally" as const,
+    };
+
+    const result = await updateExpenseWithSplits("e-a", same, [
+      { memberId: "m-t1", individualAmount: 10 },
+    ]);
+
+    expect(result).toEqual({ kind: "updated" });
+    expect(revisions()).toEqual([]);
+  });
+
   it("returns not-found and writes nothing for an unknown id", async () => {
     seed();
     const before = allRows();
@@ -279,6 +361,7 @@ describe("updateExpenseWithSplits", () => {
 
     expect(result).toEqual({ kind: "not-found" });
     expect(allRows()).toEqual(before);
+    expect(revisions()).toEqual([]);
   });
 
   it("keeps the old expense and splits when a split row fails", async () => {
@@ -292,5 +375,6 @@ describe("updateExpenseWithSplits", () => {
     ).rejects.toThrow();
 
     expect(allRows()).toEqual(before);
+    expect(revisions()).toEqual([]);
   });
 });

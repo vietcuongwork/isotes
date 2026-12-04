@@ -1,5 +1,11 @@
 import { relations } from "drizzle-orm";
-import { expenses, expenseSplits, members, trips } from "./schema";
+import {
+  expenseRevisions,
+  expenses,
+  expenseSplits,
+  members,
+  trips,
+} from "./schema";
 
 export const tripsRelations = relations(trips, ({ many }) => ({
   members: many(members),
@@ -25,6 +31,7 @@ export const expensesRelations = relations(expenses, ({ one, many }) => ({
     references: [members.id],
   }),
   splits: many(expenseSplits),
+  revisions: many(expenseRevisions),
 }));
 
 export const expenseSplitsRelations = relations(expenseSplits, ({ one }) => ({
@@ -37,3 +44,13 @@ export const expenseSplitsRelations = relations(expenseSplits, ({ one }) => ({
     references: [members.id],
   }),
 }));
+
+export const expenseRevisionsRelations = relations(
+  expenseRevisions,
+  ({ one }) => ({
+    expense: one(expenses, {
+      fields: [expenseRevisions.expenseId],
+      references: [expenses.id],
+    }),
+  }),
+);

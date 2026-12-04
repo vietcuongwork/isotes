@@ -115,3 +115,15 @@ describe("members_trip_name_unique", () => {
     });
   });
 });
+
+describe("expense_revisions", () => {
+  it("is indexed by expense", () => {
+    const { sqlite } = freshDb();
+
+    expect(
+      sqlite.prepare("PRAGMA index_list('expense_revisions')").all(),
+    ).toContainEqual(
+      expect.objectContaining({ name: "expense_revisions_expense_id_idx" }),
+    );
+  });
+});

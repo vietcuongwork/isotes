@@ -1,0 +1,118 @@
+# Run and tree-read commands: ../SKILL.md "Drive" (one driver per session).
+appId: com.anonymous.isotes
+name: edit-history
+---
+# Cold start: only a relaunch leaves a trip screen for the start screen.
+- launchApp
+# The first bundle after a Metro restart takes up to 60 s; launchApp returns on a blank page.
+- extendedWaitUntil:
+    visible: "Start your first trip"
+    timeout: 60000
+- evalScript: ${const p = (n) => String(n).padStart(2, '0'); const d = new Date(); output.tripName = 'Flow edit-history ' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes())}
+
+# Create the flow's own trip, in JPY
+- tapOn: "Start your first trip"
+- tapOn: "Kyoto in spring"
+- inputText: ${output.tripName}
+# Return: name → note → opens the currency sheet, which drops the keyboard.
+# (hideKeyboard's tap outside lands on the currency button instead.)
+- pressKey: Enter
+- pressKey: Enter
+# Search finds JPY by its code; a row tap picks it and closes the sheet
+- tapOn: "Search currencies"
+- inputText: "jpy"
+- tapOn: "Japanese Yen, JPY, ¥"
+- assertVisible: "Currency, Japanese Yen, JPY"
+- tapOn: "Create trip"
+
+# Lands on the new trip's expense tab
+- extendedWaitUntil:
+    visible:
+      text: "Expenses, tab, 1 of 3"
+      selected: true
+    timeout: 5000
+- assertVisible: ${output.tripName}
+
+# Add "Dinner", 24,800, paid by You, split equally with two added people
+- tapOn: "Add expense"
+# The amount field has no label; its placeholder "0" is the selector.
+- tapOn: "0"
+- extendedWaitUntil:
+    visible:
+      id: "number-pad"
+    timeout: 3000
+- inputText: "24800"
+- tapOn: "Done"
+- assertVisible: "24,800"
+- tapOn: "What was it for\\?"
+- inputText: "Dinner"
+- pressKey: Enter
+- tapOn: "You paid"
+- tapOn: "Add person"
+- tapOn: "Their name"
+- inputText: "Ana"
+- pressKey: Enter
+- tapOn: "Add to trip"
+- tapOn: "Add person"
+- tapOn: "Their name"
+- inputText: "Ben"
+- pressKey: Enter
+- tapOn: "Add to trip"
+- tapOn: "Y, You"
+- tapOn:
+    id: "sheet-close"
+- tapOn: "Save expense"
+- extendedWaitUntil:
+    visible: "Dinner, You paid, ¥24,800.*"
+    timeout: 5000
+
+# Open it. First save: amount 30,000 and Ben out of the split
+- tapOn: "Dinner, You paid, ¥24,800.*"
+- extendedWaitUntil:
+    visible: "Edit expense"
+    timeout: 5000
+- tapOn: "Edit expense"
+- extendedWaitUntil:
+    visible: "Save changes"
+    timeout: 5000
+- tapOn: "24,800"
+- extendedWaitUntil:
+    visible:
+      id: "number-pad"
+    timeout: 3000
+# "24,800" is five digits; "Delete" alone is the pad's key
+- repeat:
+    times: 5
+    commands:
+      - tapOn:
+          text: "Delete"
+          retryTapIfNoChange: true
+- inputText: "30000"
+- tapOn: "Done"
+- assertVisible: "30,000"
+- tapOn: ".*3 people.*"
+- tapOn: "B, Ben.*"
+- tapOn:
+    id: "sheet-close"
+- assertVisible: ".*2 people.*"
+- tapOn: "Save changes"
+- extendedWaitUntil:
+    notVisible: "Save changes"
+    timeout: 5000
+- assertVisible: ".*¥30,000.*"
+
+# Second save: the description only
+- tapOn: "Edit expense"
+- extendedWaitUntil:
+    visible: "Save changes"
+    timeout: 5000
+- longPressOn: "Dinner"
+- tapOn: "Select All"
+- inputText: "Dinner in Pontocho"
+- pressKey: Enter
+- tapOn: "Save changes"
+- extendedWaitUntil:
+    notVisible: "Save changes"
+    timeout: 5000
+# Ends on Expense detail
+- assertVisible: ".*Dinner in Pontocho.*"

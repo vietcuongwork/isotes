@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  index,
   integer,
   real,
   sqliteTable,
@@ -122,3 +123,20 @@ export const expenseSplits = sqliteTable("expense_splits", {
 export type ExpenseSplitRow = typeof expenseSplits.$inferSelect;
 //NOTE - shape you pass to INSERT (id/defaults optional where applicable)
 export type NewExpenseSplit = typeof expenseSplits.$inferInsert;
+
+export const expenseRevisions = sqliteTable(
+  "expense_revisions",
+  {
+    id: text("id").primaryKey(),
+    expenseId: text("expense_id")
+      .notNull()
+      .references(() => expenses.id),
+    // milliseconds, set by the app, so two saves in one second stay ordered
+    createdAt: integer("created_at").notNull(),
+    snapshot: text("snapshot", { mode: "json" }).notNull(),
+  },
+  (t) => [index("expense_revisions_expense_id_idx").on(t.expenseId)],
+);
+
+//NOTE - shape of a row you SELECT
+export type ExpenseRevisionRow = typeof expenseRevisions.$inferSelect;

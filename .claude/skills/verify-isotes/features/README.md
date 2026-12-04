@@ -38,4 +38,5 @@ Each feature file starts with an H1 title and one paragraph on the user-visible 
 - [Add expense](./add-expense.md): a decimal amount and description, an activity and a date pick, the restored draft and Start over, and saving an expense paid by You.
 - [Paid by & split](./paid-by-split.md): a payer other than You, Add person from both sheets, custom amounts and shares, with the stored splits summing to each amount.
 - [Edit expense](./edit-expense.md): open a saved expense, change its amount in the filled sheet, save, and check the same row and its replaced splits.
+- [Edit history](./edit-history.md): edit a saved expense twice, and check the two stored revisions.
 - [Trips](./trips.md): open Trips from Welcome, a query that matches nothing and its message, and the clear button listing every trip again; read-only.

@@ -1,7 +1,18 @@
-import { desc, eq } from "drizzle-orm";
+import {
+  buildExpenseSnapshot,
+  isSnapshotChanged,
+} from "@/domain/expenseRevision";
+import { desc, eq, inArray } from "drizzle-orm";
 import { randomUUID } from "expo-crypto";
 import { db } from "./client";
-import { expenses, expenseSplits, NewExpense, NewExpenseSplit } from "./schema";
+import {
+  expenseRevisions,
+  expenses,
+  expenseSplits,
+  members,
+  NewExpense,
+  NewExpenseSplit,
+} from "./schema";
 
 export async function insertExpenseWithSplits(
   data: Omit<NewExpense, "id">,
@@ -39,6 +50,9 @@ export async function deleteExpense(
   expenseId: string,
 ): Promise<DeleteExpenseResult> {
   return db.transaction((tx) => {
+    tx.delete(expenseRevisions)
+      .where(eq(expenseRevisions.expenseId, expenseId))
+      .run();
     tx.delete(expenseSplits)
       .where(eq(expenseSplits.expenseId, expenseId))
       .run();
@@ -72,13 +86,52 @@ export async function updateExpenseWithSplits(
   splits: Omit<NewExpenseSplit, "id" | "expenseId">[],
 ): Promise<UpdateExpenseResult> {
   return db.transaction((tx) => {
-    const updated = tx
-      .update(expenses)
-      .set(data)
+    const [row] = tx
+      .select()
+      .from(expenses)
       .where(eq(expenses.id, expenseId))
-      .returning({ id: expenses.id })
       .all();
-    if (updated.length === 0) return { kind: "not-found" } as const;
+    if (!row) return { kind: "not-found" } as const;
+
+    // The before-copy, written only when this save changes something
+    const oldSplits = tx
+      .select()
+      .from(expenseSplits)
+      .where(eq(expenseSplits.expenseId, expenseId))
+      .all();
+    const people = tx
+      .select()
+      .from(members)
+      .where(
+        inArray(members.id, [
+          row.paidByMemberId,
+          ...oldSplits.map((split) => split.memberId),
+        ]),
+      )
+      .all();
+    const before = buildExpenseSnapshot(row, oldSplits, people);
+    // An omitted description is left as stored by the update below
+    const after = buildExpenseSnapshot(
+      {
+        ...data,
+        description:
+          data.description === undefined ? row.description : data.description,
+      },
+      splits,
+      [],
+    );
+    if (isSnapshotChanged(before, after)) {
+      tx.insert(expenseRevisions)
+        .values({
+          id: randomUUID(),
+          expenseId,
+          createdAt: Date.now(),
+          snapshot: before,
+        })
+        .run();
+    }
+
+    tx.update(expenses).set(data).where(eq(expenses.id, expenseId)).run();
     tx.delete(expenseSplits)
       .where(eq(expenseSplits.expenseId, expenseId))
       .run();

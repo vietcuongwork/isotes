@@ -1,8 +1,18 @@
-import { ExpenseRow, ExpenseSplitRow, MemberRow, TripRow } from "@/db/schema";
+import {
+  ExpenseRevisionRow,
+  ExpenseRow,
+  ExpenseSplitRow,
+  MemberRow,
+  TripRow,
+} from "@/db/schema";
 import { ACTIVITIES } from "@/domain/activities";
 import { CURRENCY_OPTIONS, US_DOLLAR } from "@/domain/currencies";
 import { Trip } from "@/types/TCreateTrip";
 import { Expense, Member } from "@/types/TExpense";
+import {
+  ExpenseRevision,
+  expenseSnapshotSchema,
+} from "@/types/TExpenseRevision";
 
 export const transformTripRow = (row: TripRow): Trip => {
   return {
@@ -45,6 +55,23 @@ export function transformExpenseRow(
     splitMethod: row.splitMethod,
     createdAt: row.createdAt,
     splits: row.splits,
+  };
+}
+
+// null for a snapshot the app can't read; callers drop those
+export function transformExpenseRevisionRow(
+  row: ExpenseRevisionRow,
+): ExpenseRevision | null {
+  const parsed = expenseSnapshotSchema.safeParse(row.snapshot);
+  if (!parsed.success) {
+    if (__DEV__) console.warn("[transforms] bad revision snapshot", row.id);
+    return null;
+  }
+  return {
+    id: row.id,
+    expenseId: row.expenseId,
+    createdAt: row.createdAt,
+    snapshot: parsed.data,
   };
 }
 
