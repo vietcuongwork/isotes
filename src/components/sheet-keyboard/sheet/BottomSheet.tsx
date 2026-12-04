@@ -330,12 +330,12 @@ function SheetLayout({
       ),
   );
 
-  // Dynamic mode: natural height = header + scroll content + home indicator (the scroll view's bottom inset).
+  // Dynamic mode: natural height = header + scroll content (which ends in the home indicator's padding).
   const [headerHeight, setHeaderHeight] = useState(0);
   const [contentHeight, setContentHeight] = useState(0);
   const natural =
     headerHeight > 0 && contentHeight > 0
-      ? headerHeight + contentHeight + safeArea.bottom
+      ? headerHeight + contentHeight
       : Infinity;
 
   const preferredHeight = snaps ? snaps[snapIndex] : natural;
@@ -385,13 +385,26 @@ function SheetLayout({
       Animated.multiply(map(slots.b), slots.pick),
     );
   }, [inset, slots]);
-  // Resting height (the snap height, animated by drags; or the measured natural height) plus raise.
-  const surfaceHeight = useMemo(() => {
-    if (snaps) return Animated.add(snapHeight, raise);
-    return Number.isFinite(natural)
-      ? Animated.add(Math.min(natural, room), raise)
-      : undefined;
-  }, [snaps, snapHeight, raise, natural, room]);
+  // Snap mode: the snap height (animated by drags) plus raise. Dynamic mode sets no height: layout
+  // sizes the sheet from its content in the same pass as any content change, so the sheet never
+  // trails its content by a frame. While a keyboard raises it, a floor of natural + raise holds it
+  // up; at rest the floor is 0, so a stale natural can't hold the sheet at an old height.
+  const surfaceHeight = useMemo(
+    () => (snaps ? Animated.add(snapHeight, raise) : undefined),
+    [snaps, snapHeight, raise],
+  );
+  const surfaceFloor = useMemo(() => {
+    if (snaps || !Number.isFinite(natural)) return undefined;
+    const raised = raise.interpolate({
+      inputRange: [0, 0.01],
+      outputRange: [0, 1],
+      extrapolate: "clamp",
+    });
+    return Animated.multiply(
+      Animated.add(Math.min(natural, room), raise),
+      raised,
+    );
+  }, [snaps, natural, room, raise]);
 
   useEffect(() => {
     const show = (segment: Segment) => {
@@ -593,6 +606,7 @@ function SheetLayout({
               styles.surface,
               {
                 height: surfaceHeight,
+                minHeight: surfaceFloor,
                 maxHeight: room,
               },
             ]}

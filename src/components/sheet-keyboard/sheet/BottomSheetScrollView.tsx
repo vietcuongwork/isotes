@@ -75,11 +75,14 @@ export function BottomSheetScrollView({
     target: null as number | null,
     scrolled: false,
   });
-  // Bottom content inset: the part of the viewport covered by a keyboard or the home indicator
-  // (sheet.coveredAt). Held as the inset it was computed for, so a safe-area change re-renders it.
+  // The part of the viewport covered by a keyboard or the home indicator (sheet.coveredAt). Held
+  // as the inset it was computed for, so a safe-area change re-renders it.
   const [coverInset, setCoverInset] = useState(0);
   const coverInsetNow = useRef(0);
   const cover = sheet ? sheet.coveredAt(coverInset) : 0;
+  // In a sheet the home indicator's strip is padding at the end of the content, so the sheet can
+  // take its height from the content's own layout. The bottom inset covers only the rest.
+  const safeBottom = sheet ? (host?.safeArea.bottom ?? 0) : 0;
   // Scroll restore: where the content was when a keyboard opened, and who moved it since.
   const session = useRef<ScrollSession | null>(null);
 
@@ -217,7 +220,8 @@ export function BottomSheetScrollView({
       {...rest}
       contentInset={{
         ...rest.contentInset,
-        bottom: (rest.contentInset?.bottom ?? 0) + cover,
+        bottom:
+          (rest.contentInset?.bottom ?? 0) + Math.max(0, cover - safeBottom),
       }}
       scrollIndicatorInsets={{
         ...rest.scrollIndicatorInsets,
@@ -237,7 +241,7 @@ export function BottomSheetScrollView({
         onLayout?.(e);
       }}
       onContentSizeChange={(w, h) => {
-        metrics.current.content = h;
+        metrics.current.content = h - safeBottom; // the scroll math keeps measuring without the strip
         sheet?.reportContentHeight(h);
         onContentSizeChange?.(w, h);
       }}
@@ -258,6 +262,7 @@ export function BottomSheetScrollView({
         ref={contentRef}
         collapsable={false}
         testID="keyboard-aware-content"
+        style={safeBottom ? { paddingBottom: safeBottom } : undefined}
         // A tap anywhere that isn't a text input closes whichever keyboard is up (pad or system),
         // buttons included. Raw touch events fire even when a child (a button) handles the press,
         // so the button still gets this same tap. Scrolls and drags don't count.
