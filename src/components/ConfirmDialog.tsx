@@ -27,7 +27,7 @@ export default function ConfirmDialog(props: ConfirmDialogProps) {
           className="w-full items-center rounded-xl bg-card p-space-6 shadow-lifted"
         >
           {/* Raven: Confused, decorative (no label) */}
-          <View className="mb-space-2">
+          <View className="mb-space-4">
             <Raven pose="confused" height={140} />
           </View>
           <Text className="text-center text-ink-900 text-heading">{title}</Text>
@@ -36,8 +36,8 @@ export default function ConfirmDialog(props: ConfirmDialogProps) {
           </Text>
 
           {/* Actions */}
-          <View className="mt-space-4 flex-row gap-space-3">
-            {/* NOTE - no token for the 52pt pill height, falling back to h-[52px] (as StartOverDialog) */}
+          <View className="mt-space-6 flex-row gap-space-3">
+            {/* NOTE - no token for the 52pt pill height, falling back to h-[52px] */}
             <Pressable
               onPress={onCancel}
               accessibilityRole="button"

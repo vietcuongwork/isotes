@@ -55,6 +55,13 @@ const TEXT_INPUT_LINE_HEIGHT = {
   message:
     "Text role with a line height on a single-line TextInput. Why: iOS draws its text low when lineHeight is set ([[Learn_react-native_textinput-lineheight-ios]]). Fix: a -flat role, or the role's font and size through style.",
 };
+// Every role in typography.js sets a font family, so a font-* class beside it does nothing
+const ROLE_FONT_CLASS = `^(?=.*(^|\\s|:)text-(${Object.keys(roles).join("|")})(\\s|$))(?=.*(^|\\s|:)font-)`;
+const ROLE_AND_FONT = {
+  selector: `JSXAttribute[name.name=/[cC]lassName$/] :matches(Literal[value=/${ROLE_FONT_CLASS}/], TemplateElement[value.raw=/${ROLE_FONT_CLASS}/])`,
+  message:
+    "Text role with a font-* class. Why: the role sets its own font family, which wins, so the weight never shows ([[Debug_font-class-loses-to-text-role]]). Fix: a role with that weight, or fontFamily through style with a no-token note.",
+};
 // import/no-restricted-paths zones: `target` files may not import from `from`.
 // Zone options don't merge across blocks either, so every zone lives in IMPORT_ZONES.
 const SHARED_FOLDER_ZONES = ["domain", "components", "stores"].map(
@@ -193,6 +200,7 @@ module.exports = defineConfig([
         PRESSABLE_FUNCTION_STYLE,
         NUMERIC_SPACING,
         TEXT_INPUT_LINE_HEIGHT,
+        ROLE_AND_FONT,
       ],
     },
   },
@@ -204,6 +212,7 @@ module.exports = defineConfig([
         "error",
         PRESSABLE_FUNCTION_STYLE,
         TEXT_INPUT_LINE_HEIGHT,
+        ROLE_AND_FONT,
       ],
     },
   },

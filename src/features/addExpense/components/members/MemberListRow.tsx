@@ -1,13 +1,13 @@
 import Avatar, { AvatarProps } from "@/components/Avatar";
 import { NumberPadInput } from "@/components/sheet-keyboard";
 import { colors } from "@/themes/color";
-import { textStyle } from "@/themes/typography";
+import { fontFamily, textStyle } from "@/themes/typography";
 import { Currency } from "@/types/TCreateTrip";
 import { cn } from "@/utils/cn";
 import { formatAmountInput, MAX_INTEGER_DIGITS } from "@/utils/currency";
 import { Check, Minus, Plus } from "lucide-react-native";
 import { ReactElement } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 type MemberListRowProps =
   | {
@@ -177,9 +177,12 @@ function SharesStepper(props: {
           />
         </View>
       </Pressable>
-      {/* NOTE - the board draws the count at weight 600, which has no role: amount with font-outfit-semibold */}
+      {/* NOTE - no token for weight 600 at the amount size, falling back to amount with fontFamily through style */}
       {/* NOTE - no token for the 20pt count width, falling back to min-w-[20px] */}
-      <Text className="min-w-[20px] text-center font-outfit-semibold text-ink-900 text-amount">
+      <Text
+        className="min-w-[20px] text-center text-ink-900 text-amount"
+        style={styles.count}
+      >
         {shares}
       </Text>
       <Pressable
@@ -285,3 +288,8 @@ export default function MemberListRow(props: MemberListRowProps): ReactElement {
     </Pressable>
   );
 }
+
+const styles = StyleSheet.create({
+  // the role's family wins over a font-* class ([[Debug_font-class-loses-to-text-role]])
+  count: { fontFamily: fontFamily["outfit-semibold"] },
+});
