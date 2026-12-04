@@ -22,7 +22,19 @@ mkdir -p .sim/maestro
 
 say() { echo "$1" | tee -a "$summary"; }
 # macOS has no timeout(1); a hung flow once held a loop for 25 minutes
-run_flow() { perl -e 'alarm shift; exec @ARGV' 600 "$here/flow.sh" "$@" >/dev/null 2>&1; }
+# The flow runs in its own process group, so a timeout also stops Maestro's java and its
+# xcodebuild driver; killing only flow.sh once left a second driver fighting every later run
+run_flow() {
+  perl -e '
+    my $secs = shift;
+    my $pid = fork // die "fork: $!";
+    if (!$pid) { setpgrp(0, 0); exec @ARGV or exit 127; }
+    $SIG{ALRM} = sub { kill "TERM", -$pid; sleep 3; kill "KILL", -$pid; exit 142; };
+    alarm $secs;
+    waitpid($pid, 0);
+    exit($? >> 8);
+  ' 600 "$here/flow.sh" "$@" >/dev/null 2>&1
+}
 
 if [ -f "$dir/setup.yaml" ]; then
   run_flow "$dir/setup.yaml" || { say "FAIL setup (stopping)"; exit 1; }

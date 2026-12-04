@@ -10,14 +10,14 @@ isotes is a mobile app: one dev build (`com.anonymous.isotes`) on this checkout'
 ## Launch
 
 1. Boot the simulator, start Metro and launch the app: `stim ios`. A cached build takes seconds; after a native change it compiles for several minutes, so run that case as a background task. When Stim stopped a lane for being idle, `stim revive` resumes it without building.
-2. Keep the Mac awake for the session, as a background task: `caffeinate -d -t 14400`. It exits after 4 h, so a forgotten one can't leak; start another if the session runs longer.
+2. Keep the Mac awake for the session, as a background task: `caffeinate -di -t 14400` (`-d` keeps the display on, `-i` blocks idle sleep). It exits after 4 h, so a forgotten one can't leak; start another if the session runs longer. Closing the lid on battery still sleeps the Mac, and a sleep mid-run hung a flow and broke every check after it: keep the lid open or the Mac on power during a run.
 3. Relaunch the app and mark the log: `.sim/cu.sh relaunch` → `ready (~Ns)`. It refuses on a shared simulator and says what to do.
 
 Teardown is under Cleanup.
 
 ## Doctor
 
-Run before driving, and whenever anything looks off: `.claude/skills/verify-isotes/scripts/doctor.sh` → `doctor: ok`. It's read-only and safe in any session: it makes no Maestro device call (each one starts a driver). It exits 1 with a reason and a fix when Maestro isn't 2.11.0, Stim isn't 1.40.0, idb isn't installed, Stim has no workspace for this checkout, the simulator isn't booted, isotes isn't installed, another app is open on the simulator, Stim's Metro isn't running, started before the last `pnpm install` or doesn't answer `packager-status:running`, or the native fingerprint differs from the installed build's (`.sim/last-native-build`). It also lists, without failing, background shells a Claude session left running over 12 hours. Never stop what it names without asking the user.
+Run before driving, and whenever anything looks off: `.claude/skills/verify-isotes/scripts/doctor.sh` → `doctor: ok`. It's read-only and safe in any session: it makes no Maestro device call (each one starts a driver). It exits 1 with a reason and a fix when Maestro isn't 2.11.0, Stim isn't 2.3.0, idb isn't installed, Stim has no workspace for this checkout, the simulator isn't booted, isotes isn't installed, another app is open on the simulator, Stim's Metro isn't running, started before the last `pnpm install` or doesn't answer `packager-status:running`, or the native fingerprint differs from the installed build's (`.sim/last-native-build`). It also lists, without failing, background shells a Claude session left running over 12 hours. Never stop what it names without asking the user.
 
 ## Drive
 
@@ -68,6 +68,8 @@ IFS='|' read -r A_ID A < <(.claude/skills/verify-isotes/scripts/trip.sh "Flow pa
 **After a `console.warn`:** the dev warning toast once swallowed the next tap on a button under it, in four runs, with no log line to explain it (cause unconfirmed). Assert the screen changed after that tap, and tap again only if it didn't. Never tap the toast itself (CLAUDE.md, Simulator testing).
 
 **Writes:** a flow that saves anything creates its own trip, `Flow <flow> <MM-DD HH:mm>`, and never edits or deletes other trips. The flows in `flows/` never delete. A check in `.sim/ctr/<slug>/` removes or renames only a person its folder's `setup.yaml` added (`features/README.md`, Proof and skip reporting). A trip seeded by hand follows the same pattern (`Flow <purpose> <MM-DD HH:mm>`); without the stamp, `cleanup.sh` leaves it behind.
+
+**Each flow reaches its own screen:** every CLI run starts a new driver, which brings the iOS home screen forward, so a flow that acts on a screen an earlier run opened fails on the home screen. Put the steps that reach the screen and the steps that act on it in one flow.
 
 **Don't save files while a flow runs:** Metro's fast refresh reloads the app mid-flow (a blue "Refreshing…" banner), and the next step fails on a screen that isn't there.
 

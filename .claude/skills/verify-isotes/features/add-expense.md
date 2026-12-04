@@ -44,6 +44,7 @@ Preconditions:
 - With a VND trip the field's `0` placeholder and the pad's `0` key both match `text: "0"`. Tap the pad's with `below: "Delete"`. Digits 1 to 9 take no `below`, since they sit above and left of Delete and the match fails. The `000` key is drawn but `text: "000"` finds nothing, so tap `0` three times.
 - After the first digit, the field shows it, so `text: "9"` matches both the field and the pad's key, and later taps can land on the field. Type a multi-digit amount with `inputText` once the pad is up; the pad's rules apply to it like taps.
 - Text selectors are regex: escape `?` and `$`.
+- Maestro counts an element under the number pad as visible, so `scrollUntilVisible` on `Save expense` passes without scrolling while the pad is up. To scroll the sheet, `swipe` from a point on the visible content (above the pad); a swipe that starts on the pad moves nothing.
 - A pick closes the activity popover. While it is open, a full-screen scrim sits over the sheet, so a tap on the date field only closes the popover and the Date sheet never opens.
 - The Date, Paid by and Split sheets close with a text button "Done" that keeps `id: sheet-close`. On Paid by and Split with the pad open, "Done" matches both that button and the pad's; select the pad's as `{text: "Done", below: "Delete"}` (`childOf: number-pad` doesn't find the key). The New expense sheet itself has an X, so a plain "Done" there is the pad's.
 - The currency chip is not a button: "Currency, {name}, the trip currency" in the tree, nothing to tap.

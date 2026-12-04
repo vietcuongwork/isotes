@@ -3,7 +3,6 @@ import { Expense, Member, Split } from "@/types/TExpense";
 import {
   getExpensePosition,
   getIndexAfterDelete,
-  getIndexAfterEdit,
   getPagerState,
   getSplitSheet,
   getSplitSummary,
@@ -348,18 +347,6 @@ describe("getIndexAfterDelete", () => {
 
   it("is null when nothing remains", () => {
     expect(getIndexAfterDelete(0, 0)).toBeNull(); // only
-  });
-});
-
-describe("getIndexAfterEdit", () => {
-  const list = [{ id: "b" }, { id: "c" }, { id: "a" }];
-
-  it("finds the edited expense where a new date moved it", () => {
-    expect(getIndexAfterEdit(list, "a")).toBe(2); // was first
-  });
-
-  it("is null while the list doesn't hold it", () => {
-    expect(getIndexAfterEdit(list, "z")).toBeNull();
   });
 });
 

@@ -9,7 +9,7 @@ cd "$repo" || exit 1
 SCRIPTS=.claude/skills/verify-isotes/scripts
 BUNDLE=com.anonymous.isotes
 MAESTRO_VERSION=2.11.0
-STIM_VERSION=1.40.0
+STIM_VERSION=2.3.0
 # 12 h, longer than any test session
 LEFTOVER_SECS=43200
 # System apps seen running in the background on an idle simulator; anything else is someone's foreground app.
@@ -54,6 +54,13 @@ else
     [ "$(curl -s -m 3 "localhost:$METRO_PORT/status")" = "packager-status:running" ] \
       || fail ":$METRO_PORT doesn't answer packager-status:running (Metro still starting, hung, or not Metro). Fix: wait and rerun, or ask the user."
   fi
+fi
+
+# A Maestro run or XCTest driver still attached to this simulator kills each new run's driver
+# mid-flow; one left by a timed-out flow failed every check after it for two hours
+if [ -n "${SIM:-}" ]; then
+  stray=$(ps -eo pid=,etime=,command= | grep -E "maestro\.cli\.AppKt test --device $SIM|test-without-building.*$SIM" | grep -v grep | awk '{print $1 " (up " $2 ")"}' | tr '\n' ' ')
+  [ -z "$stray" ] || fail "Maestro processes still attached to $SIM: ${stray% }. Why: a second driver kills each new run's driver. Fix: if no flow is running in any session, stop them by pid."
 fi
 
 # A native change with no rebuild leaves the installed app on old native code.
