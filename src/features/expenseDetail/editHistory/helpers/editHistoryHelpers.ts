@@ -1,10 +1,12 @@
 import { ACTIVITIES } from "@/domain/activities";
 import { buildExpenseSnapshot } from "@/domain/expenseRevision";
+import { getOwnerId } from "@/domain/memberHelpers";
+import { getMemberNetForExpense } from "@/domain/tripBalance";
 import { getDisplayName } from "@/features/expenseDetail/helpers/expenseDetailHelpers";
 import { Currency } from "@/types/TCreateTrip";
 import { Expense, Member, MemberColor, SplitMethod } from "@/types/TExpense";
 import { ExpenseRevision, ExpenseSnapshot } from "@/types/TExpenseRevision";
-import { formatDisplayAmount } from "@/utils/currency";
+import { formatDisplayAmount, roundToDecimals } from "@/utils/currency";
 import { formatSaveTime, formatShortDate } from "@/utils/date";
 
 // In the order the sheet names them
@@ -27,6 +29,9 @@ export interface SaveRow {
   quiet: boolean;
   accessibilityLabel: string;
   changes: ChangeRow[];
+  // Null when no share moved, and when nothing moved for you
+  shares: ShareRow[] | null;
+  position: PositionLine | null;
 }
 
 export interface CreatedHistoryRow {
@@ -56,6 +61,31 @@ export type ChangeRow =
   | { kind: "paidBy"; from: PersonView; to: PersonView }
   | { kind: "people"; text: string; accessibilityLabel: string }
   | { kind: "split"; from: string; to: string };
+
+// "get": the save moved money toward you; "owe": away from you
+export type MoneyTone = "get" | "owe";
+
+export interface ShareRow {
+  person: PersonView;
+  from: string;
+  to: string;
+  // Empty when this person's share didn't move
+  delta: string;
+  badge: "joined" | "left" | null;
+  sharesSuffix: string | null;
+  isYou: boolean;
+  tone: MoneyTone | null;
+  accessibilityLabel: string;
+}
+
+export interface PositionLine {
+  text: string;
+  // The part of `text` shown in bold; empty when even
+  amount: string;
+  tone: MoneyTone;
+  // The closed row's wording
+  short: string;
+}
 
 // The kinds shown as plain old and new text
 export type TextChangeRow = Extract<ChangeRow, { fromLabel: string }>;
@@ -295,6 +325,149 @@ export function getChangeRows(
   return getChangedKinds(a, b).map((kind) => getChangeRow(kind, a, b, context));
 }
 
+function formatSigned(delta: number, currency: Currency): string {
+  const sign = delta < 0 ? "−" : "+";
+  return `${sign}${formatMoney(Math.abs(delta), currency)}`;
+}
+
+function getShare(
+  snapshot: ExpenseSnapshot,
+  memberId: string,
+): number | undefined {
+  return snapshot.splits.find((s) => s.memberId === memberId)?.individualAmount;
+}
+
+// "· 2 shares", only when the newer version splits by shares
+function getSharesSuffix(
+  snapshot: ExpenseSnapshot,
+  memberId: string,
+): string | null {
+  const row = snapshot.splits.find((s) => s.memberId === memberId);
+  if (snapshot.splitMethod !== "shares" || !row) return null;
+  return `· ${row.shares ?? 0} ${row.shares === 1 ? "share" : "shares"}`;
+}
+
+// The newer split's order, then who left. Null when no share moved
+export function getShareRows(
+  a: ExpenseSnapshot,
+  b: ExpenseSnapshot,
+  members: Member[],
+  ownerId: string,
+  currency: Currency,
+  // Where a deleted member's name comes from, oldest first
+  snapshots: ExpenseSnapshot[] = [a, b],
+): ShareRow[] | null {
+  const ids = new Set([...b.splits, ...a.splits].map((s) => s.memberId));
+  const moves = [...ids].map((id) => {
+    const before = getShare(a, id);
+    const after = getShare(b, id);
+    // Stored amounts are floats, so the difference is rounded
+    const delta = roundToDecimals(
+      (after ?? 0) - (before ?? 0),
+      currency.decimalDigits,
+    );
+    return { id, before, after, delta };
+  });
+  if (moves.every((move) => move.delta === 0)) return null;
+
+  return moves.map(({ id, before, after, delta }): ShareRow => {
+    const person = resolvePerson(id, members, snapshots);
+    const from = before === undefined ? "—" : formatMoney(before, currency);
+    const to = after === undefined ? "—" : formatMoney(after, currency);
+    const badge =
+      before === undefined ? "joined" : after === undefined ? "left" : null;
+    const sharesSuffix = getSharesSuffix(b, id);
+    const deltaText = delta === 0 ? "" : formatSigned(delta, currency);
+    const isYou = id === ownerId;
+    return {
+      person,
+      from,
+      to,
+      delta: deltaText,
+      badge,
+      sharesSuffix,
+      isYou,
+      tone: isYou && delta !== 0 ? (delta < 0 ? "get" : "owe") : null,
+      accessibilityLabel: [
+        person.name,
+        sharesSuffix?.replace("· ", ""),
+        badge ? capitalize(badge) : null,
+        `${from} → ${to}`,
+        badge ? "not in split" : null,
+        deltaText,
+      ]
+        .filter(Boolean)
+        .join(", "),
+    };
+  });
+}
+
+// Your share's move, when you neither paid nor handed over paying
+function getShareMoveLine(
+  a: ExpenseSnapshot,
+  b: ExpenseSnapshot,
+  ownerId: string,
+  currency: Currency,
+): PositionLine | null {
+  const delta = roundToDecimals(
+    (getShare(b, ownerId) ?? 0) - (getShare(a, ownerId) ?? 0),
+    currency.decimalDigits,
+  );
+  if (delta === 0) return null;
+  const amount = formatMoney(Math.abs(delta), currency);
+  return {
+    text: `Your share ${delta < 0 ? "fell" : "rose"} ${amount}`,
+    amount,
+    tone: delta < 0 ? "get" : "owe",
+    short: `${formatSigned(delta, currency)} your share`,
+  };
+}
+
+// Your position after the save
+function getNetLine(
+  a: ExpenseSnapshot,
+  b: ExpenseSnapshot,
+  ownerId: string,
+  currency: Currency,
+): PositionLine | null {
+  const netOf = (version: ExpenseSnapshot) =>
+    roundToDecimals(
+      getMemberNetForExpense(version, version.splits, ownerId),
+      currency.decimalDigits,
+    );
+  const before = netOf(a);
+  const after = netOf(b);
+  if (before === after) return null;
+
+  const tone: MoneyTone = after > before ? "get" : "owe";
+  if (after === 0)
+    return {
+      text: "You're even on this expense",
+      amount: "",
+      tone,
+      short: "even",
+    };
+  const amount = formatMoney(Math.abs(after), currency);
+  return {
+    text: `${after > 0 ? "You're now owed" : "You now owe"} ${amount}`,
+    amount,
+    tone,
+    short: `${formatSigned(after, currency)} ${after > 0 ? "you're owed" : "you owe"}`,
+  };
+}
+
+export function getPositionLine(
+  a: ExpenseSnapshot,
+  b: ExpenseSnapshot,
+  ownerId: string,
+  currency: Currency,
+): PositionLine | null {
+  const youStayedOut =
+    a.paidByMemberId === b.paidByMemberId && b.paidByMemberId !== ownerId;
+  const getLine = youStayedOut ? getShareMoveLine : getNetLine;
+  return getLine(a, b, ownerId, currency);
+}
+
 // Newest first: one row per save, then Created. `revisions` come oldest first
 export function getSaveRows(input: {
   revisions: ExpenseRevision[];
@@ -314,6 +487,7 @@ export function getSaveRows(input: {
     currency,
     now: input.now ?? new Date(),
   };
+  const ownerId = getOwnerId(members);
 
   const saves = revisions.map((revision, i): SaveRow => {
     const before = versions[i];
@@ -322,6 +496,7 @@ export function getSaveRows(input: {
     const label = getSummaryLabel(kinds);
     const time = formatSaveTime(revision.createdAt, uses24h);
     const total = formatTotal(after);
+    const position = getPositionLine(before, after, ownerId, currency);
     return {
       kind: "save",
       id: revision.id,
@@ -330,8 +505,15 @@ export function getSaveRows(input: {
       total,
       totalChanged: before.amount !== after.amount,
       quiet: isQuietSave(kinds),
-      accessibilityLabel: `${label.full} changed, ${time}, total ${total}`,
+      accessibilityLabel: [
+        `${label.full} changed, ${time}, total ${total}`,
+        position?.short,
+      ]
+        .filter(Boolean)
+        .join(", "),
       changes: getChangeRows(before, after, context),
+      shares: getShareRows(before, after, members, ownerId, currency, versions),
+      position,
     };
   });
 

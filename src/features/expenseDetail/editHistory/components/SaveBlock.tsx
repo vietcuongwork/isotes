@@ -4,16 +4,18 @@ import DateChangeRow from "@/features/expenseDetail/editHistory/components/DateC
 import DescriptionChangeRow from "@/features/expenseDetail/editHistory/components/DescriptionChangeRow";
 import PayerChangeRow from "@/features/expenseDetail/editHistory/components/PayerChangeRow";
 import PeopleChangeRow from "@/features/expenseDetail/editHistory/components/PeopleChangeRow";
+import ShareTable from "@/features/expenseDetail/editHistory/components/ShareTable";
 import SplitChangeRow from "@/features/expenseDetail/editHistory/components/SplitChangeRow";
+import YourPositionLine from "@/features/expenseDetail/editHistory/components/YourPositionLine";
 import {
   ChangeRow,
   SaveRow,
 } from "@/features/expenseDetail/editHistory/helpers/editHistoryHelpers";
 import { colors } from "@/themes/color";
-import { tabularNums } from "@/themes/typography";
+import { fontFamily, tabularNums } from "@/themes/typography";
 import { cn } from "@/utils/cn";
 import { ChevronDown, ChevronUp, Pencil } from "lucide-react-native";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 interface SaveBlockProps {
   row: SaveRow;
@@ -83,7 +85,22 @@ export default function SaveBlock(props: SaveBlockProps) {
               {row.total}
             </Text>
           </View>
-          <Text className="text-ink-500 text-caption">{row.time}</Text>
+          {/* Time, and how your position moved */}
+          <View className="flex-row justify-between gap-space-2">
+            <Text className="text-ink-500 text-caption">{row.time}</Text>
+            {row.position && (
+              // NOTE - no token for caption at weight 500: the medium family in style
+              <Text
+                style={[styles.delta, tabularNums]}
+                className={cn(
+                  "text-caption",
+                  row.position.tone === "get" ? "text-get-600" : "text-owe-600",
+                )}
+              >
+                {row.position.short}
+              </Text>
+            )}
+          </View>
         </View>
         <Chevron size={20} strokeWidth={1.75} color={colors.ink[500]} />
       </Pressable>
@@ -92,8 +109,14 @@ export default function SaveBlock(props: SaveBlockProps) {
           <View className="rounded-md bg-card px-space-3">
             {row.changes.map((change, i) => renderChange(change, i === 0))}
           </View>
+          {row.shares && <ShareTable rows={row.shares} />}
+          {row.position && <YourPositionLine line={row.position} />}
         </View>
       )}
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  delta: { fontFamily: fontFamily["outfit-medium"] },
+});

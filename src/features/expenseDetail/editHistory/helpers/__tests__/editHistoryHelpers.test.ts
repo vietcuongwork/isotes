@@ -5,7 +5,9 @@ import {
   getChangeRows,
   getEditedCountLabel,
   getLiveSnapshot,
+  getPositionLine,
   getSaveRows,
+  getShareRows,
   getSummaryLabel,
   getVersions,
   isQuietSave,
@@ -269,6 +271,8 @@ describe("getSaveRows", () => {
         quiet: true,
         accessibilityLabel: "Description changed, Oct 14, 21:14, total ¥30,000",
         changes: expect.any(Array),
+        shares: null,
+        position: null,
       },
       {
         kind: "save",
@@ -279,8 +283,13 @@ describe("getSaveRows", () => {
         totalChanged: true,
         quiet: false,
         accessibilityLabel:
-          "Amount and people changed, Oct 13, 09:14, total ¥30,000",
+          "Amount and people changed, Oct 13, 09:14, total ¥30,000, +¥15,000 you're owed",
         changes: expect.any(Array),
+        shares: expect.any(Array),
+        position: expect.objectContaining({
+          short: "+¥15,000 you're owed",
+          tone: "owe",
+        }),
       },
       {
         kind: "created",
@@ -431,5 +440,152 @@ describe("getChangeRows", () => {
       "people",
       "date",
     ]);
+  });
+});
+
+const yen = { symbol: "¥", decimalDigits: 0 } as Currency;
+const halves = [split("you", 15000), split("ana", 15000)];
+
+describe("getShareRows", () => {
+  const rows = (a: ExpenseSnapshot, b: ExpenseSnapshot) =>
+    getShareRows(a, b, members, "you", yen);
+  const after = snapshot({ amount: 30000, splits: halves });
+
+  it("lists the newer split, then who left with a dash", () => {
+    expect(rows(snapshot(), after)).toEqual([
+      expect.objectContaining({
+        from: "¥8,268",
+        to: "¥15,000",
+        delta: "+¥6,732",
+        badge: null,
+        isYou: true,
+        tone: "owe",
+      }),
+      expect.objectContaining({ delta: "+¥6,734", tone: null }),
+      {
+        person: { id: "ben", name: "Ben", color: "sand", isYou: false },
+        from: "¥8,266",
+        to: "—",
+        delta: "−¥8,266",
+        badge: "left",
+        sharesSuffix: null,
+        isYou: false,
+        tone: null,
+        accessibilityLabel: "Ben, Left, ¥8,266 → —, not in split, −¥8,266",
+      },
+    ]);
+  });
+
+  it("marks who joined, with a dash for the share before", () => {
+    expect(rows(after, snapshot())?.[2]).toEqual(
+      expect.objectContaining({
+        from: "—",
+        to: "¥8,266",
+        badge: "joined",
+        accessibilityLabel: "Ben, Joined, — → ¥8,266, not in split, +¥8,266",
+      }),
+    );
+  });
+
+  it("is null when no share moved", () => {
+    expect(rows(snapshot(), snapshot({ description: "Lunch" }))).toBeNull();
+  });
+
+  it("names the share counts when the newer version splits by shares", () => {
+    const shares = snapshot({
+      splitMethod: "shares",
+      splits: [split("you", 16534, 2), split("ana", 8266, 1)],
+    });
+    expect(rows(snapshot(), shares)?.map((r) => r.sharesSuffix)).toEqual([
+      "· 2 shares",
+      "· 1 share",
+      null,
+    ]);
+    // Ana's share didn't move: no change to show
+    expect(rows(snapshot(), shares)?.[1].delta).toBe("");
+  });
+
+  it("colors your row green when your share fell", () => {
+    expect(rows(after, snapshot())?.[0].tone).toBe("get");
+  });
+});
+
+describe("getPositionLine", () => {
+  const line = (a: ExpenseSnapshot, b: ExpenseSnapshot) =>
+    getPositionLine(a, b, "you", yen);
+  const anaPaid = (over: Partial<ExpenseSnapshot> = {}) =>
+    snapshot({ paidByMemberId: "ana", ...over });
+  const without = [split("ana", 12400), split("ben", 12400)];
+
+  it("words a lower share when someone else paid", () => {
+    const lower = anaPaid({
+      splits: [split("you", 6468), split("ana", 18332)],
+    });
+    expect(line(anaPaid(), lower)).toEqual({
+      text: "Your share fell ¥1,800",
+      amount: "¥1,800",
+      tone: "get",
+      short: "−¥1,800 your share",
+    });
+  });
+
+  it("measures from zero when you weren't in the split before", () => {
+    expect(line(anaPaid({ splits: without }), anaPaid())).toEqual({
+      text: "Your share rose ¥8,268",
+      amount: "¥8,268",
+      tone: "owe",
+      short: "+¥8,268 your share",
+    });
+  });
+
+  it("measures to zero when you left", () => {
+    expect(line(anaPaid(), anaPaid({ splits: without }))?.text).toBe(
+      "Your share fell ¥8,268",
+    );
+  });
+
+  it("states what you're owed when you paid", () => {
+    const after = snapshot({ amount: 30000, splits: halves });
+    expect(line(snapshot(), after)).toEqual({
+      text: "You're now owed ¥15,000",
+      amount: "¥15,000",
+      tone: "owe",
+      short: "+¥15,000 you're owed",
+    });
+    expect(line(after, snapshot())?.tone).toBe("get");
+  });
+
+  it("states what you owe once the payer moved away from you", () => {
+    expect(line(snapshot(), anaPaid())).toEqual({
+      text: "You now owe ¥8,268",
+      amount: "¥8,268",
+      tone: "owe",
+      short: "−¥8,268 you owe",
+    });
+  });
+
+  it("states what you're owed once the payer moved to you", () => {
+    expect(line(anaPaid(), snapshot())).toEqual({
+      text: "You're now owed ¥16,532",
+      amount: "¥16,532",
+      tone: "get",
+      short: "+¥16,532 you're owed",
+    });
+  });
+
+  it("says even when nothing is left to settle", () => {
+    expect(
+      line(snapshot(), snapshot({ splits: [split("you", 24800)] })),
+    ).toEqual({
+      text: "You're even on this expense",
+      amount: "",
+      tone: "owe",
+      short: "even",
+    });
+  });
+
+  it("is null when nothing moved for you", () => {
+    expect(line(snapshot(), snapshot({ description: "Lunch" }))).toBeNull();
+    expect(line(anaPaid(), anaPaid({ date: "2026-10-13" }))).toBeNull();
   });
 });

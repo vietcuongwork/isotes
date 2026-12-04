@@ -123,7 +123,7 @@ name: edit-history
     visible: "Dinner in Pontocho · edited twice"
     timeout: 5000
 - assertVisible: "Description changed, .*, total ¥30,000"
-- assertVisible: "Amount and people changed, .*, total ¥30,000"
+- assertVisible: "Amount and people changed, .*, total ¥30,000, \\+¥15,000 you're owed"
 - assertVisible: "Created, .*, ¥24,800"
 
 # Open the older save: its change rows
@@ -131,6 +131,12 @@ name: edit-history
 - assertVisible: "¥24,800"
 - assertVisible: "¥30,000"
 - assertVisible: "3 → 2 · Ben left"
+# Your share moved too: the share table and your position line
+- scrollUntilVisible:
+    element: "You're now owed ¥15,000"
+    direction: DOWN
+- assertVisible: "Ben, Left, .* → —, not in split, .*"
+- assertVisible: "You're now owed ¥15,000"
 # Opening the other one closes it
 - tapOn: "Description changed, .*"
 - assertVisible: "Dinner"
