@@ -1,10 +1,8 @@
 import { getRevisionsByExpenseId } from "@/db/expenseRevisions";
 import { getExpenseTitle } from "@/domain/expenseTitle";
 import { transformExpenseRevisionRow } from "@/domain/transforms";
-import {
-  getEditedCountLabel,
-  getSaveRows,
-} from "@/features/expenseDetail/editHistory/helpers/editHistoryHelpers";
+import { getSaveRows } from "@/features/expenseDetail/editHistory/helpers/editHistoryHelpers";
+import { getEditedCountLabel } from "@/features/expenseDetail/helpers/expenseDetailHelpers";
 import { Currency } from "@/types/TCreateTrip";
 import { Expense, Member } from "@/types/TExpense";
 import { useLiveQuery } from "drizzle-orm/expo-sqlite";

@@ -1,9 +1,9 @@
 import Avatar from "@/components/Avatar";
 import { getExpenseTitle } from "@/domain/expenseTitle";
-import { getEditedCountLabel } from "@/features/expenseDetail/editHistory/helpers/editHistoryHelpers";
 import {
   ExpensePosition,
   getDisplayName,
+  getEditedCountLabel,
   getExpensePosition,
   getSplitSummary,
 } from "@/features/expenseDetail/helpers/expenseDetailHelpers";

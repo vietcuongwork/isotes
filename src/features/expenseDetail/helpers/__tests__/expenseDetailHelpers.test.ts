@@ -1,6 +1,7 @@
 import { Currency } from "@/types/TCreateTrip";
 import { Expense, Member, Split } from "@/types/TExpense";
 import {
+  getEditedCountLabel,
   getExpensePosition,
   getIndexAfterDelete,
   getPagerState,
@@ -365,5 +366,16 @@ describe("shouldEndEdit", () => {
 
   it("waits while no expense is on screen", () => {
     expect(shouldEndEdit("a", undefined)).toBe(false);
+  });
+});
+
+describe("getEditedCountLabel", () => {
+  it.each([
+    [1, "Edited once"],
+    [2, "Edited twice"],
+    [3, "Edited 3 times"],
+    [12, "Edited 12 times"],
+  ])("words %i saves as %s", (count, label) => {
+    expect(getEditedCountLabel(count)).toBe(label);
   });
 });

@@ -3,7 +3,6 @@ import {
   ChangeKind,
   getChangedKinds,
   getChangeRows,
-  getEditedCountLabel,
   getLiveSnapshot,
   getPositionLine,
   getSaveRows,
@@ -48,17 +47,6 @@ const snapshot = (over: Partial<ExpenseSnapshot> = {}): ExpenseSnapshot => ({
   splits: [split("you", 8268), split("ana", 8266), split("ben", 8266)],
   people: [],
   ...over,
-});
-
-describe("getEditedCountLabel", () => {
-  it.each([
-    [1, "Edited once"],
-    [2, "Edited twice"],
-    [3, "Edited 3 times"],
-    [12, "Edited 12 times"],
-  ])("words %i saves as %s", (count, label) => {
-    expect(getEditedCountLabel(count)).toBe(label);
-  });
 });
 
 describe("getLiveSnapshot and getVersions", () => {

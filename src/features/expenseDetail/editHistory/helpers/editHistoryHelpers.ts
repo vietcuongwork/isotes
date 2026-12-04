@@ -126,12 +126,6 @@ function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-export function getEditedCountLabel(count: number): string {
-  if (count === 1) return "Edited once";
-  if (count === 2) return "Edited twice";
-  return `Edited ${count} times`;
-}
-
 export function getLiveSnapshot(
   expense: Expense,
   members: Member[],

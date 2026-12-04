@@ -177,3 +177,10 @@ export function shouldEndEdit(
     currentId !== editingExpenseId
   );
 }
+
+// "Edited once", "Edited twice", "Edited 3 times"
+export function getEditedCountLabel(count: number): string {
+  if (count === 1) return "Edited once";
+  if (count === 2) return "Edited twice";
+  return `Edited ${count} times`;
+}
