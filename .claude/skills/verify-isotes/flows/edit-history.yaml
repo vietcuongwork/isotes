@@ -125,3 +125,14 @@ name: edit-history
 - assertVisible: "Description changed, .*, total ¥30,000"
 - assertVisible: "Amount and people changed, .*, total ¥30,000"
 - assertVisible: "Created, .*, ¥24,800"
+
+# Open the older save: its change rows
+- tapOn: "Amount and people changed, .*"
+- assertVisible: "¥24,800"
+- assertVisible: "¥30,000"
+- assertVisible: "3 → 2 · Ben left"
+# Opening the other one closes it
+- tapOn: "Description changed, .*"
+- assertVisible: "Dinner"
+- assertVisible: "Dinner in Pontocho"
+- assertNotVisible: "3 → 2 · Ben left"

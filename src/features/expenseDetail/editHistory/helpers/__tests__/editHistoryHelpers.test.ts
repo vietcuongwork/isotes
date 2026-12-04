@@ -2,12 +2,14 @@ import { ACTIVITIES } from "@/domain/activities";
 import {
   ChangeKind,
   getChangedKinds,
+  getChangeRows,
   getEditedCountLabel,
   getLiveSnapshot,
   getSaveRows,
   getSummaryLabel,
   getVersions,
   isQuietSave,
+  resolvePerson,
 } from "@/features/expenseDetail/editHistory/helpers/editHistoryHelpers";
 import { Currency } from "@/types/TCreateTrip";
 import { Expense, Member } from "@/types/TExpense";
@@ -266,6 +268,7 @@ describe("getSaveRows", () => {
         totalChanged: false,
         quiet: true,
         accessibilityLabel: "Description changed, Oct 14, 21:14, total ¥30,000",
+        changes: expect.any(Array),
       },
       {
         kind: "save",
@@ -277,6 +280,7 @@ describe("getSaveRows", () => {
         quiet: false,
         accessibilityLabel:
           "Amount and people changed, Oct 13, 09:14, total ¥30,000",
+        changes: expect.any(Array),
       },
       {
         kind: "created",
@@ -290,5 +294,142 @@ describe("getSaveRows", () => {
   it("gives one save and Created for one revision", () => {
     const rows = rowsFor([revision("r1", at(13, 9), original)]);
     expect(rows.map((row) => row.kind)).toEqual(["save", "created"]);
+  });
+});
+
+describe("resolvePerson", () => {
+  const stored = (name: string) =>
+    snapshot({ people: [{ id: "tom", name, color: "teal" }] });
+
+  it("shows a renamed member's current name and color", () => {
+    expect(resolvePerson("ana", [member("ana", "Anna")], [snapshot()])).toEqual(
+      { id: "ana", name: "Anna", color: "sand", isYou: false },
+    );
+  });
+
+  it("reads the owner as You", () => {
+    expect(resolvePerson("you", members, [])).toEqual({
+      id: "you",
+      name: "You",
+      color: "sand",
+      isYou: true,
+    });
+  });
+
+  it("shows a deleted member as the newest snapshot stored them", () => {
+    expect(
+      resolvePerson("tom", members, [stored("Tom"), stored("Tommy")]),
+    ).toEqual({ id: "tom", name: "Tommy", color: "teal", isYou: false });
+  });
+
+  it("falls back when no version names the id", () => {
+    expect(resolvePerson("tom", members, [snapshot()])).toEqual({
+      id: "tom",
+      name: "Removed person",
+      color: "sand",
+      isYou: false,
+    });
+  });
+});
+
+describe("getChangeRows", () => {
+  const rows = (a: ExpenseSnapshot, b: ExpenseSnapshot) =>
+    getChangeRows(a, b, {
+      members,
+      snapshots: [a, b],
+      currency: { symbol: "¥", decimalDigits: 0 } as Currency,
+      now: new Date(2026, 11, 1),
+    });
+  const text = (kind: string, from: string, to: string) => ({
+    kind,
+    from,
+    to,
+    fromLabel: from,
+    toLabel: to,
+  });
+  const two = [split("you", 12400), split("ana", 12400)];
+
+  it("formats both amounts", () => {
+    expect(rows(snapshot(), snapshot({ amount: 30000 }))).toEqual([
+      text("amount", "¥24,800", "¥30,000"),
+    ]);
+  });
+
+  it("shows an empty description as a dash read as none", () => {
+    expect(rows(snapshot({ description: null }), snapshot())).toEqual([
+      {
+        kind: "description",
+        from: "—",
+        to: "Dinner",
+        fromLabel: "none",
+        toLabel: "Dinner",
+      },
+    ]);
+  });
+
+  it("names the activities", () => {
+    expect(rows(snapshot(), snapshot({ activityId: "lodging" }))).toEqual([
+      text("activity", "Food", "Lodging"),
+    ]);
+  });
+
+  it("formats both dates", () => {
+    expect(rows(snapshot(), snapshot({ date: "2026-10-13" }))).toEqual([
+      text("date", "Oct 12", "Oct 13"),
+    ]);
+  });
+
+  it("resolves both payers", () => {
+    expect(rows(snapshot(), snapshot({ paidByMemberId: "ana" }))).toEqual([
+      {
+        kind: "paidBy",
+        from: { id: "you", name: "You", color: "sand", isYou: true },
+        to: { id: "ana", name: "Ana", color: "sand", isYou: false },
+      },
+    ]);
+  });
+
+  it.each<[string, ExpenseSnapshot, ExpenseSnapshot, string]>([
+    ["a leaver", snapshot(), snapshot({ splits: two }), "3 → 2 · Ben left"],
+    ["a joiner", snapshot({ splits: two }), snapshot(), "2 → 3 · Ben joined"],
+    [
+      "both",
+      snapshot(),
+      snapshot({
+        splits: [split("you", 8268), split("ana", 8266), split("tom", 8266)],
+        people: [{ id: "tom", name: "Tom", color: "teal" }],
+      }),
+      "3 → 3 · Tom joined, Ben left",
+    ],
+  ])("names %s in the people row", (_, a, b, line) => {
+    expect(rows(a, b)).toEqual([
+      { kind: "people", text: line, accessibilityLabel: line },
+    ]);
+  });
+
+  it("names both methods, with the share total for shares", () => {
+    const shares = snapshot({
+      splitMethod: "shares",
+      splits: [
+        split("you", 9920, 2),
+        split("ana", 9920, 2),
+        split("ben", 4960, 1),
+      ],
+    });
+    expect(rows(snapshot(), shares)).toEqual([
+      { kind: "split", from: "Equally", to: "By shares · 5 shares" },
+    ]);
+    expect(rows(snapshot({ splitMethod: "amounts" }), snapshot())).toEqual([
+      { kind: "split", from: "By amounts", to: "Equally" },
+    ]);
+  });
+
+  it("keeps the summary order", () => {
+    const after = snapshot({ date: "2026-10-13", amount: 30000, splits: two });
+    expect(rows(snapshot(), after).map((row) => row.kind)).toEqual([
+      "amount",
+      "people",
+      "date",
+    ]);
   });
 });
