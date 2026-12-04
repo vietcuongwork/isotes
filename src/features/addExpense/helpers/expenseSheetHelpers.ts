@@ -9,6 +9,9 @@ import {
 } from "@/types/TExpense";
 import { parseAmountInput, roundToDecimals } from "@/utils/currency";
 
+// What a draft needs from the trip to resolve its split
+type DraftContext = { members: Member[]; decimalDigits: number };
+
 // The draft Add expense starts from: the empty one, seeded from the members once
 // they load (getDefaultExpenseSplit needs at least one)
 export function getAddBaseline(members: Member[]): ExpenseDraft {
@@ -17,10 +20,7 @@ export function getAddBaseline(members: Member[]): ExpenseDraft {
 }
 
 // The values a save would write, so retyping one in another form changes nothing
-function getResolvedDraft(
-  draft: ExpenseDraft,
-  context: { members: Member[]; decimalDigits: number },
-) {
+function getResolvedDraft(draft: ExpenseDraft, context: DraftContext) {
   const amount = parseAmountInput(draft.amount);
   const rows = resolveSplitAmounts(
     context.members,
@@ -47,7 +47,7 @@ function getResolvedDraft(
 export function getIsDraftChanged(
   draft: ExpenseDraft,
   baseline: ExpenseDraft,
-  context: { members: Member[]; decimalDigits: number },
+  context: DraftContext,
 ): boolean {
   return (
     JSON.stringify(getResolvedDraft(draft, context)) !==
@@ -64,7 +64,8 @@ export function validateExpenseSheet(
     | "selectedMemberIds"
     | "splitAmounts"
     | "splitShares"
-  > & { members: Member[]; decimalDigits: number },
+  > &
+    DraftContext,
 ): ExpenseSheetErrors {
   const {
     amount,

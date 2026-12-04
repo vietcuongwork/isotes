@@ -5,11 +5,15 @@ import {
   BottomSheetScrollView,
 } from "@/components/sheet-keyboard";
 import { getExpenseTitle } from "@/domain/expenseTitle";
+import { useExpenseSheetStore } from "@/stores/useExpenseSheetStore";
 import { Expense } from "@/types/TExpense";
-import { ReactElement, useState } from "react";
-import { Pressable, View } from "react-native";
+import { ReactElement, useRef, useState } from "react";
+import { AccessibilityInfo, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import useAddExpenseBottomSheet from "../hooks/useAddExpenseBottomSheet";
+import useAddExpenseBottomSheet, {
+  EditSaveResult,
+  ExpenseSheetHookMode,
+} from "../hooks/useAddExpenseBottomSheet";
 import ActivityAndDateSection from "./ActivityAndDateSection";
 import AmountField from "./amount/AmountField";
 import AddDateBottomSheet from "@/features/addExpense/date/components/AddDateBottomSheet";
@@ -17,36 +21,61 @@ import DescriptionField from "./description/DescriptionField";
 import PaidAndSplitSection from "./PaidAndSplitSection";
 import RestoredDraftBanner from "./RestoredDraftBanner";
 
+export type ExpenseSheetMode =
+  | { kind: "add" }
+  | { kind: "edit"; expense: Expense; onSaved: (expenseId: string) => void };
+
 interface AddExpenseBottomSheetProps {
   visible: boolean;
   onClose: () => void;
-  // The saved expense being edited; without it the sheet adds a new one
-  editing?: Expense;
-  onSaved?: (expenseId: string) => void;
+  mode: ExpenseSheetMode;
 }
 
 export default function AddExpenseBottomSheet(
   props: AddExpenseBottomSheetProps,
 ): ReactElement {
-  const { visible, onClose, editing, onSaved } = props;
+  const { visible, onClose, mode } = props;
 
+  const endEdit = useExpenseSheetStore((s) => s.endEdit);
   const safeAreaInsets = useSafeAreaInsets();
+  // An edit save's result, acted on once the close animation ends, so the
+  // closing sheet keeps showing the edited values. why: [[Feat_edit-expense_review]] findings 2, 7
+  const settledRef = useRef<EditSaveResult | null>(null);
+
+  const hookMode: ExpenseSheetHookMode =
+    mode.kind === "edit"
+      ? {
+          kind: "edit",
+          expense: mode.expense,
+          onSettled: (result) => {
+            settledRef.current = result;
+          },
+        }
+      : mode;
+
+  const handleAfterClose = () => {
+    const settled = settledRef.current;
+    if (!settled) return; // a plain close keeps the edit draft
+    settledRef.current = null;
+    endEdit(); // the saved draft goes, and the parked Add draft comes back
+    if (settled.kind === "updated" && mode.kind === "edit") {
+      AccessibilityInfo.announceForAccessibility(`${settled.title} updated`);
+      mode.onSaved(settled.expenseId);
+    }
+  };
 
   return (
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title={editing ? "Edit" : "New"}
+      onAfterClose={handleAfterClose}
+      title={mode.kind === "edit" ? "Edit" : "New"}
       titleAccent="expense"
       titleSize="title"
       showCloseButton
       safeAreaInsets={safeAreaInsets}
     >
-      <AddExpenseContent
-        onClose={onClose}
-        editing={editing}
-        onSaved={onSaved}
-      />
+      <AddExpenseContent onClose={onClose} mode={hookMode} />
     </BottomSheet>
   );
 }
@@ -54,9 +83,10 @@ export default function AddExpenseBottomSheet(
 // Its own component so per-open state (the restored-draft banner, captured at
 // mount; the activity picker) starts fresh on every open: the sheet unmounts
 // its children while hidden, but AddExpenseBottomSheet itself stays mounted
-function AddExpenseContent(
-  props: Omit<AddExpenseBottomSheetProps, "visible">,
-): ReactElement {
+function AddExpenseContent(props: {
+  onClose: () => void;
+  mode: ExpenseSheetHookMode;
+}): ReactElement {
   const {
     today,
     isActivityPickerOpen,
@@ -71,8 +101,7 @@ function AddExpenseContent(
     handleConfirmStartOver,
   } = useAddExpenseBottomSheet({
     onClose: props.onClose,
-    editing: props.editing,
-    onSaved: props.onSaved,
+    mode: props.mode,
   });
 
   const [isDateOpen, setDateOpen] = useState(false);
@@ -117,7 +146,9 @@ function AddExpenseContent(
 
           <View className="px-space-5 pb-space-5 pt-space-4">
             <PrimaryButton
-              label={props.editing ? "Save changes" : "Save expense"}
+              label={
+                props.mode.kind === "edit" ? "Save changes" : "Save expense"
+              }
               onPress={handleSubmit}
               disabled={isSaveDisabled}
             />
@@ -133,8 +164,8 @@ function AddExpenseContent(
           <ConfirmDialog
             title="Start over?"
             body={
-              props.editing
-                ? `This drops your changes and puts back ${getExpenseTitle(props.editing)} as it was saved.`
+              props.mode.kind === "edit"
+                ? `This drops your changes and puts back ${getExpenseTitle(props.mode.expense)} as it was saved.`
                 : "This clears the amount, description, activity, date, payer and split, back to a blank expense. People you added stay on the trip, since they aren't part of this form."
             }
             cancelLabel="Keep editing"

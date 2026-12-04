@@ -2,13 +2,13 @@ import {
   insertExpenseWithSplits,
   updateExpenseWithSplits,
 } from "@/db/expenses";
-import { useExpenseSheetStore } from "@/stores/useExpenseSheetStore";
+import { pickDraft, useExpenseSheetStore } from "@/stores/useExpenseSheetStore";
+import { useShallow } from "zustand/shallow";
 import { parseAmountInput } from "@/utils/currency";
 import { toDateId } from "@marceloterreiro/flash-calendar";
 import { useMemo, useRef, useState } from "react";
 import { getDraftFromExpense } from "@/domain/expenseDraft";
 import { getExpenseTitle } from "@/domain/expenseTitle";
-import { AccessibilityInfo } from "react-native";
 import { Expense } from "@/types/TExpense";
 import { resolveSplitAmounts } from "@/features/addExpense/split/helpers/splitHelpers";
 import {
@@ -19,50 +19,43 @@ import {
 
 const today = toDateId(new Date());
 
+// What an edit save came to. The sheet acts on it once it has finished closing
+export type EditSaveResult =
+  { kind: "updated"; expenseId: string; title: string } | { kind: "not-found" };
+
+export type ExpenseSheetHookMode =
+  | { kind: "add" }
+  | {
+      kind: "edit";
+      expense: Expense;
+      onSettled: (result: EditSaveResult) => void;
+    };
+
 interface UseAddExpenseBottomSheetProps {
-  // Closes the sheet (the opener's visible state) after a successful save
+  // Closes the sheet (the opener's visible state) after a save
   onClose: () => void;
-  // The saved expense being edited; without it the sheet adds a new one
-  editing?: Expense;
-  // Called with the id after an edit is saved
-  onSaved?: (expenseId: string) => void;
+  mode: ExpenseSheetHookMode;
 }
 
 export default function useAddExpenseBottomSheet(
   props: UseAddExpenseBottomSheetProps,
 ) {
-  const { onClose, editing, onSaved } = props;
+  const { onClose, mode } = props;
+  const editing = mode.kind === "edit" ? mode.expense : undefined;
   const [isActivityPickerOpen, setActivityPickerOpen] =
     useState<boolean>(false);
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState<boolean>(false);
 
   const members = useExpenseSheetStore((s) => s.members);
-  const paidByMemberId = useExpenseSheetStore((s) => s.paidByMemberId);
-
-  const amount = useExpenseSheetStore((s) => s.amount);
-  const description = useExpenseSheetStore((s) => s.description);
-  const date = useExpenseSheetStore((s) => s.date);
-  const activity = useExpenseSheetStore((s) => s.activity);
-  const splitMethod = useExpenseSheetStore((s) => s.splitMethod);
-  const selectedMemberIds = useExpenseSheetStore((s) => s.selectedMemberIds);
-  const splitAmounts = useExpenseSheetStore((s) => s.splitAmounts);
-  const splitShares = useExpenseSheetStore((s) => s.splitShares);
   const currency = useExpenseSheetStore((s) => s.currency);
   const resetDraft = useExpenseSheetStore((s) => s.resetDraft);
   const setDraft = useExpenseSheetStore((s) => s.setDraft);
-  const endEdit = useExpenseSheetStore((s) => s.endEdit);
-
-  const draft = {
-    amount,
-    description,
-    date,
-    activity,
-    splitMethod,
-    splitAmounts,
-    paidByMemberId,
-    selectedMemberIds,
-    splitShares,
-  };
+  // useShallow keeps the last object while all nine values are the same; without it,
+  // the new object pickDraft returns on every call loops the render (zustand v5)
+  const draft = useExpenseSheetStore(useShallow(pickDraft));
+  const { amount, description, date, activity, splitMethod, paidByMemberId } =
+    draft;
+  const context = { members, decimalDigits: currency.decimalDigits };
 
   // Editing only: the saved expense as a draft
   const baseline = useMemo(
@@ -73,7 +66,7 @@ export default function useAddExpenseBottomSheet(
   const isDraftChanged = getIsDraftChanged(
     draft,
     baseline ?? getAddBaseline(members),
-    { members, decimalDigits: currency.decimalDigits },
+    context,
   );
   // Nothing to save while an edit resolves to the saved expense
   const isSaveDisabled = !!editing && !isDraftChanged;
@@ -84,16 +77,7 @@ export default function useAddExpenseBottomSheet(
   const [isDraftRestored, setIsDraftRestore] = useState(isDraftChanged);
   const [isStartOverDialogOpen, setStartOverDialogOpen] = useState(false);
 
-  const errors = validateExpenseSheet({
-    amount,
-    paidByMemberId,
-    splitMethod,
-    members,
-    selectedMemberIds,
-    splitAmounts,
-    splitShares,
-    decimalDigits: currency.decimalDigits,
-  });
+  const errors = validateExpenseSheet({ ...draft, ...context });
 
   // A second tap while the insert is pending would save the expense twice
   const isSavingRef = useRef(false);
@@ -114,7 +98,7 @@ export default function useAddExpenseBottomSheet(
         splitMethod,
         totalAmount,
         currency.decimalDigits,
-        { selectedMemberIds, splitAmounts, splitShares },
+        draft,
         paidByMemberId,
       );
 
@@ -127,14 +111,23 @@ export default function useAddExpenseBottomSheet(
         splitMethod,
       };
 
-      if (editing) {
-        await updateExpenseWithSplits(editing.id, data, splits);
-        AccessibilityInfo.announceForAccessibility(
-          `${getExpenseTitle({ description, activity })} updated`,
+      if (mode.kind === "edit") {
+        const result = await updateExpenseWithSplits(
+          mode.expense.id,
+          data,
+          splits,
+        );
+        // Reported before closing, so the sheet holds it when its close finishes
+        mode.onSettled(
+          result.kind === "updated"
+            ? {
+                kind: "updated",
+                expenseId: mode.expense.id,
+                title: getExpenseTitle({ description, activity }),
+              }
+            : result,
         );
         onClose();
-        endEdit(); // the saved draft goes, and the parked Add draft comes back
-        onSaved?.(editing.id);
       } else {
         await insertExpenseWithSplits({ tripId, ...data }, splits);
         onClose();

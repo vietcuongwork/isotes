@@ -1,22 +1,32 @@
 import useExpenseDetailScreen from "@/features/expenseDetail/hooks/useExpenseDetailScreen";
 import { useExpenseSheetStore } from "@/stores/useExpenseSheetStore";
 import { Expense } from "@/types/TExpense";
-import { renderHook } from "@testing-library/react-native";
-import { router, useLocalSearchParams } from "expo-router";
+import { act, renderHook } from "@testing-library/react-native";
+import { useLocalSearchParams } from "expo-router";
+import {
+  LayoutChangeEvent,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+} from "react-native";
 
 jest.mock("expo-router", () => ({
-  router: { back: jest.fn() },
   useLocalSearchParams: jest.fn(),
 }));
+jest.mock("@/db/expenses", () => ({ deleteExpense: jest.fn() }));
 // The expense sheet store pulls flash-calendar → flash-list ESM, which Jest doesn't transform
 jest.mock("@marceloterreiro/flash-calendar", () => ({
   toDateId: () => "2026-01-01",
 }));
 
 const expense = (id: string) => ({ id }) as Expense;
+const layout = (height: number) =>
+  ({ nativeEvent: { layout: { height } } }) as LayoutChangeEvent;
+const scrollEnd = (y: number) =>
+  ({
+    nativeEvent: { contentOffset: { x: 0, y } },
+  }) as NativeSyntheticEvent<NativeScrollEvent>;
 
 beforeEach(() => {
-  jest.mocked(router.back).mockReset();
   useExpenseSheetStore.setState({
     expenses: [expense("e1"), expense("e2"), expense("e3")],
     members: [],
@@ -29,28 +39,33 @@ describe("useExpenseDetailScreen", () => {
       .mocked(useLocalSearchParams)
       .mockReturnValue({ tripId: "t1", expenseId: "e2" });
     const { result } = await renderHook(() => useExpenseDetailScreen());
-    expect(result.current.initialIndex).toBe(1);
-    expect(router.back).not.toHaveBeenCalled();
+    expect(result.current.pager.label).toBe("Expense 2 of 3");
   });
 
-  it("goes back once when the expense id isn't in the trip", async () => {
+  it("keeps a second pager tap's page when the first tap's scroll ends early", async () => {
     jest
       .mocked(useLocalSearchParams)
-      .mockReturnValue({ tripId: "t1", expenseId: "missing" });
-    const { result, rerender } = await renderHook(() =>
-      useExpenseDetailScreen(),
-    );
-    await rerender({});
-    expect(result.current.initialIndex).toBe(-1);
-    expect(router.back).toHaveBeenCalledTimes(1);
+      .mockReturnValue({ tripId: "t1", expenseId: "e3" });
+    const { result } = await renderHook(() => useExpenseDetailScreen());
+    await act(() => result.current.onLayout(layout(600)));
+    await act(() => result.current.goTo(1));
+    await act(() => result.current.goTo(0));
+    // iOS ends the first scroll where the second tap stopped it, still on page 3
+    await act(() => result.current.onMomentumScrollEnd(scrollEnd(1200)));
+    expect(result.current.pager.label).toBe("Expense 1 of 3");
+    await act(() => result.current.onMomentumScrollEnd(scrollEnd(0)));
+    expect(result.current.pager.label).toBe("Expense 1 of 3");
   });
 
-  it("waits while the store has no expenses", async () => {
-    useExpenseSheetStore.setState({ expenses: [] });
+  it("follows a drag that starts during a pager tap's scroll", async () => {
     jest
       .mocked(useLocalSearchParams)
-      .mockReturnValue({ tripId: "t1", expenseId: "e1" });
-    await renderHook(() => useExpenseDetailScreen());
-    expect(router.back).not.toHaveBeenCalled();
+      .mockReturnValue({ tripId: "t1", expenseId: "e3" });
+    const { result } = await renderHook(() => useExpenseDetailScreen());
+    await act(() => result.current.onLayout(layout(600)));
+    await act(() => result.current.goTo(1));
+    await act(() => result.current.onScrollBeginDrag());
+    await act(() => result.current.onMomentumScrollEnd(scrollEnd(0)));
+    expect(result.current.pager.label).toBe("Expense 1 of 3");
   });
 });

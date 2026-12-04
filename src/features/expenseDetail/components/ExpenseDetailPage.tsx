@@ -121,7 +121,13 @@ export default function ExpenseDetailPage(props: ExpenseDetailPageProps) {
         motion.markHold,
         withTiming(0, {
           duration: motion.markFade,
-          easing: Easing.out(Easing.ease),
+          // motion.js is CommonJS, so the tuple types as number[] and can't be spread
+          easing: Easing.bezier(
+            motion.markFadeEasing[0],
+            motion.markFadeEasing[1],
+            motion.markFadeEasing[2],
+            motion.markFadeEasing[3],
+          ),
         }),
         ReduceMotion.Never,
       ),
