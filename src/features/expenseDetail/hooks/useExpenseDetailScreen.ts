@@ -1,3 +1,4 @@
+import { getRevisionCountsByTripId } from "@/db/expenseRevisions";
 import { deleteExpense } from "@/db/expenses";
 import { getDraftFromExpense } from "@/domain/expenseDraft";
 import { getOwnerId } from "@/domain/memberHelpers";
@@ -8,8 +9,9 @@ import {
 } from "@/features/expenseDetail/helpers/expenseDetailHelpers";
 import { useExpenseSheetStore } from "@/stores/useExpenseSheetStore";
 import { motion } from "@/themes/motion";
+import { useLiveQuery } from "drizzle-orm/expo-sqlite";
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   FlatList,
   LayoutChangeEvent,
@@ -18,7 +20,7 @@ import {
 } from "react-native";
 
 export default function useExpenseDetailScreen() {
-  const { expenseId } = useLocalSearchParams<{
+  const { tripId, expenseId } = useLocalSearchParams<{
     tripId: string;
     expenseId: string;
   }>();
@@ -37,11 +39,19 @@ export default function useExpenseDetailScreen() {
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [justEditedId, setJustEditedId] = useState<string | null>(null);
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const listRef = useRef<FlatList>(null);
   const deletingRef = useRef(false); // a second tap on Delete does nothing while one runs
   // Set by a pager tap: the page its scroll heads to. A second tap ends the first scroll early,
   // and that scroll's end event reports where it stopped
   const scrollTargetRef = useRef<number | null>(null);
+  const { data: countRows } = useLiveQuery(getRevisionCountsByTripId(tripId), [
+    tripId,
+  ]);
+  const revisionCounts = useMemo(
+    () => new Map(countRows.map((row) => [row.expenseId, row.count])),
+    [countRows],
+  );
 
   const ownerId = getOwnerId(members);
   const current = expenses.findIndex((e) => e.id === shownId);
@@ -155,6 +165,9 @@ export default function useExpenseDetailScreen() {
     pageHeight,
     listStartIndex,
     justEditedId,
+    revisionCounts,
+    isHistoryOpen,
+    setIsHistoryOpen,
     isSplitOpen,
     setIsSplitOpen,
     isEditOpen,

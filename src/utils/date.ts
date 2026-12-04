@@ -31,3 +31,16 @@ export function formatWeekdayDate(dateId: string): string {
     day: "numeric",
   });
 }
+
+// "Oct 13, 09:14" or "Oct 13, 9:14 AM". The time is built by hand, so Hermes' Intl can't vary it
+export function formatSaveTime(ms: number, uses24h: boolean): string {
+  const date = new Date(ms);
+  const day = date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+  });
+  const hours = date.getHours();
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+  if (uses24h) return `${day}, ${String(hours).padStart(2, "0")}:${minutes}`;
+  return `${day}, ${hours % 12 || 12}:${minutes} ${hours < 12 ? "AM" : "PM"}`;
+}

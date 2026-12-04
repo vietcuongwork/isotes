@@ -3,6 +3,7 @@ import ConfirmDialog from "@/components/ConfirmDialog";
 import PrimaryButton from "@/components/PrimaryButton";
 import { getExpenseTitle } from "@/domain/expenseTitle";
 import AddExpenseBottomSheet from "@/features/addExpense/components/AddExpenseBottomSheet";
+import EditHistorySheet from "@/features/expenseDetail/editHistory/components/EditHistorySheet";
 import ExpenseDetailPage from "@/features/expenseDetail/components/ExpenseDetailPage";
 import PagerPill from "@/features/expenseDetail/components/PagerPill";
 import SplitSheet from "@/features/expenseDetail/components/SplitSheet";
@@ -28,6 +29,9 @@ export default function ExpenseDetailScreen() {
     pageHeight,
     listStartIndex,
     justEditedId,
+    revisionCounts,
+    isHistoryOpen,
+    setIsHistoryOpen,
     isSplitOpen,
     setIsSplitOpen,
     isEditOpen,
@@ -80,6 +84,8 @@ export default function ExpenseDetailScreen() {
                   ownerId={ownerId}
                   isJustEdited={item.id === justEditedId}
                   onOpenSplit={() => setIsSplitOpen(true)}
+                  editCount={revisionCounts.get(item.id) ?? 0}
+                  onOpenHistory={() => setIsHistoryOpen(true)}
                 />
               </View>
             )}
@@ -120,6 +126,16 @@ export default function ExpenseDetailScreen() {
         <SplitSheet
           visible={isSplitOpen}
           onClose={() => setIsSplitOpen(false)}
+          expense={currentExpense}
+          members={members}
+          currency={currency}
+        />
+      )}
+
+      {currentExpense && (
+        <EditHistorySheet
+          visible={isHistoryOpen}
+          onClose={() => setIsHistoryOpen(false)}
           expense={currentExpense}
           members={members}
           currency={currency}

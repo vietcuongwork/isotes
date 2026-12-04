@@ -14,6 +14,12 @@ jest.mock("expo-router", () => ({
   useLocalSearchParams: jest.fn(),
 }));
 jest.mock("@/db/expenses", () => ({ deleteExpense: jest.fn() }));
+jest.mock("@/db/expenseRevisions", () => ({
+  getRevisionCountsByTripId: jest.fn(),
+}));
+jest.mock("drizzle-orm/expo-sqlite", () => ({
+  useLiveQuery: () => ({ data: [] }),
+}));
 // The expense sheet store pulls flash-calendar → flash-list ESM, which Jest doesn't transform
 jest.mock("@marceloterreiro/flash-calendar", () => ({
   toDateId: () => "2026-01-01",

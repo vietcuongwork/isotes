@@ -116,3 +116,12 @@ name: edit-history
     timeout: 5000
 # Ends on Expense detail
 - assertVisible: ".*Dinner in Pontocho.*"
+
+# The link opens the history sheet: two saves, newest first, then Created
+- tapOn: "Edited twice, edit history"
+- extendedWaitUntil:
+    visible: "Dinner in Pontocho · edited twice"
+    timeout: 5000
+- assertVisible: "Description changed, .*, total ¥30,000"
+- assertVisible: "Amount and people changed, .*, total ¥30,000"
+- assertVisible: "Created, .*, ¥24,800"

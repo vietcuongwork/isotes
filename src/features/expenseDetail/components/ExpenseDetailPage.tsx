@@ -1,5 +1,6 @@
 import Avatar from "@/components/Avatar";
 import { getExpenseTitle } from "@/domain/expenseTitle";
+import { getEditedCountLabel } from "@/features/expenseDetail/editHistory/helpers/editHistoryHelpers";
 import {
   ExpensePosition,
   getDisplayName,
@@ -34,6 +35,8 @@ interface ExpenseDetailPageProps {
   ownerId: string;
   isJustEdited?: boolean;
   onOpenSplit?: () => void;
+  editCount?: number;
+  onOpenHistory?: () => void;
 }
 
 const POSITION_CLASSES: Record<
@@ -87,6 +90,8 @@ export default function ExpenseDetailPage(props: ExpenseDetailPageProps) {
     ownerId,
     isJustEdited = false,
     onOpenSplit,
+    editCount = 0,
+    onOpenHistory,
   } = props;
   const markOpacity = useSharedValue(1);
   const markStyle = useAnimatedStyle(() => ({ opacity: markOpacity.get() }));
@@ -164,6 +169,23 @@ export default function ExpenseDetailPage(props: ExpenseDetailPageProps) {
             <Text className="text-ink-500 text-caption">
               {`${expense.activity.label} · ${formatWeekdayDate(expense.date)}`}
             </Text>
+            {editCount > 0 && (
+              // 12 above and below the 20 line reaches a 44 target
+              <Pressable
+                onPress={onOpenHistory}
+                hitSlop={{ top: 12, bottom: 12 }}
+                accessibilityRole="button"
+                accessibilityLabel={`${getEditedCountLabel(editCount)}, edit history`}
+              >
+                {/* NOTE - no token for caption at weight 500: caption with the medium family in style */}
+                <Text
+                  style={styles.markText}
+                  className="text-ink-900 text-caption"
+                >
+                  {` · ${getEditedCountLabel(editCount)}`}
+                </Text>
+              </Pressable>
+            )}
             {/* NOTE - no token for caption at weight 500: caption with the medium
                 family in style, as a font-* class loses to text-caption */}
             {isJustEdited && (
