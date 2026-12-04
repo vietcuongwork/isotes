@@ -20,6 +20,7 @@ const {
   packageName,
   verifyLines,
   autopilotBlocks,
+  deletedPaths,
 } = require("./extract");
 
 const root = process.cwd(); // pnpm runs scripts from the repo root
@@ -161,6 +162,24 @@ function checkAutopilot() {
   }
 }
 
+/** Fails each task that deletes a path eslint.config.js still names, unless the task names the config. */
+function checkDeletedPaths() {
+  const config = fs
+    .readFileSync(path.join(root, "eslint.config.js"), "utf8")
+    .split("\n");
+  for (const chunk of markdown.split(/^(?=- \[[ x]\] \*\*T\d+\b)/m)) {
+    const task = chunk.match(/^- \[[ x]\] \*\*T(\d+)\b/)?.[1];
+    if (!task || chunk.includes("eslint.config.js")) continue;
+    for (const file of deletedPaths(chunk)) {
+      const line = config.findIndex((l) => l.includes('"' + file + '"'));
+      if (line >= 0)
+        fail(
+          `T${task}: deletes ${file}, which eslint.config.js:${line + 1} still names. Why: the config throws on a listed file that no longer exists, so lint stops. Fix: add eslint.config.js to the task's files and remove the line.`,
+        );
+    }
+  }
+}
+
 const classes = [
   ...new Set([...classNames(code), ...inlineClassNames(markdown)]),
 ];
@@ -170,6 +189,7 @@ console.log(
 );
 checkClasses(found.classes)
   .then(() => checkImports(found.imports))
+  .then(() => checkDeletedPaths())
   .then(() => {
     if (autopilot) checkAutopilot();
   })

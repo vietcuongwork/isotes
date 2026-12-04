@@ -7,6 +7,7 @@ const {
   packageName,
   verifyLines,
   autopilotBlocks,
+  deletedPaths,
 } = require("../extract");
 
 describe("codeBlocks", () => {
@@ -108,5 +109,16 @@ describe("autopilotBlocks", () => {
 
   it("returns nothing for a line that names none", () => {
     expect(autopilotBlocks("run the golden-path flow with idb")).toEqual([]);
+  });
+});
+
+describe("deletedPaths", () => {
+  it("reads a src path after Delete, git rm or git mv", () => {
+    const text =
+      "Delete `src/features/addExpense/components/StartOverDialog.tsx`; git mv src/a/b.ts src/c/b.ts";
+    expect(deletedPaths(text)).toEqual([
+      "src/features/addExpense/components/StartOverDialog.tsx",
+      "src/a/b.ts",
+    ]);
   });
 });

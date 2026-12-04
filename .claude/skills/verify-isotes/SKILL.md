@@ -40,7 +40,7 @@ JAVA_TOOL_OPTIONS=-Duser.home=$PWD/.sim/maestro/home maestro --device "$SIM" hie
 
 **Step by step (MCP server `maestro`):** read `MAESTRO-MCP.md` before the first call.
 
-**Reach a trip with no taps:** links work on a cold start only, so stop the app first. Text selectors are full-string regex: escape `( ) + . ?` in the trip name.
+**Reach a trip with no taps:** links work on a cold start only, so stop the app first. Text selectors are full-string regex: escape `( ) + . ?` in the trip name. Any `flow.sh` run, not only the session's first, can start on the iOS home screen, so a flow that continues from the screen a previous flow left fails its first step. Open the screen it needs first, with `stopApp` and `openLink` or `launchApp`.
 
 ```yaml
 appId: com.anonymous.isotes

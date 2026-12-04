@@ -6,6 +6,7 @@ Read this when the environment variable `AUTOPILOT_ALL_RUN` is set. It means a `
 
 - **Decide.** A choice that is reversible and in scope gets the answer in the planning note's "Autopilot decisions" table, else the option you would recommend. Log it on the task's Q&A line as `Q (decided) … → A …`.
 - **Park.** A spec rewording, a frozen target (a Verify line, criterion or test assertion that looks wrong), a backlog tick or a descope is not yours to change. Mark the criterion `pending your call`, leave the Verify line as written, and append a `park <what, task>` line to the run log (`$AUTOPILOT_ALL_RUN/log`). Then go on with the next task.
+- **Board checks.** When the stage can't open the canvas, a board check that compared against the task's Facts values is done: its Verify line says `board not read, Facts values`, it opens no Open check, and the review lists it under "Checks not shown". Two runs parked three board checks each as Open checks, which kept `deferred.sh --final` from passing.
 
 ## A stuck task
 

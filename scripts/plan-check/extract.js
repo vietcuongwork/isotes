@@ -111,6 +111,12 @@ function autopilotBlocks(text) {
   return AUTOPILOT_TERMS.filter(([, re]) => re.test(text)).map(([t]) => t);
 }
 
+/** src/ paths a task deletes or moves: "Delete `src/…`", "git rm src/…", "git mv src/…". */
+function deletedPaths(text) {
+  const re = /(?:\b[Dd]elete|\bgit (?:rm|mv))\s+`?(src\/[\w./-]+)/g;
+  return [...text.matchAll(re)].map((m) => m[1]);
+}
+
 module.exports = {
   codeBlocks,
   classNames,
@@ -119,4 +125,5 @@ module.exports = {
   packageName,
   verifyLines,
   autopilotBlocks,
+  deletedPaths,
 };

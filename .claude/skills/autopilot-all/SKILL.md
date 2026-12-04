@@ -59,6 +59,7 @@ Stage word: the last line of a stage's result text is `done`, `continue <task>`,
 7. **Handoff.** Runs when the wake-up reports `done`.
    - Open the handoff diff in Plannotator, in the background: `git diff --no-index <approved copy> <planning note> | plannotator review --patch-file -`, with `run_in_background`. Don't poll it.
    - Print, in this order: the review-launch line, then what waits for the user (each `park` and `workaround` log line, each finding and criterion marked `pending your call`), the retro proposals from the review note's `## Retro proposals`, the commits (each `commit` log line), and a `whats-next` recommendation.
+   - Bring the review note up to date with the stages that ran after it: add the rows `run.json` `history` has that its Cost and time table lacks (the review's own last attempt, acceptance, retro) and fix the Total; after each Open check or finding acceptance left open, add "still open after acceptance: <the park line's reason>". Don't change a finding's decision.
    - Write the run's one diary entry, linking the four notes. The stages wrote none.
    - On `stopped`, print the `done:` and `not done:` lines from the log and the stage to rerun instead of the list above.
 
