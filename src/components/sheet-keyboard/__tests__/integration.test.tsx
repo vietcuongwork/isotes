@@ -551,12 +551,12 @@ describe("tap outside, deferred native keyboard, transition events", () => {
       screen.getByTestId("scroll"),
       "contentSizeChange",
       402,
-      200,
+      200 + INSETS.bottom,
     );
     const height = () =>
       StyleSheet.flatten(screen.getByTestId("sheet-surface").props.style)
-        .height;
-    expect(height()).toBeCloseTo(60 + 200 + INSETS.bottom); // resting: its content
+        .minHeight;
+    expect(height()).toBeCloseTo(0); // resting: layout sizes it, no floor
     await fireEvent(screen.getByTestId("sp"), "focus");
     await padUp();
     await screen.rerender(<SheetWithPad />); // the test renderer reads Animated values on render
@@ -819,8 +819,9 @@ describe("sheet modes", () => {
   }
   afterEach(() => jest.restoreAllMocks()); // undo the currentlyFocusedInput spies
 
+  // RN clears its focused input before it calls onBlur (TextInput.js `_onBlur`), so anything the
+  // blur triggers already sees nothing focused.
   const blurField = async () => {
-    await fireEvent(screen.getByTestId("field"), "blur");
     jest
       .spyOn(TextInput.State, "currentlyFocusedInput")
       .mockReturnValue(
@@ -828,6 +829,7 @@ describe("sheet modes", () => {
           typeof TextInput.State.currentlyFocusedInput
         >,
       );
+    await fireEvent(screen.getByTestId("field"), "blur");
   };
   const settle = () =>
     act(() => new Promise<void>((resolve) => setTimeout(resolve, 400)));
@@ -843,7 +845,7 @@ describe("sheet modes", () => {
       screen.getByTestId("scroll"),
       "contentSizeChange",
       402,
-      1000,
+      1000 + INSETS.bottom,
     );
     await fireEvent(screen.getByTestId("scroll"), "scroll", {
       nativeEvent: { contentOffset: { x: 0, y } },
@@ -856,11 +858,16 @@ describe("sheet modes", () => {
 
   it("snap mode stays put: the keyboard covers its bottom and the content gets an inset instead", async () => {
     await render(<KeyboardSheet snap />);
-    // Content reaches the sheet's bottom edge; the home indicator's part is inset, not a blank strip.
-    expect(scrollInset()).toBe(INSETS.bottom);
+    // Content reaches the sheet's bottom edge; the home indicator's part is padding at the content's end, not a blank strip.
+    expect(scrollInset()).toBe(0);
     expect(surfaceStyle().paddingBottom).toBeUndefined();
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId("keyboard-aware-content").props.style,
+      )?.paddingBottom,
+    ).toBe(INSETS.bottom);
     await raiseKeyboard();
-    await until(() => expect(scrollInset()).toBe(335)); // set as the keyboard starts rising
+    await until(() => expect(scrollInset()).toBe(335 - INSETS.bottom)); // set as the keyboard starts rising
     await act(() => new Promise<void>((resolve) => setTimeout(resolve, 400))); // transition done
     await screen.rerender(<KeyboardSheet snap />); // the test renderer reads Animated values on render
     expect(surfaceStyle().marginBottom).toBeUndefined(); // docked: never lifted
@@ -868,8 +875,8 @@ describe("sheet modes", () => {
     await blurField();
     await systemKeyboard(0);
     await act(() => new Promise<void>((resolve) => setTimeout(resolve, 40))); // the host's next frame: the fall has started
-    expect(scrollInset()).toBe(335); // kept while the keyboard slides away
-    await until(() => expect(scrollInset()).toBe(INSETS.bottom)); // back to the home indicator once it has settled
+    expect(scrollInset()).toBe(335 - INSETS.bottom); // kept while the keyboard slides away
+    await until(() => expect(scrollInset()).toBe(0)); // back to the home indicator once it has settled
   });
 
   it("snap mode: a falling keyboard brings the content back down in step with it, not after", async () => {
@@ -881,7 +888,7 @@ describe("sheet modes", () => {
 
     await blurField();
     await systemKeyboard(0);
-    await until(() => expect(scrollInset()).toBe(INSETS.bottom));
+    await until(() => expect(scrollInset()).toBe(0));
     const steps = scrollTo().mock.calls.map(
       ([arg]) => arg as { y: number; animated: boolean },
     );
@@ -904,7 +911,7 @@ describe("sheet modes", () => {
 
     await blurField();
     await systemKeyboard(0);
-    await until(() => expect(scrollInset()).toBe(INSETS.bottom));
+    await until(() => expect(scrollInset()).toBe(0));
     const steps = scrollTo().mock.calls.map(
       ([arg]) => arg as { y: number; animated: boolean },
     );
@@ -924,7 +931,7 @@ describe("sheet modes", () => {
 
     await blurField();
     await systemKeyboard(0);
-    await until(() => expect(scrollInset()).toBe(INSETS.bottom));
+    await until(() => expect(scrollInset()).toBe(0));
     expect(scrollTo()).not.toHaveBeenCalled(); // 500 is still within range: stays
   });
 
@@ -955,20 +962,21 @@ describe("sheet modes", () => {
       screen.getByTestId("scroll"),
       "contentSizeChange",
       402,
-      content,
+      content + INSETS.bottom,
     );
   }
 
   it("dynamic mode stays docked too: a short sheet raises only its top, just enough", async () => {
     await dynamicSheet(200);
-    expect(scrollInset()).toBe(INSETS.bottom);
-    expect(surfaceStyle().height).toBeCloseTo(60 + 200 + INSETS.bottom);
+    expect(scrollInset()).toBe(0);
+    expect(surfaceStyle().height).toBeUndefined(); // layout sizes it from the content
+    expect(surfaceStyle().minHeight).toBeCloseTo(0);
     await raiseKeyboard();
     await settle();
     await screen.rerender(<KeyboardSheet snap={false} />); // the test renderer reads Animated values on render
     expect(surfaceStyle().marginBottom).toBeUndefined(); // the bottom stays on the screen bottom
-    expect(surfaceStyle().height).toBeCloseTo(335 + 60 + MIN_VISIBLE_SCROLL); // header + strip above the keyboard
-    expect(scrollInset()).toBe(335); // the keyboard covers the rest of the scroll area
+    expect(surfaceStyle().minHeight).toBeCloseTo(335 + 60 + MIN_VISIBLE_SCROLL); // header + strip above the keyboard
+    expect(scrollInset()).toBe(335 - INSETS.bottom); // the keyboard covers the rest of the scroll area
   });
 
   it("a short sheet holds its raise through a hand-off, and drops it once nothing is focused", async () => {
@@ -979,24 +987,26 @@ describe("sheet modes", () => {
     await systemKeyboard(0); // the keyboard leaves while the field is still focused: a hand-off
     await settle();
     await screen.rerender(<KeyboardSheet snap={false} />); // the test renderer reads Animated values on render
-    expect(surfaceStyle().height).toBeCloseTo(raised); // held: the next keyboard moves the top once
+    expect(surfaceStyle().minHeight).toBeCloseTo(raised); // held: the next keyboard moves the top once
 
     await blurField(); // nothing follows (e.g. a hardware keyboard): the raise drops
     await settle();
     await screen.rerender(<KeyboardSheet snap={false} />);
-    expect(surfaceStyle().height).toBeCloseTo(60 + 200 + INSETS.bottom);
+    expect(surfaceStyle().minHeight).toBeCloseTo(0); // the raise dropped, and the floor with it
   });
 
   it("a tall dynamic sheet does not move at all", async () => {
     await dynamicSheet(5000);
-    expect(surfaceStyle().height).toBeCloseTo(room());
+    expect(surfaceStyle().minHeight).toBeCloseTo(0);
+    expect(surfaceStyle().maxHeight).toBeCloseTo(room());
     await raiseKeyboard();
     await settle();
     await screen.rerender(<KeyboardSheet snap={false} />);
-    expect(surfaceStyle().height).toBeCloseTo(room());
+    expect(surfaceStyle().minHeight).toBeCloseTo(0);
+    expect(surfaceStyle().maxHeight).toBeCloseTo(room());
   });
 
-  it("dynamic mode sizes to the content, then stops at the room", async () => {
+  it("dynamic mode leaves its height to layout, capped at the room", async () => {
     await render(
       <BottomSheet
         visible
@@ -1016,16 +1026,16 @@ describe("sheet modes", () => {
       screen.getByTestId("scroll"),
       "contentSizeChange",
       402,
-      200,
+      200 + INSETS.bottom,
     );
-    expect(surfaceStyle().height).toBeCloseTo(60 + 200 + INSETS.bottom); // header + content + home indicator
+    expect(surfaceStyle().height).toBeUndefined(); // header + content, sized by layout
     await fireEvent(
       screen.getByTestId("scroll"),
       "contentSizeChange",
       402,
       5000,
     );
-    expect(surfaceStyle().height).toBeCloseTo(room()); // too tall: stops at the room, content scrolls
+    expect(surfaceStyle().maxHeight).toBeCloseTo(room()); // too tall: stops at the room, content scrolls
   });
 });
 
