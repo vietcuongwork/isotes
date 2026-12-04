@@ -104,6 +104,7 @@ export default function ExpensesScreen() {
       <AddExpenseBottomSheet
         visible={isAddExpenseOpen}
         onClose={() => setAddExpenseOpen(false)}
+        mode={{ kind: "add" }}
       />
     </SafeAreaView>
   );

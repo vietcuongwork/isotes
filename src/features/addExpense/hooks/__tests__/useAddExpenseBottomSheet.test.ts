@@ -1,5 +1,4 @@
 import { act, renderHook } from "@testing-library/react-native";
-import { AccessibilityInfo } from "react-native";
 import {
   insertExpenseWithSplits,
   updateExpenseWithSplits,
@@ -80,7 +79,7 @@ it("saves once when Save is pressed again while the first save is pending", asyn
   );
   const onClose = jest.fn();
   const { result } = await renderHook(() =>
-    useAddExpenseBottomSheet({ onClose }),
+    useAddExpenseBottomSheet({ onClose, mode: { kind: "add" } }),
   );
 
   await act(async () => {
@@ -105,7 +104,10 @@ it("updates once when Save changes is pressed again while the first save is pend
   );
   const onClose = jest.fn();
   const { result } = await renderHook(() =>
-    useAddExpenseBottomSheet({ onClose, editing: saved }),
+    useAddExpenseBottomSheet({
+      onClose,
+      mode: { kind: "edit", expense: saved, onSettled: jest.fn() },
+    }),
   );
 
   await act(async () => {
@@ -121,24 +123,54 @@ it("updates once when Save changes is pressed again while the first save is pend
 
 describe("after an edit is saved", () => {
   it.each([
-    ["Dinner", "Dinner updated"],
-    ["", "Food updated"], // no description: the activity's label
-  ])("announces %j once as %j", async (description, message) => {
-    const announce = jest
-      .spyOn(AccessibilityInfo, "announceForAccessibility")
-      .mockImplementation(() => {});
-    announce.mockClear();
-    startEditWithChange({
-      description,
-      activity: ACTIVITIES.find((a) => a.id === "food")!,
-    });
-    jest.mocked(updateExpenseWithSplits).mockResolvedValue({ kind: "updated" });
+    ["Dinner", "Dinner"],
+    ["", "Food"], // no description: the activity's label
+  ])(
+    "reports %j with the title %j, then closes",
+    async (description, title) => {
+      startEditWithChange({
+        description,
+        activity: ACTIVITIES.find((a) => a.id === "food")!,
+      });
+      jest
+        .mocked(updateExpenseWithSplits)
+        .mockResolvedValue({ kind: "updated" });
+      const onClose = jest.fn();
+      const onSettled = jest.fn();
+      const { result } = await renderHook(() =>
+        useAddExpenseBottomSheet({
+          onClose,
+          mode: { kind: "edit", expense: saved, onSettled },
+        }),
+      );
+
+      await act(() => result.current.handleSubmit());
+
+      expect(onSettled.mock.calls).toEqual([
+        [{ kind: "updated", expenseId: saved.id, title }],
+      ]);
+      expect(onClose).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("reports not-found and closes when the expense is gone", async () => {
+    startEditWithChange();
+    // Deleted elsewhere while the sheet was open
+    jest
+      .mocked(updateExpenseWithSplits)
+      .mockResolvedValue({ kind: "not-found" });
+    const onClose = jest.fn();
+    const onSettled = jest.fn();
     const { result } = await renderHook(() =>
-      useAddExpenseBottomSheet({ onClose: jest.fn(), editing: saved }),
+      useAddExpenseBottomSheet({
+        onClose,
+        mode: { kind: "edit", expense: saved, onSettled },
+      }),
     );
 
     await act(() => result.current.handleSubmit());
 
-    expect(announce.mock.calls).toEqual([[message]]);
+    expect(onSettled.mock.calls).toEqual([[{ kind: "not-found" }]]);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

@@ -70,7 +70,7 @@ export const draftInitialState = {
   splitShares: {} as Record<string, number>,
 };
 
-function pickDraft(state: ExpenseDraft): ExpenseDraft {
+export function pickDraft(state: ExpenseDraft): ExpenseDraft {
   return {
     activity: state.activity,
     amount: state.amount,
