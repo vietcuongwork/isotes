@@ -1,4 +1,7 @@
+import { formatRateValue } from "@/domain/currencyLens";
+import { Currency } from "@/types/TCreateTrip";
 import { RateSource } from "@/types/TExpense";
+import { formatShortDate } from "@/utils/date";
 
 export interface RateNote {
   text: string;
@@ -15,6 +18,12 @@ function formatClockTime(ms: number): string {
   return `${pad(time.getHours())}:${pad(time.getMinutes())}`;
 }
 
+// "Oct 10", with the year only when it isn't today's year
+function formatNoteDate(dateId: string, today: string): string {
+  const todayYear = new Date(Number(today.slice(0, 4)), 0, 1);
+  return formatShortDate(dateId, todayYear);
+}
+
 // The Exchange rate sheet's note under the field (spec, "Screen copy")
 export function getRateNote(params: {
   source: RateSource;
@@ -22,8 +31,10 @@ export function getRateNote(params: {
   edited: boolean;
   hasRate: boolean;
   today: string;
+  // the expense's date
+  date: string;
 }): RateNote {
-  const { source, edited, hasRate, today } = params;
+  const { source, edited, hasRate, today, date } = params;
   if (!hasRate) {
     return { text: "Type the rate from your bank or card app.", tone: "muted" };
   }
@@ -33,5 +44,33 @@ export function getRateNote(params: {
       tone: "muted",
     };
   }
+  if (!edited && source.kind === "cached") {
+    const ask =
+      date === today
+        ? "today's"
+        : `the rate for ${formatNoteDate(date, today)}`;
+    return {
+      text: `You're offline, so this is the last rate we saved, from ${formatNoteDate(source.date, today)}. Edit it if you know ${ask}.`,
+      tone: "strong",
+    };
+  }
+  if (!edited && source.kind === "trip") {
+    return { text: "Your last rate on this trip.", tone: "strong" };
+  }
   return { text: "Your rate. It is saved with this expense.", tone: "muted" };
+}
+
+// The line under the amount, read by VoiceOver (spec, "Screen copy")
+export function getRateLineLabel(params: {
+  // the converted trip amount, null with no usable rate
+  savedAs: string | null;
+  rate: number | null;
+  paid: Currency;
+  trip: Currency;
+  offline: boolean;
+}): string {
+  const { savedAs, rate, paid, trip, offline } = params;
+  if (savedAs === null || rate === null) return "Add a rate";
+  const tag = offline ? ", offline rate" : "";
+  return `Saved as ${savedAs}, rate ${paid.symbol}1 equals ${formatRateValue(rate, trip)}${tag}, edit rate`;
 }

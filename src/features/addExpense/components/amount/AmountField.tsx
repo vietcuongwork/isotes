@@ -2,7 +2,6 @@ import { NumberPadInput } from "@/components/sheet-keyboard";
 import {
   convertToTrip,
   formatRate,
-  formatRateValue,
   parseRateInput,
 } from "@/domain/currencyLens";
 import {
@@ -21,6 +20,7 @@ import {
 import { ChevronsUpDown, CircleAlert, Pencil } from "lucide-react-native";
 import { Pressable, Text, View } from "react-native";
 import { AmountError } from "@/features/addExpense/hooks/useAddExpenseBottomSheet";
+import { getRateLineLabel } from "@/features/addExpense/rate/helpers/rateCopy";
 
 interface AmountFieldProps {
   error: AmountError;
@@ -97,15 +97,17 @@ function CurrencyChip(props: CurrencyChipProps) {
   );
 }
 
-/** "= ¥3,240 · €1 = ¥162.0 · Edit rate", or "Add a rate"; opens the rate sheet. */
+/** "= ¥3,240 · €1 = ¥162.0 · Edit rate" (or "· offline rate"), or "Add a rate"; opens the rate sheet. */
 function RateLine(props: RateLineProps) {
   const { paid, trip, onPress } = props;
 
   const amount = useExpenseSheetStore((s) => s.amount);
   const rateInput = useExpenseSheetStore((s) => s.rateInput);
-  const isLoading = useExpenseSheetStore(
-    (s) => s.rateSource.kind === "loading",
-  );
+  const sourceKind = useExpenseSheetStore((s) => s.rateSource.kind);
+
+  const isLoading = sourceKind === "loading";
+  // Steps 2 and 3 of the starting rate (spec, "Screen copy")
+  const isOffline = sourceKind === "cached" || sourceKind === "trip";
 
   const rate = parseRateInput(rateInput);
   const savedAs =
@@ -117,10 +119,13 @@ function RateLine(props: RateLineProps) {
           trip.decimalDigits,
         );
   const rateText = rate === null ? null : formatRate(rate, paid, trip);
-  const label =
-    rate === null
-      ? "Add a rate"
-      : `Saved as ${savedAs}, rate ${paid.symbol}1 equals ${formatRateValue(rate, trip)}, edit rate`;
+  const label = getRateLineLabel({
+    savedAs,
+    rate,
+    paid,
+    trip,
+    offline: isOffline,
+  });
 
   // Not a button while the lookup runs: nothing to edit yet
   if (isLoading) {
@@ -153,7 +158,9 @@ function RateLine(props: RateLineProps) {
           <Text className="text-ink-500 text-caption">·</Text>
           <Text className="text-ink-500 text-caption">{rateText}</Text>
           <Text className="text-ink-500 text-caption">·</Text>
-          <Text className="text-ink-900 text-caption">Edit rate</Text>
+          <Text className="text-ink-900 text-caption">
+            {isOffline ? "offline rate" : "Edit rate"}
+          </Text>
         </>
       )}
       <Pencil size={16} strokeWidth={1.75} color={colors.ink[900]} />

@@ -16,6 +16,7 @@ import {
 import { colors } from "@/themes/color";
 import { textStyle } from "@/themes/typography";
 import { formatDisplayAmount, parseAmountInput } from "@/utils/currency";
+import { cn } from "@/utils/cn";
 import { toDateId } from "@marceloterreiro/flash-calendar";
 import { ReactElement, useState } from "react";
 import { Text, useWindowDimensions, View } from "react-native";
@@ -78,6 +79,7 @@ function ExchangeRateContent(props: { onClose: () => void }): ReactElement {
   const rateSource = useExpenseSheetStore((s) => s.rateSource);
   const setRate = useExpenseSheetStore((s) => s.setRate);
   const amount = useExpenseSheetStore((s) => s.amount);
+  const date = useExpenseSheetStore((s) => s.date);
   const trip = useExpenseSheetStore((s) => s.currency);
   const paid = useExpenseSheetStore(selectLensCurrency);
   // Only "Use this rate" writes it back; Close keeps the previous rate
@@ -95,6 +97,7 @@ function ExchangeRateContent(props: { onClose: () => void }): ReactElement {
     edited: text !== rateInput,
     hasRate: rate !== null,
     today: toDateId(new Date()),
+    date,
   });
   const savedLabel =
     rate === null
@@ -137,7 +140,15 @@ function ExchangeRateContent(props: { onClose: () => void }): ReactElement {
           </View>
         </View>
 
-        <Text className="text-ink-500 text-caption">{note.text}</Text>
+        {/* An offline rate's note is drawn darker (board state `offline`) */}
+        <Text
+          className={cn(
+            "text-caption",
+            note.tone === "strong" ? "text-ink-700" : "text-ink-500",
+          )}
+        >
+          {note.text}
+        </Text>
 
         <RateSummary paidLabel={paidLabel} savedLabel={savedLabel} />
 

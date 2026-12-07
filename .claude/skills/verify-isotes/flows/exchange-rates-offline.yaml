@@ -1,0 +1,76 @@
+# Offline fallbacks (exchange-rates Phase 2). Run and tree-read commands: ../SKILL.md "Drive".
+# Setup: today's EUR/JPY row cached by exchange-rates.yaml, then the rates URL made unreachable:
+#   printf 'EXPO_PUBLIC_RATES_URL=http://10.255.255.1\n' > .env.local   (git-ignored; delete it afterwards)
+# The flow's stopApp and openLink cold-start the app, which loads the new value with no Metro restart.
+# Run on the newest exchange-rates trip:
+#   IFS='|' read -r A_ID A < <(scripts/trip.sh "Flow exchange-rates")
+#   scripts/flow.sh flows/exchange-rates-offline.yaml -e A="$A" -e A_ID="$A_ID"
+# Proof (criterion 10), 0 before and after:
+#   scripts/db.sh "SELECT count(*) FROM exchange_rates WHERE paid_currency_code='THB' AND trip_currency_code='JPY'"
+# Needs today on the 3rd of the month or later: two days ago is tapped in this month's grid.
+appId: com.anonymous.isotes
+name: exchange-rates-offline
+---
+- stopApp
+- openLink: isotes:///${A_ID}/expense
+- extendedWaitUntil:
+    visible: "${A}"
+    timeout: 15000
+- evalScript: ${const d = new Date(); d.setDate(d.getDate() - 2); const m = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']; output.day = String(d.getDate()); output.dateLabel = String(d.getDate()).padStart(2, '0') + ' ' + m[d.getMonth()] + ' ' + d.getFullYear()}
+
+# Two days ago: no row for that date, so the lookup fetches, and today's row is the newest
+- tapOn: "Add expense"
+- tapOn: "Date, .*"
+- tapOn: ${output.day}
+- tapOn:
+    id: "sheet-close"
+- assertVisible: "Date, ${output.dateLabel}"
+
+# Euro: the 5 s wait shows the loading line, and Save waits for it (T12, T13)
+- tapOn: "Currency, Japanese Yen, the trip currency\\. Double-tap to change\\."
+- tapOn: "Search currencies"
+- inputText: "EUR"
+- tapOn: "Euro, EUR, €"
+# The line is one accessible view: the tree has its label, not "Getting the rate…"
+- assertVisible: "Getting the exchange rate"
+- takeScreenshot: loading-line
+- tapOn: "Save expense"
+- assertVisible: "Getting the rate, try again in a moment"
+
+# The fetch times out: today's cached row fills in as an offline rate (T21, criterion 9)
+- extendedWaitUntil:
+    visible: "Saved as .*, rate €1 equals ¥.*, offline rate, edit rate"
+    timeout: 10000
+- waitForAnimationToEnd
+- assertNotVisible: "Exchange rate"
+- tapOn: "Saved as .*, rate €1 equals ¥.*, offline rate, edit rate"
+- extendedWaitUntil:
+    visible: "Exchange rate"
+    timeout: 5000
+- assertVisible: "You're offline, so this is the last rate we saved, from .*\\. Edit it if you know the rate for .*"
+- takeScreenshot: offline-note
+- tapOn:
+    id: "sheet-close"
+
+# Baht: no cached row and none on the trip, so the empty sheet opens (criterion 10)
+- tapOn: "Currency, Euro\\. The trip uses Japanese Yen\\."
+- tapOn: "Search currencies"
+- inputText: "THB"
+- tapOn: "Thai Baht, THB, ฿"
+- extendedWaitUntil:
+    visible: "Type the rate from your bank or card app\\."
+    timeout: 12000
+- tapOn:
+    id: "sheet-close"
+- assertVisible: "Add a rate"
+
+# Save with no rate: blocked, and the error names the rate (moved from currency-lens)
+- tapOn: "0.00"
+- extendedWaitUntil:
+    visible:
+      id: "number-pad"
+    timeout: 3000
+- inputText: "20"
+- tapOn: "Done"
+- tapOn: "Save expense"
+- assertVisible: "Add a rate to save"
