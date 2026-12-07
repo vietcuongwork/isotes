@@ -74,3 +74,20 @@ export function getRateLineLabel(params: {
   const tag = offline ? ", offline rate" : "";
   return `Saved as ${savedAs}, rate ${paid.symbol}1 equals ${formatRateValue(rate, trip)}${tag}, edit rate`;
 }
+
+// The Exchange rate sheet's Back button (spec, "Screen copy"). `date` is the
+// known rate's date, `rate` the rate it restores
+export function getBackLabel(params: {
+  mode: "add" | "edit";
+  today: string;
+  date: string;
+  rate: number;
+  trip: Currency;
+}): string {
+  const { mode, today, date, rate, trip } = params;
+  const value = formatRateValue(rate, trip);
+  const day = formatNoteDate(date, today);
+  if (mode === "edit") return `Use the rate for ${day} (${value})`;
+  if (date === today) return `Back to today's rate (${value})`;
+  return `Back to the rate for ${day} (${value})`;
+}

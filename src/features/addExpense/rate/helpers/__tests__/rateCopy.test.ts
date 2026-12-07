@@ -1,5 +1,5 @@
 import { CURRENCY_OPTIONS } from "@/domain/currencies";
-import { getRateLineLabel, getRateNote } from "../rateCopy";
+import { getBackLabel, getRateLineLabel, getRateNote } from "../rateCopy";
 
 const today = "2026-12-07";
 const fetched = {
@@ -139,5 +139,39 @@ describe("getRateLineLabel", () => {
         offline: false,
       }),
     ).toBe("Add a rate");
+  });
+});
+
+describe("getBackLabel", () => {
+  const trip = currency("JPY");
+
+  it("offers today's rate on Add for today", () => {
+    expect(
+      getBackLabel({ mode: "add", today, date: today, rate: 174.18, trip }),
+    ).toBe("Back to today's rate (¥174.2)");
+  });
+
+  it("names the date on Add for an earlier date", () => {
+    expect(
+      getBackLabel({
+        mode: "add",
+        today,
+        date: "2026-12-06",
+        rate: 174.12,
+        trip,
+      }),
+    ).toBe("Back to the rate for Dec 6 (¥174.1)");
+  });
+
+  it("offers the date's rate on Edit", () => {
+    expect(
+      getBackLabel({
+        mode: "edit",
+        today,
+        date: "2026-12-06",
+        rate: 174.12,
+        trip,
+      }),
+    ).toBe("Use the rate for Dec 6 (¥174.1)");
   });
 });

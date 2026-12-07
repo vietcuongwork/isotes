@@ -15,13 +15,19 @@ import {
 } from "@/stores/useExpenseSheetStore";
 import { colors } from "@/themes/color";
 import { textStyle } from "@/themes/typography";
-import { formatDisplayAmount, parseAmountInput } from "@/utils/currency";
+import {
+  formatAmountInput,
+  formatDisplayAmount,
+  parseAmountInput,
+} from "@/utils/currency";
 import { cn } from "@/utils/cn";
 import { toDateId } from "@marceloterreiro/flash-calendar";
+import { RotateCcw } from "lucide-react-native";
 import { ReactElement, useState } from "react";
-import { Text, useWindowDimensions, View } from "react-native";
+import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { getRateNote } from "../helpers/rateCopy";
+import { getBackLabel, getRateNote } from "../helpers/rateCopy";
+import useKnownRate from "../hooks/useKnownRate";
 
 interface ExchangeRateBottomSheetProps {
   visible: boolean;
@@ -31,6 +37,11 @@ interface ExchangeRateBottomSheetProps {
 interface RateSummaryProps {
   paidLabel: string;
   savedLabel: string;
+}
+
+interface BackButtonProps {
+  label: string;
+  onPress: () => void;
 }
 
 const RATE_MAX_INTEGER_DIGITS = 9;
@@ -70,6 +81,25 @@ function RateSummary(props: RateSummaryProps) {
   );
 }
 
+/** Puts the cached rate for the expense's date back over a typed or saved one. */
+function BackButton(props: BackButtonProps) {
+  const { label, onPress } = props;
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      // NOTE - no token for the board's 44pt row height, falling back to h-[44px]
+      className="h-[44px] flex-row items-center justify-center gap-space-2"
+    >
+      <RotateCcw size={20} strokeWidth={1.75} color={colors.ink[700]} />
+      {/* NOTE - the board draws 16/24 weight 500, which has no role: snapped to body (weight 400) */}
+      <Text className="text-ink-700 text-body">{label}</Text>
+    </Pressable>
+  );
+}
+
 // Its own component so the typed rate starts from the saved one on every open:
 // the sheet unmounts its children while hidden
 function ExchangeRateContent(props: { onClose: () => void }): ReactElement {
@@ -82,8 +112,10 @@ function ExchangeRateContent(props: { onClose: () => void }): ReactElement {
   const date = useExpenseSheetStore((s) => s.date);
   const trip = useExpenseSheetStore((s) => s.currency);
   const paid = useExpenseSheetStore(selectLensCurrency);
+  const isEditing = useExpenseSheetStore((s) => s.editingExpenseId !== null);
   // Only "Use this rate" writes it back; Close keeps the previous rate
   const [text, setText] = useState(rateInput);
+  const known = useKnownRate({ paid: paid.code, trip: trip.code, date });
 
   const rate = parseRateInput(text);
   const paidAmount = parseAmountInput(amount);
@@ -108,8 +140,30 @@ function ExchangeRateContent(props: { onClose: () => void }): ReactElement {
           trip.decimalDigits,
         );
 
+  // Offered only over a rate the user chose, never over a fetch or fallback
+  const backLabel =
+    known && (rateSource.kind === "typed" || rateSource.kind === "saved")
+      ? getBackLabel({
+          mode: isEditing ? "edit" : "add",
+          today: toDateId(new Date()),
+          date: known.date,
+          rate: known.rate,
+          trip,
+        })
+      : null;
+
   const handleUse = () => {
     setRate(text, { kind: "typed" });
+    onClose();
+  };
+
+  const handleBack = () => {
+    if (!known) return;
+    setRate(formatAmountInput(String(known.rate), RATE_MAX_DECIMALS), {
+      kind: "fetched",
+      date: known.date,
+      fetchedAt: known.fetchedAt,
+    });
     onClose();
   };
 
@@ -152,11 +206,15 @@ function ExchangeRateContent(props: { onClose: () => void }): ReactElement {
 
         <RateSummary paidLabel={paidLabel} savedLabel={savedLabel} />
 
-        <PrimaryButton
-          label="Use this rate"
-          onPress={handleUse}
-          disabled={rate === null}
-        />
+        {/* Actions: the Back row sits 4 under "Use this rate" (board) */}
+        <View className="gap-space-1">
+          <PrimaryButton
+            label="Use this rate"
+            onPress={handleUse}
+            disabled={rate === null}
+          />
+          {backLabel && <BackButton label={backLabel} onPress={handleBack} />}
+        </View>
       </View>
     </BottomSheetScrollView>
   );

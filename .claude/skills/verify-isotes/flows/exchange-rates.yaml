@@ -46,6 +46,48 @@ name: exchange-rates
 - tapOn:
     id: "sheet-close"
 
+# A typed rate wins, and Back puts today's fetched rate back (T26, criterion 11)
+- tapOn: "Saved as .*, rate €1 equals ¥.*, edit rate"
+- extendedWaitUntil:
+    visible: "Exchange rate"
+    timeout: 5000
+- assertNotVisible: "Back to today's rate \\(¥.*\\)"
+- tapOn: "Japanese Yen per Euro"
+- extendedWaitUntil:
+    visible:
+      id: "number-pad"
+    timeout: 3000
+# Clear the fetched rate: "Delete" alone is the pad's key
+- repeat:
+    times: 10
+    commands:
+      - tapOn: "Delete"
+- inputText: "165.5"
+- tapOn: "Use this rate"
+- extendedWaitUntil:
+    visible: "Saved as ¥0, rate €1 equals ¥165\\.5, edit rate"
+    timeout: 5000
+- tapOn: "Saved as ¥0, rate €1 equals ¥165\\.5, edit rate"
+- extendedWaitUntil:
+    visible: "Back to today's rate \\(¥.*\\)"
+    timeout: 5000
+- takeScreenshot: back-button
+- tapOn: "Back to today's rate \\(¥.*\\)"
+- extendedWaitUntil:
+    visible: "Saved as ¥0, rate €1 equals ¥.*, edit rate"
+    timeout: 5000
+- assertNotVisible: "Saved as ¥0, rate €1 equals ¥165\\.5, edit rate"
+- assertNotVisible: "Exchange rate"
+# The restored rate is the fetched one again: its note names the fetch time
+- tapOn: "Saved as .*, rate €1 equals ¥.*, edit rate"
+- extendedWaitUntil:
+    visible: "Exchange rate"
+    timeout: 5000
+- assertVisible: "Today's rate, fetched at \\d\\d:\\d\\d\\. Your bank or card may have charged a little more\\."
+- assertNotVisible: "Back to today's rate \\(¥.*\\)"
+- tapOn:
+    id: "sheet-close"
+
 # €20 saved at the fetched rate
 - tapOn: "0.00"
 - extendedWaitUntil:
