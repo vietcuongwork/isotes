@@ -2,7 +2,10 @@ import {
   getAmountsRemainder,
   getRoundingRemainder,
 } from "@/features/addExpense/split/helpers/splitHelpers";
-import { useExpenseSheetStore } from "@/stores/useExpenseSheetStore";
+import {
+  selectLensCurrency,
+  useExpenseSheetStore,
+} from "@/stores/useExpenseSheetStore";
 import { colors } from "@/themes/color";
 import { Member, SplitSelection } from "@/types/TExpense";
 import {
@@ -270,7 +273,7 @@ export default function SplitSummary(props: SplitSummaryProps) {
   const splitShares = useExpenseSheetStore((s) => s.splitShares);
   const paidByMemberId = useExpenseSheetStore((s) => s.paidByMemberId);
   const totalAmount = useExpenseSheetStore((s) => s.amount);
-  const currency = useExpenseSheetStore((s) => s.currency);
+  const currency = useExpenseSheetStore(selectLensCurrency);
   const members = useExpenseSheetStore((s) => s.members);
 
   const { symbol, decimalDigits } = currency;

@@ -2,7 +2,10 @@ import {
   BottomSheet,
   BottomSheetScrollView,
 } from "@/components/sheet-keyboard";
-import { useExpenseSheetStore } from "@/stores/useExpenseSheetStore";
+import {
+  selectLensCurrency,
+  useExpenseSheetStore,
+} from "@/stores/useExpenseSheetStore";
 import { formatDisplayAmount, parseAmountInput } from "@/utils/currency";
 import { getInitial } from "@/utils/utils";
 import { ReactElement } from "react";
@@ -47,7 +50,7 @@ export default function PaidByBottomSheet(
 // its children while hidden, but PaidByBottomSheet itself stays mounted
 function PaidByContent(): ReactElement {
   const amount = useExpenseSheetStore((s) => s.amount);
-  const { symbol, decimalDigits } = useExpenseSheetStore((s) => s.currency);
+  const { symbol, decimalDigits } = useExpenseSheetStore(selectLensCurrency);
 
   const {
     query,

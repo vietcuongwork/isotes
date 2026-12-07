@@ -1,5 +1,8 @@
 import { filterMembers } from "@/features/addExpense/helpers/memberHelpers";
-import { useExpenseSheetStore } from "@/stores/useExpenseSheetStore";
+import {
+  selectLensCurrency,
+  useExpenseSheetStore,
+} from "@/stores/useExpenseSheetStore";
 import { Member, SplitSelection } from "@/types/TExpense";
 import { formatDisplayAmount, parseAmountInput } from "@/utils/currency";
 import { useMemo, useState } from "react";
@@ -104,7 +107,7 @@ export default function useSplitBottomSheet() {
   const selectedShares = useExpenseSheetStore((s) => s.splitShares);
   const onChangeShares = useExpenseSheetStore((s) => s.setSplitShares);
   const totalAmount = parseAmountInput(useExpenseSheetStore((s) => s.amount));
-  const currency = useExpenseSheetStore((s) => s.currency);
+  const currency = useExpenseSheetStore(selectLensCurrency);
   const members = useExpenseSheetStore((s) => s.members);
   const paidByMemberId = useExpenseSheetStore((s) => s.paidByMemberId);
 
