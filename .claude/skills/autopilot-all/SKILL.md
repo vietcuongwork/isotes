@@ -21,7 +21,7 @@ Spec: `[[Feat_autopilot-all_spec]]`. Plan: `[[Feat_autopilot-all_planning]]`. A 
 `.sim/autopilot-all/<slug>/` in the main checkout (git-ignored, row in `verify-isotes/SIM.md`):
 
 - `run.json`: the state, described below.
-- `log`: one line per milestone, each starting with its kind (`stage`, `task`, `workaround`, `park`, `commit`, `run end`). The watcher greps on that first word.
+- `log`: one line per milestone, each starting with its kind (`stage`, `task`, `workaround`, `park`, `commit`, `run end`). The handoff greps on that first word, and `status.sh` prints the last line.
 - `stage-<n>.jsonl` and `stage-<n>.err`: stream-json output and stderr of stage `n` (1-based). A resume or a usage-limit retry writes `stage-<n>-a<k>.jsonl` and `.err` for its `k`-th extra session.
 - `driver.out`: the driver's own output.
 
@@ -51,10 +51,8 @@ Stage word: the last line of a stage's result text is `done`, `continue <task>`,
 2. **Worktree.** Only when the Branch line is `feature/<slug> (worktree)`. Run `~/.claude/skills/worktree-start/SKILL.md` steps 1 to 6 yourself for `feature <slug>`, and skip steps 4.3 to 5 (warm, `stim ios`, keep setting, database copy) in a dry run, which has no isotes package. The worktree is `../isotes-<slug>` on branch `feature/<slug>`. Put its absolute path in `run.json` `worktree`, so the driver passes `--add-dir` and reads commits there. With `Branch: main`, `worktree` stays empty.
 3. **Build `run.json`.** Read the planning note with the Obsidian MCP. One stage per code phase not ticked done (prompt `/autopilot <phase> <slug> (Feat_<slug>_planning)`, `code: true`; a headless stage has no context to name the feature from), then `review`, `acceptance` and `retro`, each with its prompt and the model and effort from the table in `~/.claude/commands/recall.md` step 7. The review and retro prompts name the feature. The driver never reads the vault. Set `state` to `queued`, `stage` to 1, `continues` to 0, `history` to `[]`.
 4. **Start.** Run `start.sh <run-dir>`. It starts the driver detached and holds `caffeinate` for the run's length.
-5. **Watch.** Arm both, in this order:
-   - Monitor on `tail -F <run-dir>/log | grep --line-buffered -E '^(stage|task|workaround|park|commit|run end)'` with `timeout_ms` 1800000. The cap is 30 minutes, so re-arm it on each expiry while `state` is `running`.
-   - One Bash command with `run_in_background` that loops until `state` is `done` or starts with `stopped`, then prints the final state. Its completion wakes this session for the handoff.
-6. **Say what closing does.** Closing this session loses the live lines and the wake-up, not the run: `/autopilot-all status <slug>` reads `run.json` from any session. A closed lid on battery pauses the run, because `caffeinate` can't prevent that. Don't edit or commit in the main checkout during a `Branch: main` run.
+5. **Wait.** One Bash command with `run_in_background` that loops until `state` is `done` or starts with `stopped`, then prints the final state. Its completion wakes this session for the handoff. Arm no Monitor: each log line it delivers is a full turn over this session's context (22 to 86 turns, $2 to $7 a run), and the status line shows the run's stage and cost from `run.json` without a turn.
+6. **Say what closing does.** Closing this session loses the wake-up for the handoff, not the run: the status line of any isotes session shows the stage, and `/autopilot-all status <slug>` reads `run.json` from any session. A closed lid on battery pauses the run, because `caffeinate` can't prevent that. Don't edit or commit in the main checkout during a `Branch: main` run.
 
 7. **Handoff.** Runs when the wake-up reports `done`.
    - Open the handoff diff in Plannotator, in the background: `git diff --no-index <approved copy> <planning note> | plannotator review --patch-file -`, with `run_in_background`. Don't poll it.
