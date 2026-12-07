@@ -237,10 +237,25 @@ describe("the currency lens", () => {
     expect(selectLensCurrency(state()).code).toBe("JPY");
   });
 
-  it("sets the rate text with setRateInput", () => {
-    state().setRateInput("165.5");
+  it("sets the rate text and its source with setRate", () => {
+    state().setRate("165.5", { kind: "typed" });
 
     expect(state().rateInput).toBe("165.5");
+    expect(state().rateSource).toEqual({ kind: "typed" });
+  });
+
+  it("marks a starting rate from the trip as the trip's", () => {
+    state().setPaidCurrency(currency("EUR"), "162");
+
+    expect(state().rateSource).toEqual({ kind: "trip" });
+  });
+
+  it("marks a pick with no starting rate as having none", () => {
+    state().setRate("165.5", { kind: "typed" });
+
+    state().setPaidCurrency(currency("KRW"), "");
+
+    expect(state().rateSource).toEqual({ kind: "none" });
   });
 
   it("clears the paid currency and rate on resetDraft", () => {

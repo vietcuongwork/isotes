@@ -6,6 +6,7 @@ import {
   Expense,
   ExpenseDraft,
   Member,
+  RateSource,
   SplitMethod,
 } from "@/types/TExpense";
 import { formatAmountInput } from "@/utils/currency";
@@ -27,6 +28,7 @@ interface ExpenseSheetState {
   splitShares: Record<string, number>;
   paidCurrency: Currency | null;
   rateInput: string;
+  rateSource: RateSource;
   currency: Currency;
   tripName: string;
   expenses: Expense[];
@@ -50,7 +52,7 @@ interface ExpenseSheetState {
     currency: Currency | null,
     startingRateInput: string,
   ) => void;
-  setRateInput: (rateInput: string) => void;
+  setRate: (rateInput: string, rateSource: RateSource) => void;
   setCurrency: (currency: Currency) => void;
   setTripName: (tripName: string) => void;
   setExpenses: (expenses: Expense[]) => void;
@@ -79,6 +81,7 @@ export const draftInitialState = {
   splitShares: {} as Record<string, number>,
   paidCurrency: null as Currency | null,
   rateInput: "",
+  rateSource: { kind: "none" } as RateSource,
 };
 
 // Typed text cut to a currency's decimals: "20.50" → "20" for won. Cut at the
@@ -109,6 +112,7 @@ export function pickDraft(state: ExpenseDraft): ExpenseDraft {
     splitShares: state.splitShares,
     paidCurrency: state.paidCurrency,
     rateInput: state.rateInput,
+    rateSource: state.rateSource,
   };
 }
 
@@ -127,7 +131,7 @@ const initialState: Omit<
   | "setSplitAmounts"
   | "setSplitShares"
   | "setPaidCurrency"
-  | "setRateInput"
+  | "setRate"
   | "setCurrency"
   | "setTripName"
   | "setExpenses"
@@ -212,9 +216,14 @@ export const useExpenseSheetStore = create<ExpenseSheetState>((set, get) => ({
           ? null
           : currency;
       const { decimalDigits } = paidCurrency ?? state.currency;
+      const rateInput = paidCurrency ? startingRateInput : "";
+      // A starting rate here is the trip's last one (Paid in reads it)
+      const rateSource: RateSource =
+        rateInput === "" ? { kind: "none" } : { kind: "trip" };
       return {
         paidCurrency,
-        rateInput: paidCurrency ? startingRateInput : "",
+        rateInput,
+        rateSource,
         amount: trimAmountInput(state.amount, decimalDigits),
         splitAmounts: Object.fromEntries(
           Object.entries(state.splitAmounts).map(([memberId, text]) => [
@@ -224,7 +233,7 @@ export const useExpenseSheetStore = create<ExpenseSheetState>((set, get) => ({
         ),
       };
     }),
-  setRateInput: (rateInput) => set({ rateInput }),
+  setRate: (rateInput, rateSource) => set({ rateInput, rateSource }),
   setCurrency: (currency) => set({ currency }),
   setTripName: (tripName) => set({ tripName }),
   setExpenses: (expenses) => set({ expenses }),

@@ -77,6 +77,16 @@ export interface SplitSelection {
   splitShares: Record<string, number>;
 }
 
+// Where the draft's rate came from; draft-only, never saved (spec decision 11)
+export type RateSource =
+  | { kind: "none" }
+  | { kind: "loading" }
+  | { kind: "fetched"; date: string; fetchedAt: number }
+  | { kind: "cached"; date: string }
+  | { kind: "trip" }
+  | { kind: "typed" }
+  | { kind: "saved" };
+
 // The add-expense sheet's full draft shape (useExpenseSheetStore's editable
 // fields). Single source of truth so getIsDraftRestored/validateExpenseSheet
 // don't each hand-declare their own overlapping params object — pick the
@@ -91,4 +101,5 @@ export interface ExpenseDraft extends SplitSelection {
   // the currency lens: null while typing in the trip currency
   paidCurrency: Currency | null;
   rateInput: string;
+  rateSource: RateSource;
 }

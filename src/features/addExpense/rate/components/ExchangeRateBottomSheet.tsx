@@ -73,7 +73,7 @@ function ExchangeRateContent(props: { onClose: () => void }): ReactElement {
   const { onClose } = props;
 
   const rateInput = useExpenseSheetStore((s) => s.rateInput);
-  const setRateInput = useExpenseSheetStore((s) => s.setRateInput);
+  const setRate = useExpenseSheetStore((s) => s.setRate);
   const amount = useExpenseSheetStore((s) => s.amount);
   const trip = useExpenseSheetStore((s) => s.currency);
   const paid = useExpenseSheetStore(selectLensCurrency);
@@ -97,7 +97,7 @@ function ExchangeRateContent(props: { onClose: () => void }): ReactElement {
         );
 
   const handleUse = () => {
-    setRateInput(text);
+    setRate(text, { kind: "typed" });
     onClose();
   };
 

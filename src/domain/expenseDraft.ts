@@ -45,5 +45,6 @@ export function getDraftFromExpense(
     rateInput: paid
       ? formatAmountInput(String(paid.rate), RATE_MAX_DECIMALS)
       : "",
+    rateSource: paid ? { kind: "saved" } : { kind: "none" },
   };
 }

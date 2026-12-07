@@ -150,6 +150,12 @@ describe("getDraftFromExpense", () => {
       });
     });
 
+    it("marks the rate as the saved one", () => {
+      expect(getDraftFromExpense(savedInEuros(162), 0).rateSource).toEqual({
+        kind: "saved",
+      });
+    });
+
     it("types the rate as stored, up to 6 decimals", () => {
       expect(getDraftFromExpense(savedInEuros(165.5), 0).rateInput).toBe(
         "165.5",
@@ -169,6 +175,7 @@ describe("getDraftFromExpense", () => {
     expect(draft).toMatchObject({
       paidCurrency: null,
       rateInput: "",
+      rateSource: { kind: "none" },
       amount: "3,240",
     });
   });

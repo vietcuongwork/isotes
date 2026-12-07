@@ -74,6 +74,7 @@ describe("getIsDraftChanged against a saved expense", () => {
     splitShares: { you: 1, ana: 1, ben: 1 },
     paidCurrency: null,
     rateInput: "",
+    rateSource: { kind: "none" },
   };
   const isChanged = (patch: Partial<ExpenseDraft>) =>
     getIsDraftChanged({ ...saved, ...patch }, saved, context);
