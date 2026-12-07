@@ -1,12 +1,15 @@
+import { ACTIVITIES } from "@/domain/activities";
 import { CURRENCY_OPTIONS } from "@/domain/currencies";
 import {
   convertToTrip,
   floorToTrip,
   formatRate,
   formatRateValue,
+  getTripPaidCurrencies,
   parseRateInput,
 } from "@/domain/currencyLens";
 import { Currency } from "@/types/TCreateTrip";
+import { Expense } from "@/types/TExpense";
 
 const currency = (code: string): Currency => {
   const found = CURRENCY_OPTIONS.find((c) => c.code === code);
@@ -81,5 +84,58 @@ describe("formatRate", () => {
 
   it("prints the trip side alone for formatRateValue", () => {
     expect(formatRateValue(165.5, currency("JPY"))).toBe("¥165.5");
+  });
+});
+
+describe("getTripPaidCurrencies", () => {
+  const expense = (
+    id: string,
+    createdAt: number,
+    paid: { code: string; rate: number } | null,
+  ): Expense => ({
+    id,
+    tripId: "t1",
+    paidByMemberId: "you",
+    amount: 1000,
+    description: "",
+    activity: ACTIVITIES[0],
+    date: "2026-12-07",
+    splitMethod: "equally",
+    createdAt,
+    splits: [],
+    paid: paid && {
+      currency: currency(paid.code),
+      amount: 10,
+      rate: paid.rate,
+    },
+  });
+
+  it("gives each paid currency once, newest first, with its newest rate", () => {
+    const expenses = [
+      expense("e1", 1, { code: "EUR", rate: 160 }),
+      expense("e2", 2, { code: "KRW", rate: 0.1093 }),
+      expense("e3", 3, null),
+      expense("e4", 4, { code: "EUR", rate: 162 }),
+    ];
+
+    expect(getTripPaidCurrencies(expenses)).toEqual([
+      { currency: currency("EUR"), rate: 162 },
+      { currency: currency("KRW"), rate: 0.1093 },
+    ]);
+  });
+
+  it("is empty when nothing was paid in another currency", () => {
+    expect(getTripPaidCurrencies([])).toEqual([]);
+    expect(getTripPaidCurrencies([expense("e1", 1, null)])).toEqual([]);
+  });
+
+  it("drops a currency once its only expense is gone", () => {
+    const eur = expense("e1", 1, { code: "EUR", rate: 160 });
+    const krw = expense("e2", 2, { code: "KRW", rate: 0.1093 });
+
+    expect(getTripPaidCurrencies([eur, krw])).toHaveLength(2);
+    expect(getTripPaidCurrencies([eur])).toEqual([
+      { currency: currency("EUR"), rate: 160 },
+    ]);
   });
 });

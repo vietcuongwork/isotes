@@ -120,26 +120,17 @@ name: currency-lens
 - assertNotVisible: "No expenses yet"
 
 # Expense 2 (Phase 2): €20 by amounts, You €8 and Ana €12; the split sheet
-# and the summary show euros (T22, T23). The rate sheet opens empty again
-# until the starting rate lands (T24).
+# and the summary show euros (T22, T23). Paid in lists euro under "Used on
+# this trip" at expense 1's rate, and the pick opens no rate sheet (T25).
 - tapOn: "Add expense"
 - tapOn: "Currency, Japanese Yen, the trip currency\\. Double-tap to change\\."
-- tapOn: "Search currencies"
-- inputText: "EUR"
-- tapOn: "Euro, EUR, €"
+- assertVisible: "(?i)used on this trip"
+- tapOn: "Euro, EUR, €1 = ¥162\\.0 · last used"
 - extendedWaitUntil:
-    visible: "Exchange rate"
+    visible: "Saved as ¥0, rate €1 equals ¥162\\.0, edit rate"
     timeout: 5000
-- tapOn: "Japanese Yen per Euro"
-- extendedWaitUntil:
-    visible:
-      id: "number-pad"
-    timeout: 3000
-- inputText: "162"
-- tapOn: "Use this rate"
-- extendedWaitUntil:
-    visible: "Add a rate|.*rate €1 equals ¥162\\.0.*"
-    timeout: 5000
+- waitForAnimationToEnd
+- assertNotVisible: "Exchange rate"
 - tapOn: "0.00"
 - extendedWaitUntil:
     visible:
@@ -191,4 +182,28 @@ name: currency-lens
 # You lent Ana's ¥1,944 (€12 × 162)
 - extendedWaitUntil:
     visible: ".*, You paid, ¥3,240.*¥1,944.*"
+    timeout: 5000
+
+# Expense 3 (Phase 3): €10 at the starting rate, typed once on expense 1 (T26)
+- tapOn: "Add expense"
+- tapOn: "Currency, Japanese Yen, the trip currency\\. Double-tap to change\\."
+- assertVisible: "Japanese Yen, JPY, ¥ · no conversion"
+- assertVisible: "(?i)used on this trip"
+- tapOn: "Euro, EUR, €1 = ¥162\\.0 · last used"
+- extendedWaitUntil:
+    visible: "Saved as ¥0, rate €1 equals ¥162\\.0, edit rate"
+    timeout: 5000
+- waitForAnimationToEnd
+- assertNotVisible: "Exchange rate"
+- tapOn: "0.00"
+- extendedWaitUntil:
+    visible:
+      id: "number-pad"
+    timeout: 3000
+- inputText: "10"
+- tapOn: "Done"
+- assertVisible: "Saved as ¥1,620, rate €1 equals ¥162\\.0, edit rate"
+- tapOn: "Save expense"
+- extendedWaitUntil:
+    visible: ".*, You paid, ¥1,620.*"
     timeout: 5000

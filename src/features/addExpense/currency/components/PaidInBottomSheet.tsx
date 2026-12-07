@@ -2,10 +2,16 @@ import CurrencyPickerBottomSheet, {
   CurrencyPickerSection,
 } from "@/components/currency-picker/CurrencyPickerBottomSheet";
 import {
+  formatRate,
+  getTripPaidCurrencies,
+  RATE_MAX_DECIMALS,
+} from "@/domain/currencyLens";
+import {
   selectLensCurrency,
   useExpenseSheetStore,
 } from "@/stores/useExpenseSheetStore";
 import { Currency } from "@/types/TCreateTrip";
+import { formatAmountInput } from "@/utils/currency";
 import { ReactElement } from "react";
 
 interface PaidInBottomSheetProps {
@@ -26,6 +32,10 @@ export default function PaidInBottomSheet(
   const trip = useExpenseSheetStore((s) => s.currency);
   const lensCode = useExpenseSheetStore((s) => selectLensCurrency(s).code);
   const setPaidCurrency = useExpenseSheetStore((s) => s.setPaidCurrency);
+  const expenses = useExpenseSheetStore((s) => s.expenses);
+
+  // Every saved expense on the trip counts, the one being edited included
+  const used = getTripPaidCurrencies(expenses);
 
   const sections: CurrencyPickerSection[] = [
     {
@@ -33,12 +43,25 @@ export default function PaidInBottomSheet(
       rows: [{ currency: trip, caption: `${trip.symbol} · no conversion` }],
     },
   ];
+  if (used.length > 0) {
+    sections.push({
+      label: "Used on this trip",
+      rows: used.map(({ currency, rate }) => ({
+        currency,
+        caption: `${formatRate(rate, currency, trip)} · last used`,
+      })),
+    });
+  }
 
   // A pick of the current currency only closes (the picker closes itself).
-  // No rate is known yet for any currency, so a foreign pick starts empty.
+  // A foreign pick starts from the trip's last rate for it, else empty.
   const handleSelect = (currency: Currency) => {
     if (currency.code === lensCode) return;
-    const startingRateInput = "";
+    const lastRate = used.find((u) => u.currency.code === currency.code)?.rate;
+    const startingRateInput =
+      lastRate === undefined
+        ? ""
+        : formatAmountInput(String(lastRate), RATE_MAX_DECIMALS);
     setPaidCurrency(currency, startingRateInput);
     onPicked(currency.code !== trip.code && startingRateInput === "");
   };

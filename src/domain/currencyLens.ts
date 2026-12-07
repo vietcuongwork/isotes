@@ -1,10 +1,12 @@
 import { Currency } from "@/types/TCreateTrip";
+import { Expense } from "@/types/TExpense";
 import { formatDisplayAmount } from "@/utils/currency";
 
 // The currency lens: an expense typed in the currency it was paid in, saved in
 // the trip currency (ADR 0020).
 
-const RATE_MAX_DECIMALS = 6;
+// The rate field takes up to 6 decimals (spec, "The rate")
+export const RATE_MAX_DECIMALS = 6;
 const RATE_SIGNIFICANT_DIGITS = 4;
 
 // Drops float noise past the 15th significant digit (1.005 × 100 is
@@ -64,4 +66,25 @@ export function formatRate(
   trip: Currency,
 ): string {
   return `${paid.symbol}1 = ${formatRateValue(rate, trip)}`;
+}
+
+export interface TripPaidCurrency {
+  currency: Currency;
+  rate: number;
+}
+
+// Each currency the trip's expenses were paid in, newest first, with the rate
+// of its newest expense: Paid in's "Used on this trip" and the starting rate.
+export function getTripPaidCurrencies(expenses: Expense[]): TripPaidCurrency[] {
+  const newestFirst = [...expenses].sort((a, b) => b.createdAt - a.createdAt);
+  const byCode = new Map<string, TripPaidCurrency>();
+  for (const { paid } of newestFirst) {
+    if (paid && !byCode.has(paid.currency.code)) {
+      byCode.set(paid.currency.code, {
+        currency: paid.currency,
+        rate: paid.rate,
+      });
+    }
+  }
+  return [...byCode.values()];
 }
