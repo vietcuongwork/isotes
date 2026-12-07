@@ -1,6 +1,8 @@
 import { ACTIVITIES } from "@/domain/activities";
+import { CURRENCY_OPTIONS } from "@/domain/currencies";
 import {
   draftInitialState,
+  selectLensCurrency,
   useExpenseSheetStore,
 } from "@/stores/useExpenseSheetStore";
 import { Expense } from "@/types/TExpense";
@@ -20,6 +22,7 @@ const lunch: Expense = {
   splitMethod: "equally",
   createdAt: 0,
   splits: [],
+  paid: null,
 };
 
 beforeEach(() => {
@@ -184,5 +187,80 @@ describe("startEdit and endEdit", () => {
 
     expect(state().expenses).toEqual([lunch]);
     expect(state().tripName).toBe("Kyoto");
+  });
+});
+
+describe("the currency lens", () => {
+  const state = () => useExpenseSheetStore.getState();
+  const currency = (code: string) => {
+    const found = CURRENCY_OPTIONS.find((c) => c.code === code);
+    if (!found) throw new Error(`no currency ${code}`);
+    return found;
+  };
+
+  beforeEach(() => {
+    state().setCurrency(currency("JPY"));
+  });
+
+  it("keeps the typed amount when euro is picked, with its starting rate", () => {
+    state().setAmount("20");
+
+    state().setPaidCurrency(currency("EUR"), "162");
+
+    expect(state().paidCurrency?.code).toBe("EUR");
+    expect(state().amount).toBe("20");
+    expect(state().rateInput).toBe("162");
+    expect(selectLensCurrency(state()).code).toBe("EUR");
+  });
+
+  it("trims the typed decimals when won is picked", () => {
+    state().setPaidCurrency(currency("EUR"), "162");
+    state().setAmount("20.50");
+    state().setSplitAmounts({ ana: "12.25", ben: "1,208.5" });
+
+    state().setPaidCurrency(currency("KRW"), "");
+
+    expect(state().amount).toBe("20");
+    expect(state().splitAmounts).toEqual({ ana: "12", ben: "1,208" });
+    expect(state().rateInput).toBe("");
+  });
+
+  it("turns the lens off and keeps the digits when the trip currency is picked", () => {
+    state().setPaidCurrency(currency("KRW"), "0.1093");
+    state().setAmount("2,000");
+
+    state().setPaidCurrency(currency("JPY"), "");
+
+    expect(state().paidCurrency).toBeNull();
+    expect(state().amount).toBe("2,000");
+    expect(state().rateInput).toBe("");
+    expect(selectLensCurrency(state()).code).toBe("JPY");
+  });
+
+  it("sets the rate text with setRateInput", () => {
+    state().setRateInput("165.5");
+
+    expect(state().rateInput).toBe("165.5");
+  });
+
+  it("clears the paid currency and rate on resetDraft", () => {
+    state().setPaidCurrency(currency("EUR"), "162");
+
+    state().resetDraft();
+
+    expect(state().paidCurrency).toBeNull();
+    expect(state().rateInput).toBe("");
+    expect(state().currency.code).toBe("JPY");
+  });
+
+  it("parks the lens with the Add draft and puts it back", () => {
+    state().setPaidCurrency(currency("EUR"), "162");
+
+    state().startEdit("e1", draftInitialState);
+    expect(state().paidCurrency).toBeNull();
+    state().endEdit();
+
+    expect(state().paidCurrency?.code).toBe("EUR");
+    expect(state().rateInput).toBe("162");
   });
 });

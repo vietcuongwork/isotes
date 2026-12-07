@@ -23,6 +23,7 @@ function saved(
     memberId,
     individualAmount,
     shares,
+    paidIndividualAmount: null,
   }));
   return {
     id: "e1",
@@ -35,6 +36,7 @@ function saved(
     splitMethod,
     createdAt: 0,
     splits,
+    paid: null,
   };
 }
 

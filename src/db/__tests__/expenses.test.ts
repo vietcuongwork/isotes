@@ -230,6 +230,61 @@ describe("insertExpenseWithSplits", () => {
     ]);
   });
 
+  it("writes the paid columns of a euro expense and its split rows", async () => {
+    seedTrip("t1");
+    mockDb
+      .insert(schema.members)
+      .values({ id: "m-b", tripId: "t1", name: "Ben", memberColor: "sand" })
+      .run();
+
+    await insertExpenseWithSplits(
+      {
+        ...data,
+        amount: 3240,
+        splitMethod: "amounts",
+        paidCurrencyCode: "EUR",
+        paidAmount: 20,
+        rate: 162,
+      },
+      [
+        { memberId: "m-t1", individualAmount: 1944, paidIndividualAmount: 12 },
+        { memberId: "m-b", individualAmount: 1296, paidIndividualAmount: 8 },
+      ],
+    );
+
+    const [expense] = await getExpensesByTripId("t1");
+    expect(expense).toMatchObject({
+      amount: 3240,
+      paidCurrencyCode: "EUR",
+      paidAmount: 20,
+      rate: 162,
+    });
+    expect(
+      expense.splits
+        .map((r) => [r.memberId, r.individualAmount, r.paidIndividualAmount])
+        .sort(),
+    ).toEqual([
+      ["m-b", 1296, 8],
+      ["m-t1", 1944, 12],
+    ]);
+  });
+
+  it("writes all four paid columns as null for a trip-currency expense", async () => {
+    seedTrip("t1");
+
+    await insertExpenseWithSplits(data, [
+      { memberId: "m-t1", individualAmount: 10 },
+    ]);
+
+    const [expense] = await getExpensesByTripId("t1");
+    expect(expense).toMatchObject({
+      paidCurrencyCode: null,
+      paidAmount: null,
+      rate: null,
+    });
+    expect(expense.splits[0].paidIndividualAmount).toBeNull();
+  });
+
   it("leaves no expense row when a split row fails", async () => {
     seedTrip("t1");
 

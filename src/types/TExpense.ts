@@ -1,4 +1,5 @@
 import { ExpenseRow, NewExpenseSplit } from "@/db/schema";
+import { Currency } from "@/types/TCreateTrip";
 import { colors } from "@/themes/color";
 import { LucideIcon } from "lucide-react-native";
 
@@ -35,6 +36,16 @@ export interface Split {
   memberId: string;
   individualAmount: number;
   shares: number | null;
+  // the typed amount in the paid currency, for a split by amounts under a lens
+  paidIndividualAmount: number | null;
+}
+
+// What was paid, when it wasn't the trip currency (the currency lens)
+export interface ExpensePaid {
+  currency: Currency;
+  amount: number;
+  // trip-currency units per one paid unit
+  rate: number;
 }
 
 export interface Expense {
@@ -48,12 +59,16 @@ export interface Expense {
   splitMethod: SplitMethod;
   createdAt: number;
   splits: Split[];
+  // null when paid in the trip currency
+  paid: ExpensePaid | null;
 }
 
 export interface ExpenseSheetErrors {
   amount: boolean;
   paidByMemberId: boolean;
   split: boolean;
+  // a paid currency with no usable rate
+  rate: boolean;
 }
 
 export interface SplitSelection {
@@ -73,4 +88,7 @@ export interface ExpenseDraft extends SplitSelection {
   activity: Activity;
   splitMethod: SplitMethod;
   paidByMemberId: string;
+  // the currency lens: null while typing in the trip currency
+  paidCurrency: Currency | null;
+  rateInput: string;
 }

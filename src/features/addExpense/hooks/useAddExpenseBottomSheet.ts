@@ -4,16 +4,15 @@ import {
 } from "@/db/expenses";
 import { pickDraft, useExpenseSheetStore } from "@/stores/useExpenseSheetStore";
 import { useShallow } from "zustand/shallow";
-import { parseAmountInput } from "@/utils/currency";
 import { toDateId } from "@marceloterreiro/flash-calendar";
 import { useMemo, useRef, useState } from "react";
 import { getDraftFromExpense } from "@/domain/expenseDraft";
 import { getExpenseTitle } from "@/domain/expenseTitle";
 import { Expense } from "@/types/TExpense";
-import { resolveSplitAmounts } from "@/features/addExpense/split/helpers/splitHelpers";
 import {
   getAddBaseline,
   getIsDraftChanged,
+  getSaveValues,
   validateExpenseSheet,
 } from "@/features/addExpense/helpers/expenseSheetHelpers";
 
@@ -50,11 +49,10 @@ export default function useAddExpenseBottomSheet(
   const currency = useExpenseSheetStore((s) => s.currency);
   const resetDraft = useExpenseSheetStore((s) => s.resetDraft);
   const setDraft = useExpenseSheetStore((s) => s.setDraft);
-  // useShallow keeps the last object while all nine values are the same; without it,
+  // useShallow keeps the last object while all eleven values are the same; without it,
   // the new object pickDraft returns on every call loops the render (zustand v5)
   const draft = useExpenseSheetStore(useShallow(pickDraft));
-  const { amount, description, date, activity, splitMethod, paidByMemberId } =
-    draft;
+  const { description, activity } = draft;
   const context = { members, decimalDigits: currency.decimalDigits };
 
   // Editing only: the saved expense as a draft
@@ -92,24 +90,8 @@ export default function useAddExpenseBottomSheet(
 
     isSavingRef.current = true;
     try {
-      const totalAmount = parseAmountInput(amount);
-      const splits = resolveSplitAmounts(
-        members,
-        splitMethod,
-        totalAmount,
-        currency.decimalDigits,
-        draft,
-        paidByMemberId,
-      );
-
-      const data = {
-        paidByMemberId,
-        amount: totalAmount,
-        description: description || null,
-        activityId: activity.id,
-        date,
-        splitMethod,
-      };
+      // Under a lens the amounts convert to the trip currency here, once
+      const { data, splits } = getSaveValues(draft, context);
 
       if (mode.kind === "edit") {
         const result = await updateExpenseWithSplits(
@@ -155,7 +137,8 @@ export default function useAddExpenseBottomSheet(
     setActivityPickerOpen,
     handleSubmit,
     isSaveDisabled,
-    amountError: hasAttemptedSubmit && errors.amount,
+    amountError: hasAttemptedSubmit && (errors.amount || errors.rate),
+    rateError: hasAttemptedSubmit && errors.rate,
     isDraftRestored,
     isStartOverDialogOpen,
     handleStartOver,

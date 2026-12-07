@@ -30,5 +30,7 @@ export function getDraftFromExpense(
         splitMethod === "shares" ? (s.shares ?? 1) : 1,
       ]),
     ),
+    paidCurrency: null,
+    rateInput: "",
   };
 }

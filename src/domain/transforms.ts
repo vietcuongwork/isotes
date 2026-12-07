@@ -8,7 +8,7 @@ import {
 import { ACTIVITIES } from "@/domain/activities";
 import { CURRENCY_OPTIONS, US_DOLLAR } from "@/domain/currencies";
 import { Trip } from "@/types/TCreateTrip";
-import { Expense, Member } from "@/types/TExpense";
+import { Expense, ExpensePaid, Member } from "@/types/TExpense";
 import {
   ExpenseRevision,
   expenseSnapshotSchema,
@@ -36,6 +36,32 @@ export const transformMemberRow = (row: MemberRow): Member => {
   };
 };
 
+// All three paid columns set → the lens. An unknown code keeps `amount`, which
+// is already in the trip currency, and drops the lens.
+function transformPaid(row: ExpenseRow): ExpensePaid | null {
+  if (
+    row.paidCurrencyCode === null ||
+    row.paidAmount === null ||
+    row.rate === null
+  ) {
+    return null;
+  }
+  const currency = CURRENCY_OPTIONS.find(
+    (c) => c.code === row.paidCurrencyCode,
+  );
+  if (!currency) {
+    if (__DEV__) {
+      console.warn(
+        "[transforms] unknown paid currency",
+        row.id,
+        row.paidCurrencyCode,
+      );
+    }
+    return null;
+  }
+  return { currency, amount: row.paidAmount, rate: row.rate };
+}
+
 export function transformExpenseRow(
   row: ExpenseRow & { splits: ExpenseSplitRow[] },
 ): Expense {
@@ -55,6 +81,7 @@ export function transformExpenseRow(
     splitMethod: row.splitMethod,
     createdAt: row.createdAt,
     splits: row.splits,
+    paid: transformPaid(row),
   };
 }
 

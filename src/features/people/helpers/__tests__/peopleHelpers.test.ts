@@ -24,6 +24,7 @@ const split = (memberId: string, individualAmount: number): Split => ({
   memberId,
   individualAmount,
   shares: null,
+  paidIndividualAmount: null,
 });
 const expense = (
   id: string,
@@ -43,6 +44,7 @@ const expense = (
   splitMethod: "equally",
   createdAt,
   splits,
+  paid: null,
 });
 
 describe("getPersonSummaries", () => {

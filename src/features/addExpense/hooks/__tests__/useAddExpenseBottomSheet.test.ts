@@ -45,8 +45,10 @@ const saved: Expense = {
       memberId: you.id,
       individualAmount: 5,
       shares: null,
+      paidIndividualAmount: null,
     },
   ],
+  paid: null,
 };
 
 // An edit draft whose amount differs from the saved expense, so Save is on

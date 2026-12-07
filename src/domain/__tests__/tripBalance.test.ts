@@ -8,6 +8,7 @@ const split = (memberId: string, individualAmount: number): Split => ({
   memberId,
   individualAmount,
   shares: null,
+  paidIndividualAmount: null,
 });
 
 describe("getMemberNetForTrip", () => {
@@ -27,6 +28,7 @@ describe("getMemberNetForTrip", () => {
         split("an", 30_000),
         split("binh", 30_000),
       ],
+      paid: null,
     };
 
     expect(getMemberNetForTrip([lodging], "you")).toBe(60_000);

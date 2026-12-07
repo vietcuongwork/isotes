@@ -77,6 +77,9 @@ export type ExpenseUpdate = Pick<
   | "activityId"
   | "date"
   | "splitMethod"
+  | "paidCurrencyCode"
+  | "paidAmount"
+  | "rate"
 >;
 
 // The callback is synchronous so both drivers run it between begin and commit

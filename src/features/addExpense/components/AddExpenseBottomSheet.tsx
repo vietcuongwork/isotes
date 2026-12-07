@@ -17,6 +17,8 @@ import useAddExpenseBottomSheet, {
 import ActivityAndDateSection from "./ActivityAndDateSection";
 import AmountField from "./amount/AmountField";
 import AddDateBottomSheet from "@/features/addExpense/date/components/AddDateBottomSheet";
+import PaidInBottomSheet from "@/features/addExpense/currency/components/PaidInBottomSheet";
+import ExchangeRateBottomSheet from "@/features/addExpense/rate/components/ExchangeRateBottomSheet";
 import DescriptionField from "./description/DescriptionField";
 import PaidAndSplitSection from "./PaidAndSplitSection";
 import RestoredDraftBanner from "./RestoredDraftBanner";
@@ -94,6 +96,7 @@ function AddExpenseContent(props: {
     handleSubmit,
     isSaveDisabled,
     amountError,
+    rateError,
     isDraftRestored,
     isStartOverDialogOpen,
     handleStartOver,
@@ -105,12 +108,33 @@ function AddExpenseContent(props: {
   });
 
   const [isDateOpen, setDateOpen] = useState(false);
+  const [isPaidInOpen, setPaidInOpen] = useState(false);
+  const [isRateOpen, setRateOpen] = useState(false);
+  // Two modal sheets can't present at once, so a pick that needs a rate opens
+  // the rate sheet once Paid in has finished closing
+  const rateAfterPaidInRef = useRef(false);
 
   // No Keyboard.dismiss() before opening anything: a tap outside a text input
   // already closes either keyboard, and opening a sheet blurs the field (B10)
   const handleDateFieldPress = () => {
     setActivityPickerOpen(false);
     setDateOpen(true);
+  };
+
+  const handleCurrencyPress = () => {
+    setActivityPickerOpen(false);
+    setPaidInOpen(true);
+  };
+
+  const handleRatePress = () => {
+    setActivityPickerOpen(false);
+    setRateOpen(true);
+  };
+
+  const handlePaidInAfterClose = () => {
+    if (!rateAfterPaidInRef.current) return;
+    rateAfterPaidInRef.current = false;
+    setRateOpen(true);
   };
 
   return (
@@ -128,7 +152,10 @@ function AddExpenseContent(props: {
           <View className="gap-space-4 px-space-5 pt-space-4">
             <AmountField
               error={amountError}
+              rateError={rateError}
               onFocus={() => setActivityPickerOpen(false)}
+              onCurrencyPress={handleCurrencyPress}
+              onRatePress={handleRatePress}
             />
             <DescriptionField />
           </View>
@@ -181,6 +208,18 @@ function AddExpenseContent(props: {
         visible={isDateOpen}
         onClose={() => setDateOpen(false)}
         today={today}
+      />
+      <PaidInBottomSheet
+        visible={isPaidInOpen}
+        onClose={() => setPaidInOpen(false)}
+        onAfterClose={handlePaidInAfterClose}
+        onPicked={(needsRate) => {
+          rateAfterPaidInRef.current = needsRate;
+        }}
+      />
+      <ExchangeRateBottomSheet
+        visible={isRateOpen}
+        onClose={() => setRateOpen(false)}
       />
     </>
   );

@@ -1,0 +1,120 @@
+# Run and tree-read commands: ../SKILL.md "Drive" (one driver per session).
+# Proof after a pass (newest expense and its splits on the newest currency-lens trip):
+# scripts/db.sh "SELECT amount, paid_currency_code, paid_amount, rate FROM expenses WHERE trip_id = (SELECT id FROM trips WHERE name LIKE 'Flow currency-lens %' ORDER BY created_at DESC LIMIT 1)"
+appId: com.anonymous.isotes
+name: currency-lens
+---
+# Cold start: only a relaunch leaves a trip screen for the start screen.
+- launchApp
+- evalScript: ${const p = (n) => String(n).padStart(2, '0'); const d = new Date(); output.tripName = 'Flow currency-lens ' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes())}
+
+# The flow's own trip, in yen (no decimals), picked by search
+- tapOn: "Start your first trip"
+- tapOn: "Kyoto in spring"
+- inputText: ${output.tripName}
+- pressKey: Enter
+- pressKey: Enter
+- tapOn: "Search currencies"
+- inputText: "JPY"
+- tapOn: "Japanese Yen, JPY, ¥"
+- assertVisible: "Currency, Japanese Yen, JPY"
+- tapOn: "Create trip"
+- extendedWaitUntil:
+    visible:
+      text: "Expenses, tab, 1 of 3"
+      selected: true
+    timeout: 5000
+
+# Three people besides You, added from Paid by; each joins the split
+- tapOn: "Add expense"
+- assertVisible: "Currency, Japanese Yen, the trip currency\\. Double-tap to change\\."
+- tapOn: "You paid"
+- tapOn: "Add person"
+- tapOn: "Their name"
+- inputText: "Ana"
+- pressKey: Enter
+- tapOn: "Add to trip"
+- tapOn: "Add person"
+- tapOn: "Their name"
+- inputText: "Ben"
+- pressKey: Enter
+- tapOn: "Add to trip"
+- tapOn: "Add person"
+- tapOn: "Their name"
+- inputText: "Cam"
+- pressKey: Enter
+- tapOn: "Add to trip"
+- tapOn:
+    id: "sheet-close"
+- assertVisible: "You paid"
+
+# Paid in: the trip currency section and the intro (T17)
+- tapOn: "Currency, Japanese Yen, the trip currency\\. Double-tap to change\\."
+- assertVisible: "Paid in"
+- assertVisible: "Japanese Yen, JPY, ¥ · no conversion"
+- assertVisible: "Expenses always save in JPY\\..*"
+- tapOn: "Search currencies"
+- inputText: "EUR"
+- tapOn: "Euro, EUR, €"
+
+# No euro expense on this trip yet, so the rate sheet opens empty (T20)
+- extendedWaitUntil:
+    visible: "Exchange rate"
+    timeout: 5000
+- assertVisible: "Type the rate from your bank or card app\\."
+- tapOn:
+    id: "sheet-close"
+- assertVisible: "Currency, Euro\\. The trip uses Japanese Yen\\."
+- assertVisible: "Add a rate"
+
+# €20 typed in euros: the placeholder has cents now (T18)
+- tapOn: "0.00"
+- extendedWaitUntil:
+    visible:
+      id: "number-pad"
+    timeout: 3000
+- inputText: "20"
+- tapOn: "Done"
+- assertVisible: "20"
+
+# Save with no rate: blocked, and the error names the rate (T20)
+- tapOn: "Save expense"
+- assertVisible: "Add a rate to save"
+
+# Rate sheet: a typed rate shows the yen; Close keeps no rate (T19)
+- tapOn: "Add a rate"
+- assertVisible: "Exchange rate"
+- tapOn: "Japanese Yen per Euro"
+- extendedWaitUntil:
+    visible:
+      id: "number-pad"
+    timeout: 3000
+- inputText: "165.5"
+- assertVisible: "You paid €20\\.00, saved as ¥3,310"
+- assertVisible: "Your rate\\. It is saved with this expense\\."
+- tapOn:
+    id: "sheet-close"
+- assertVisible: "Add a rate"
+
+# Reopen, type 162, Use this rate
+- tapOn: "Add a rate"
+- assertVisible: "Exchange rate"
+- assertNotVisible: "You paid €20\\.00, saved as ¥3,310"
+- tapOn: "Japanese Yen per Euro"
+- extendedWaitUntil:
+    visible:
+      id: "number-pad"
+    timeout: 3000
+- inputText: "162"
+- assertVisible: "You paid €20\\.00, saved as ¥3,240"
+- tapOn: "Use this rate"
+- extendedWaitUntil:
+    visible: "Saved as ¥3,240, rate €1 equals ¥162\\.0, edit rate"
+    timeout: 5000
+
+# Save: the row shows yen; the blocked tap above wrote nothing (db.sh: one row)
+- tapOn: "Save expense"
+- extendedWaitUntil:
+    visible: ".*, You paid, ¥3,240.*"
+    timeout: 5000
+- assertNotVisible: "No expenses yet"

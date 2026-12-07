@@ -48,8 +48,12 @@ export interface CurrencyPickerBottomSheetProps {
   sections: CurrencyPickerSection[];
   /** The caption of an A to Z or search row; the symbol when omitted. */
   getCaption?: (currency: Currency) => string;
+  /** A currency left out of the A to Z groups, shown in a section instead. */
+  excludeCode?: string;
   onSelect: (currency: Currency) => void;
   onClose: () => void;
+  /** Runs once the sheet has finished closing. */
+  onAfterClose?: () => void;
 }
 
 interface CurrencySheetContentProps {
@@ -58,6 +62,7 @@ interface CurrencySheetContentProps {
   intro?: string;
   sections: CurrencyPickerSection[];
   getCaption: (currency: Currency) => string;
+  excludeCode?: string;
   onSelect: (currency: Currency) => void;
 }
 
@@ -220,7 +225,15 @@ function CurrencyResults(props: CurrencyResultsProps) {
 
 // Its own component so per-open state resets: the sheet unmounts its children while hidden
 function CurrencySheetContent(props: CurrencySheetContentProps) {
-  const { selectedCode, header, intro, sections, getCaption, onSelect } = props;
+  const {
+    selectedCode,
+    header,
+    intro,
+    sections,
+    getCaption,
+    excludeCode,
+    onSelect,
+  } = props;
 
   const [query, setQuery] = useState("");
   const [pinnedLetter, setPinnedLetter] = useState<string | null>(null);
@@ -285,19 +298,25 @@ function CurrencySheetContent(props: CurrencySheetContentProps) {
                     onSelect={onSelect}
                   />
                 ))}
-                {CURRENCY_GROUPS.map((group) => (
-                  <CurrencySection
-                    key={group.letter}
-                    label={group.letter}
-                    rows={group.currencies.map((currency) => ({
-                      currency,
-                      caption: getCaption(currency),
-                    }))}
-                    selectedCode={selectedCode}
-                    onSelect={onSelect}
-                    onHeaderLayout={handleHeaderLayout}
-                  />
-                ))}
+                {CURRENCY_GROUPS.map((group) => {
+                  const currencies = group.currencies.filter(
+                    (currency) => currency.code !== excludeCode,
+                  );
+                  if (currencies.length === 0) return null;
+                  return (
+                    <CurrencySection
+                      key={group.letter}
+                      label={group.letter}
+                      rows={currencies.map((currency) => ({
+                        currency,
+                        caption: getCaption(currency),
+                      }))}
+                      selectedCode={selectedCode}
+                      onSelect={onSelect}
+                      onHeaderLayout={handleHeaderLayout}
+                    />
+                  );
+                })}
               </>
             )}
           </View>
@@ -331,8 +350,10 @@ export default function CurrencyPickerBottomSheet(
     intro,
     sections,
     getCaption = getSymbol,
+    excludeCode,
     onSelect,
     onClose,
+    onAfterClose,
   } = props;
 
   const safeAreaInsets = useSafeAreaInsets();
@@ -347,6 +368,7 @@ export default function CurrencyPickerBottomSheet(
     <BottomSheet
       visible={visible}
       onClose={onClose}
+      onAfterClose={onAfterClose}
       title={title}
       showCloseButton
       closeAccessibilityLabel={closeAccessibilityLabel}
@@ -359,6 +381,7 @@ export default function CurrencyPickerBottomSheet(
         intro={intro}
         sections={sections}
         getCaption={getCaption}
+        excludeCode={excludeCode}
         onSelect={handleSelect}
       />
     </BottomSheet>

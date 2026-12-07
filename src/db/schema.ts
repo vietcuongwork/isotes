@@ -94,6 +94,14 @@ export const expenses = sqliteTable("expenses", {
   splitMethod: text("split_method", {
     enum: ["equally", "amounts", "shares"],
   }).notNull(),
+  // The currency lens (ADR 0020): what was paid, when it wasn't the trip
+  // currency. All three are set, or none. The code matches an id in
+  // CURRENCY_OPTIONS (src/domain/currencies.ts), not FK'd (ADR 0001).
+  paidCurrencyCode: text("paid_currency_code"),
+  // in the paid currency, float units like `amount`
+  paidAmount: real("paid_amount"),
+  // trip-currency units per one paid unit, as typed
+  rate: real("rate"),
   createdAt: integer("created_at")
     .notNull()
     .default(sql`(unixepoch())`),
@@ -117,6 +125,9 @@ export const expenseSplits = sqliteTable("expense_splits", {
   individualAmount: real("individual_amount").notNull(),
   // only set when the parent expense's splitMethod is "shares"; null otherwise
   shares: integer("shares"),
+  // the typed amount in the paid currency; set only for a split by amounts on
+  // an expense with a paid currency, null otherwise (ADR 0020)
+  paidIndividualAmount: real("paid_individual_amount"),
 });
 
 //NOTE - shape of a row you SELECT

@@ -1,14 +1,45 @@
 import { NumberPadInput } from "@/components/sheet-keyboard";
-import { useExpenseSheetStore } from "@/stores/useExpenseSheetStore";
+import {
+  convertToTrip,
+  formatRate,
+  formatRateValue,
+  parseRateInput,
+} from "@/domain/currencyLens";
+import {
+  selectLensCurrency,
+  useExpenseSheetStore,
+} from "@/stores/useExpenseSheetStore";
 import { colors } from "@/themes/color";
 import { textStyle } from "@/themes/typography";
-import { MAX_INTEGER_DIGITS } from "@/utils/currency";
-import { CircleAlert } from "lucide-react-native";
-import { Text, View } from "react-native";
+import { Currency } from "@/types/TCreateTrip";
+import { cn } from "@/utils/cn";
+import {
+  formatDisplayAmount,
+  MAX_INTEGER_DIGITS,
+  parseAmountInput,
+} from "@/utils/currency";
+import { ChevronsUpDown, CircleAlert, Pencil } from "lucide-react-native";
+import { Pressable, Text, View } from "react-native";
 
 interface AmountFieldProps {
   error: boolean;
+  // the error is a missing rate, so the line says so
+  rateError: boolean;
   onFocus: () => void;
+  onCurrencyPress: () => void;
+  onRatePress: () => void;
+}
+
+interface CurrencyChipProps {
+  lens: Currency;
+  trip: Currency;
+  onPress: () => void;
+}
+
+interface RateLineProps {
+  paid: Currency;
+  trip: Currency;
+  onPress: () => void;
 }
 
 // No lineHeight in the style: iOS draws single-line TextInput text low when it is
@@ -22,48 +53,117 @@ const amountInputStyle = {
   height: hero.lineHeight,
 };
 
-function CurrencyChip(props: { code: string; name: string }) {
-  const { code, name } = props;
+/** Opens Paid in; tinted while the amount is in another currency. */
+function CurrencyChip(props: CurrencyChipProps) {
+  const { lens, trip, onPress } = props;
+
+  const foreign = lens.code !== trip.code;
 
   return (
-    <View
-      accessible
-      accessibilityLabel={`Currency, ${name}, the trip currency`}
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={
+        foreign
+          ? `Currency, ${lens.name}. The trip uses ${trip.name}.`
+          : `Currency, ${lens.name}, the trip currency. Double-tap to change.`
+      }
+      onPress={onPress}
       // NOTE - no token for the 40pt chip height, falling back to h-[40px]
-      className="h-[40px] flex-row items-center rounded-md bg-ink-100 pl-space-3 pr-space-2"
+      className={cn(
+        "h-[40px] flex-row items-center gap-space-1 rounded-md pl-space-3 pr-space-2",
+        foreign ? "bg-shine-100" : "bg-ink-100",
+      )}
     >
       {/* NOTE - the board draws the code at 14/20 weight 600, which has no role: snapped to label (weight 500) */}
-      <Text className="text-ink-900 text-label">{code}</Text>
-    </View>
+      <Text
+        className={cn(
+          "text-label",
+          foreign ? "text-shine-700" : "text-ink-900",
+        )}
+      >
+        {lens.code}
+      </Text>
+      <ChevronsUpDown
+        size={16}
+        strokeWidth={1.75}
+        color={foreign ? colors.shine[700] : colors.ink[500]}
+      />
+    </Pressable>
   );
 }
 
-function ErrorText() {
+/** "= ¥3,240 · €1 = ¥162.0 · Edit rate", or "Add a rate"; opens the rate sheet. */
+function RateLine(props: RateLineProps) {
+  const { paid, trip, onPress } = props;
+
+  const amount = useExpenseSheetStore((s) => s.amount);
+  const rateInput = useExpenseSheetStore((s) => s.rateInput);
+
+  const rate = parseRateInput(rateInput);
+  const savedAs =
+    rate === null
+      ? null
+      : formatDisplayAmount(
+          convertToTrip(parseAmountInput(amount), rate, trip.decimalDigits),
+          trip.symbol,
+          trip.decimalDigits,
+        );
+  const rateText = rate === null ? null : formatRate(rate, paid, trip);
+  const label =
+    rate === null
+      ? "Add a rate"
+      : `Saved as ${savedAs}, rate ${paid.symbol}1 equals ${formatRateValue(rate, trip)}, edit rate`;
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      // NOTE - no token for the 44pt line minimum, falling back to min-h-[44px]
+      className="min-h-[44px] flex-row flex-wrap items-center gap-space-2"
+    >
+      {savedAs === null ? (
+        <Text className="text-ink-900 text-caption">Add a rate</Text>
+      ) : (
+        <>
+          {/* NOTE - the board draws the value at 13/20 weight 500, which has no role: snapped to caption (weight 400) */}
+          <Text className="text-ink-900 text-caption">{`= ${savedAs}`}</Text>
+          <Text className="text-ink-500 text-caption">·</Text>
+          <Text className="text-ink-500 text-caption">{rateText}</Text>
+          <Text className="text-ink-500 text-caption">·</Text>
+          <Text className="text-ink-900 text-caption">Edit rate</Text>
+        </>
+      )}
+      <Pencil size={16} strokeWidth={1.75} color={colors.ink[900]} />
+    </Pressable>
+  );
+}
+
+function ErrorText(props: { message: string }) {
   return (
     <View className="flex-row items-center gap-space-2">
       <CircleAlert size={16} color={colors.owe[600]} />
       {/* NOTE - the board draws the error at 13/20 weight 500, which has no role: snapped to caption (weight 400) */}
-      <Text className="text-owe-600 text-caption">
-        Enter an amount before saving.
-      </Text>
+      <Text className="text-owe-600 text-caption">{props.message}</Text>
     </View>
   );
 }
 
 export default function AmountField(props: AmountFieldProps) {
-  const { error, onFocus } = props;
+  const { error, rateError, onFocus, onCurrencyPress, onRatePress } = props;
 
   const amount = useExpenseSheetStore((s) => s.amount);
   const setAmount = useExpenseSheetStore((s) => s.setAmount);
-  const currency = useExpenseSheetStore((s) => s.currency);
+  const trip = useExpenseSheetStore((s) => s.currency);
+  const lens = useExpenseSheetStore(selectLensCurrency);
 
-  const { decimalDigits } = currency;
+  const { decimalDigits } = lens;
   const placeholder = decimalDigits === 0 ? "0" : "0.00";
 
   return (
     <View className="gap-space-1">
       <View className="flex-row items-center">
-        <CurrencyChip code={currency.code} name={currency.name} />
+        <CurrencyChip lens={lens} trip={trip} onPress={onCurrencyPress} />
 
         {/* Amount: number pad from the sheet's KeyboardHost; groups "1,234.5" as you type */}
         <NumberPadInput
@@ -82,7 +182,16 @@ export default function AmountField(props: AmountFieldProps) {
           onFocus={onFocus}
         />
       </View>
-      {error && <ErrorText />}
+      {lens.code !== trip.code && (
+        <RateLine paid={lens} trip={trip} onPress={onRatePress} />
+      )}
+      {error && (
+        <ErrorText
+          message={
+            rateError ? "Add a rate to save" : "Enter an amount before saving."
+          }
+        />
+      )}
     </View>
   );
 }

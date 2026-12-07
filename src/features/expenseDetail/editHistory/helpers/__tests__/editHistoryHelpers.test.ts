@@ -60,7 +60,15 @@ describe("getLiveSnapshot and getVersions", () => {
     date: "2026-10-12",
     splitMethod: "equally",
     createdAt: 0,
-    splits: [{ id: "s1", expenseId: "e1", ...split("ana", 30000) }],
+    splits: [
+      {
+        id: "s1",
+        expenseId: "e1",
+        ...split("ana", 30000),
+        paidIndividualAmount: null,
+      },
+    ],
+    paid: null,
   };
 
   it("turns the live expense into the newest version", () => {
@@ -217,9 +225,20 @@ describe("getSaveRows", () => {
     splitMethod: "equally",
     createdAt: at(12, 8) / 1000, // seconds, as the column stores it
     splits: [
-      { id: "s1", expenseId: "e1", ...split("you", 15000) },
-      { id: "s2", expenseId: "e1", ...split("ana", 15000) },
+      {
+        id: "s1",
+        expenseId: "e1",
+        ...split("you", 15000),
+        paidIndividualAmount: null,
+      },
+      {
+        id: "s2",
+        expenseId: "e1",
+        ...split("ana", 15000),
+        paidIndividualAmount: null,
+      },
     ],
+    paid: null,
   };
   const edited = snapshot({
     amount: 30000,

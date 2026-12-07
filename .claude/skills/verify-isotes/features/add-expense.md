@@ -47,6 +47,6 @@ Preconditions:
 - Maestro counts an element under the number pad as visible, so `scrollUntilVisible` on `Save expense` passes without scrolling while the pad is up. To scroll the sheet, `swipe` from a point on the visible content (above the pad); a swipe that starts on the pad moves nothing.
 - A pick closes the activity popover. While it is open, a full-screen scrim sits over the sheet, so a tap on the date field only closes the popover and the Date sheet never opens.
 - The Date, Paid by and Split sheets close with a text button "Done" that keeps `id: sheet-close`. On Paid by and Split with the pad open, "Done" matches both that button and the pad's; select the pad's as `{text: "Done", below: "Delete"}` (`childOf: number-pad` doesn't find the key). The New expense sheet itself has an X, so a plain "Done" there is the pad's.
-- The currency chip is not a button: "Currency, {name}, the trip currency" in the tree, nothing to tap.
+- The currency chip is a button that opens "Paid in": `Currency, {name}, the trip currency. Double-tap to change.`, or `Currency, {name}. The trip uses {trip name}.` once another currency is picked (escape the `.` in a selector). The paid-currency path is `flows/currency-lens.yaml`.
 - The date label reads `d MMM yyyy` (`27 Oct 2026`), never "Today". Select it with `Date, .*`.
 - Day cells are plain numbers; the `1` and `28` to `30` that outside days repeat are ambiguous, `31` is not. The quick picks and the activity rows show no radio or option trait in the idb tree, only `Selected` on the chosen row.

@@ -8,6 +8,7 @@ import {
   Member,
   SplitMethod,
 } from "@/types/TExpense";
+import { formatAmountInput } from "@/utils/currency";
 import { toDateId } from "@marceloterreiro/flash-calendar";
 import { create } from "zustand";
 
@@ -24,6 +25,8 @@ interface ExpenseSheetState {
   splitMethod: SplitMethod;
   splitAmounts: Record<string, string>;
   splitShares: Record<string, number>;
+  paidCurrency: Currency | null;
+  rateInput: string;
   currency: Currency;
   tripName: string;
   expenses: Expense[];
@@ -42,6 +45,12 @@ interface ExpenseSheetState {
   setSplitMethod: (splitMethod: SplitMethod) => void;
   setSplitAmounts: (splitAmounts: Record<string, string>) => void;
   setSplitShares: (splitShares: Record<string, number>) => void;
+  // null or the trip currency turns the lens off
+  setPaidCurrency: (
+    currency: Currency | null,
+    startingRateInput: string,
+  ) => void;
+  setRateInput: (rateInput: string) => void;
   setCurrency: (currency: Currency) => void;
   setTripName: (tripName: string) => void;
   setExpenses: (expenses: Expense[]) => void;
@@ -68,7 +77,24 @@ export const draftInitialState = {
   splitMethod: "equally" as SplitMethod,
   splitAmounts: {} as Record<string, string>,
   splitShares: {} as Record<string, number>,
+  paidCurrency: null as Currency | null,
+  rateInput: "",
 };
+
+// Typed text cut to a currency's decimals: "20.50" → "20" for won. Cut at the
+// point first, since formatAmountInput with 0 decimals would join the digits.
+function trimAmountInput(text: string, decimalDigits: number): string {
+  if (text === "") return text;
+  return decimalDigits === 0
+    ? text.split(".")[0]
+    : formatAmountInput(text, decimalDigits);
+}
+
+// The currency the sheet's amounts are typed in
+export const selectLensCurrency = (state: {
+  paidCurrency: Currency | null;
+  currency: Currency;
+}): Currency => state.paidCurrency ?? state.currency;
 
 export function pickDraft(state: ExpenseDraft): ExpenseDraft {
   return {
@@ -81,6 +107,8 @@ export function pickDraft(state: ExpenseDraft): ExpenseDraft {
     splitMethod: state.splitMethod,
     splitAmounts: state.splitAmounts,
     splitShares: state.splitShares,
+    paidCurrency: state.paidCurrency,
+    rateInput: state.rateInput,
   };
 }
 
@@ -98,6 +126,8 @@ const initialState: Omit<
   | "setSplitMethod"
   | "setSplitAmounts"
   | "setSplitShares"
+  | "setPaidCurrency"
+  | "setRateInput"
   | "setCurrency"
   | "setTripName"
   | "setExpenses"
@@ -174,6 +204,27 @@ export const useExpenseSheetStore = create<ExpenseSheetState>((set, get) => ({
   setSplitMethod: (splitMethod) => set({ splitMethod }),
   setSplitAmounts: (splitAmounts) => set({ splitAmounts }),
   setSplitShares: (splitShares) => set({ splitShares }),
+  // Switching currency keeps the typed digits, cut to the new decimals
+  setPaidCurrency: (currency, startingRateInput) =>
+    set((state) => {
+      const paidCurrency =
+        currency === null || currency.code === state.currency.code
+          ? null
+          : currency;
+      const { decimalDigits } = paidCurrency ?? state.currency;
+      return {
+        paidCurrency,
+        rateInput: paidCurrency ? startingRateInput : "",
+        amount: trimAmountInput(state.amount, decimalDigits),
+        splitAmounts: Object.fromEntries(
+          Object.entries(state.splitAmounts).map(([memberId, text]) => [
+            memberId,
+            trimAmountInput(text, decimalDigits),
+          ]),
+        ),
+      };
+    }),
+  setRateInput: (rateInput) => set({ rateInput }),
   setCurrency: (currency) => set({ currency }),
   setTripName: (tripName) => set({ tripName }),
   setExpenses: (expenses) => set({ expenses }),

@@ -20,6 +20,7 @@ const split = (
   memberId,
   individualAmount,
   shares,
+  paidIndividualAmount: null,
 });
 
 describe("getExpensePosition", () => {
@@ -255,6 +256,7 @@ describe("getSplitSheet", () => {
     date: "2026-10-12",
     splitMethod: "equally",
     createdAt: 0,
+    paid: null,
     ...overrides,
   });
 

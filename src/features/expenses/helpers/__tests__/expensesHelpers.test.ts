@@ -22,6 +22,7 @@ const expense = (id: string, date: string, amount: number): Expense => ({
   splitMethod: "equally",
   createdAt: 0,
   splits: [],
+  paid: null,
 });
 
 describe("groupExpensesByDay", () => {
@@ -97,6 +98,7 @@ describe("getTripSummary", () => {
         memberId,
         individualAmount,
         shares: null,
+        paidIndividualAmount: null,
       }),
     ),
   });

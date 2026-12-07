@@ -1,3 +1,4 @@
+import { floorToTrip } from "@/domain/currencyLens";
 import {
   Member,
   PersistedSplitRow,
@@ -273,6 +274,35 @@ export function distributeRemainderToPayer<T extends SplitRow>(
     absorberFinal,
     wouldGoNegative: absorberFinal < 0,
   };
+}
+
+// A split by amounts typed in the paid currency, converted for Save: each
+// share floors to the trip's minor unit and the payer absorbs the difference
+// from the converted total, so the rows sum exactly to it (ADR 0006, 0020).
+export function convertSplitAmounts({
+  paidRows,
+  rate,
+  convertedTotal,
+  paidByMemberId,
+  tripDecimals,
+}: {
+  paidRows: PersistedSplitRow[];
+  rate: number;
+  convertedTotal: number;
+  paidByMemberId: string;
+  tripDecimals: number;
+}): PersistedSplitRow[] {
+  const rows = paidRows.map((row) => ({
+    ...row,
+    individualAmount: floorToTrip(row.individualAmount, rate, tripDecimals),
+    paidIndividualAmount: row.individualAmount,
+  }));
+  return distributeRemainderToPayer(
+    rows,
+    convertedTotal,
+    paidByMemberId,
+    tripDecimals,
+  ).rows;
 }
 
 // "equally"/"shares" amounts floor to the currency's decimalDigits and the
