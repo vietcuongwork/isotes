@@ -1,0 +1,61 @@
+# Run and tree-read commands: ../SKILL.md "Drive" (one driver per session). Needs the network.
+# Proof after a pass (criterion 8): the saved rate equals today's cached EUR/JPY row:
+# scripts/db.sh "SELECT e.rate, (SELECT rate FROM exchange_rates WHERE paid_currency_code='EUR' AND trip_currency_code='JPY' AND date=date('now','localtime')) FROM expenses e WHERE e.trip_id = (SELECT id FROM trips WHERE name LIKE 'Flow exchange-rates %' ORDER BY created_at DESC LIMIT 1)"
+appId: com.anonymous.isotes
+name: exchange-rates
+---
+# Cold start: only a relaunch leaves a trip screen for the start screen.
+- launchApp
+- evalScript: ${const p = (n) => String(n).padStart(2, '0'); const d = new Date(); output.tripName = 'Flow exchange-rates ' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes())}
+
+# The flow's own trip, in yen, picked by search
+- tapOn: "Start your first trip"
+- tapOn: "Kyoto in spring"
+- inputText: ${output.tripName}
+- pressKey: Enter
+- pressKey: Enter
+- tapOn: "Search currencies"
+- inputText: "JPY"
+- tapOn: "Japanese Yen, JPY, ¥"
+- assertVisible: "Currency, Japanese Yen, JPY"
+- tapOn: "Create trip"
+- extendedWaitUntil:
+    visible:
+      text: "Expenses, tab, 1 of 3"
+      selected: true
+    timeout: 5000
+
+# Online, euro fills today's fetched rate and the sheet stays closed (T11, T16)
+- tapOn: "Add expense"
+- tapOn: "Currency, Japanese Yen, the trip currency\\. Double-tap to change\\."
+- tapOn: "Search currencies"
+- inputText: "EUR"
+- tapOn: "Euro, EUR, €"
+- extendedWaitUntil:
+    visible: "Saved as .*, rate €1 equals ¥.*, edit rate"
+    timeout: 8000
+- waitForAnimationToEnd
+- assertNotVisible: "Exchange rate"
+
+# The note names the fetch time (T14)
+- tapOn: "Saved as .*, rate €1 equals ¥.*, edit rate"
+- extendedWaitUntil:
+    visible: "Exchange rate"
+    timeout: 5000
+- assertVisible: "Today's rate, fetched at \\d\\d:\\d\\d\\. Your bank or card may have charged a little more\\."
+- tapOn:
+    id: "sheet-close"
+
+# €20 saved at the fetched rate
+- tapOn: "0.00"
+- extendedWaitUntil:
+    visible:
+      id: "number-pad"
+    timeout: 3000
+- inputText: "20"
+- tapOn: "Done"
+- tapOn: "Save expense"
+- extendedWaitUntil:
+    visible: ".*, You paid, ¥.*"
+    timeout: 5000
+- assertNotVisible: "No expenses yet"

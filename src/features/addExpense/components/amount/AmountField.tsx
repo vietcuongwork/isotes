@@ -20,11 +20,10 @@ import {
 } from "@/utils/currency";
 import { ChevronsUpDown, CircleAlert, Pencil } from "lucide-react-native";
 import { Pressable, Text, View } from "react-native";
+import { AmountError } from "@/features/addExpense/hooks/useAddExpenseBottomSheet";
 
 interface AmountFieldProps {
-  error: boolean;
-  // the error is a missing rate, so the line says so
-  rateError: boolean;
+  error: AmountError;
   onFocus: () => void;
   onCurrencyPress: () => void;
   onRatePress: () => void;
@@ -35,6 +34,12 @@ interface CurrencyChipProps {
   trip: Currency;
   onPress: () => void;
 }
+
+const ERROR_MESSAGES: Record<NonNullable<AmountError>, string> = {
+  amount: "Enter an amount before saving.",
+  rate: "Add a rate to save",
+  loading: "Getting the rate, try again in a moment",
+};
 
 interface RateLineProps {
   paid: Currency;
@@ -98,6 +103,9 @@ function RateLine(props: RateLineProps) {
 
   const amount = useExpenseSheetStore((s) => s.amount);
   const rateInput = useExpenseSheetStore((s) => s.rateInput);
+  const isLoading = useExpenseSheetStore(
+    (s) => s.rateSource.kind === "loading",
+  );
 
   const rate = parseRateInput(rateInput);
   const savedAs =
@@ -113,6 +121,20 @@ function RateLine(props: RateLineProps) {
     rate === null
       ? "Add a rate"
       : `Saved as ${savedAs}, rate ${paid.symbol}1 equals ${formatRateValue(rate, trip)}, edit rate`;
+
+  // Not a button while the lookup runs: nothing to edit yet
+  if (isLoading) {
+    return (
+      // NOTE - no token for the 44pt line minimum, falling back to min-h-[44px]
+      <View
+        accessible
+        accessibilityLabel="Getting the exchange rate"
+        className="min-h-[44px] flex-row items-center"
+      >
+        <Text className="text-ink-500 text-caption">Getting the rate…</Text>
+      </View>
+    );
+  }
 
   return (
     <Pressable
@@ -150,7 +172,7 @@ function ErrorText(props: { message: string }) {
 }
 
 export default function AmountField(props: AmountFieldProps) {
-  const { error, rateError, onFocus, onCurrencyPress, onRatePress } = props;
+  const { error, onFocus, onCurrencyPress, onRatePress } = props;
 
   const amount = useExpenseSheetStore((s) => s.amount);
   const setAmount = useExpenseSheetStore((s) => s.setAmount);
@@ -185,13 +207,7 @@ export default function AmountField(props: AmountFieldProps) {
       {lens.code !== trip.code && (
         <RateLine paid={lens} trip={trip} onPress={onRatePress} />
       )}
-      {error && (
-        <ErrorText
-          message={
-            rateError ? "Add a rate to save" : "Enter an amount before saving."
-          }
-        />
-      )}
+      {error !== null && <ErrorText message={ERROR_MESSAGES[error]} />}
     </View>
   );
 }

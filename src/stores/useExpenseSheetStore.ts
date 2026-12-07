@@ -15,6 +15,9 @@ import { create } from "zustand";
 
 const today = toDateId(new Date());
 
+// Module-level, so a reset can't hand out an id a stale lookup still holds
+let lastRateRequest = 0;
+
 interface ExpenseSheetState {
   activity: Activity;
   amount: string;
@@ -53,6 +56,15 @@ interface ExpenseSheetState {
     startingRateInput: string,
   ) => void;
   setRate: (rateInput: string, rateSource: RateSource) => void;
+  // The rate lookup in flight; only its result applies (spec, "Only the newest request applies")
+  pendingRateRequest: number | null;
+  beginRateLookup: () => number;
+  // false when the request is no longer pending, so its result was dropped
+  applyRate: (
+    requestId: number,
+    rateInput: string,
+    rateSource: RateSource,
+  ) => boolean;
   setCurrency: (currency: Currency) => void;
   setTripName: (tripName: string) => void;
   setExpenses: (expenses: Expense[]) => void;
@@ -82,6 +94,7 @@ export const draftInitialState = {
   paidCurrency: null as Currency | null,
   rateInput: "",
   rateSource: { kind: "none" } as RateSource,
+  pendingRateRequest: null as number | null,
 };
 
 // Typed text cut to a currency's decimals: "20.50" → "20" for won. Cut at the
@@ -116,6 +129,14 @@ export function pickDraft(state: ExpenseDraft): ExpenseDraft {
   };
 }
 
+// A lookup can't outlive the park, so a loading source comes back as none
+function parkDraft(state: ExpenseDraft): ExpenseDraft {
+  const draft = pickDraft(state);
+  return draft.rateSource.kind === "loading"
+    ? { ...draft, rateSource: { kind: "none" } }
+    : draft;
+}
+
 const initialState: Omit<
   ExpenseSheetState,
   | "setActivity"
@@ -132,6 +153,8 @@ const initialState: Omit<
   | "setSplitShares"
   | "setPaidCurrency"
   | "setRate"
+  | "beginRateLookup"
+  | "applyRate"
   | "setCurrency"
   | "setTripName"
   | "setExpenses"
@@ -217,13 +240,14 @@ export const useExpenseSheetStore = create<ExpenseSheetState>((set, get) => ({
           : currency;
       const { decimalDigits } = paidCurrency ?? state.currency;
       const rateInput = paidCurrency ? startingRateInput : "";
-      // A starting rate here is the trip's last one (Paid in reads it)
+      // Paid in passes "" and the lookup fills the rate; a non-empty starting rate counts as the trip's
       const rateSource: RateSource =
         rateInput === "" ? { kind: "none" } : { kind: "trip" };
       return {
         paidCurrency,
         rateInput,
         rateSource,
+        pendingRateRequest: null,
         amount: trimAmountInput(state.amount, decimalDigits),
         splitAmounts: Object.fromEntries(
           Object.entries(state.splitAmounts).map(([memberId, text]) => [
@@ -233,23 +257,39 @@ export const useExpenseSheetStore = create<ExpenseSheetState>((set, get) => ({
         ),
       };
     }),
-  setRate: (rateInput, rateSource) => set({ rateInput, rateSource }),
+  // A rate set by hand wins over a lookup still running
+  setRate: (rateInput, rateSource) =>
+    set({ rateInput, rateSource, pendingRateRequest: null }),
+  beginRateLookup: () => {
+    lastRateRequest += 1;
+    set({
+      rateSource: { kind: "loading" },
+      pendingRateRequest: lastRateRequest,
+    });
+    return lastRateRequest;
+  },
+  applyRate: (requestId, rateInput, rateSource) => {
+    if (get().pendingRateRequest !== requestId) return false;
+    set({ rateInput, rateSource, pendingRateRequest: null });
+    return true;
+  },
   setCurrency: (currency) => set({ currency }),
   setTripName: (tripName) => set({ tripName }),
   setExpenses: (expenses) => set({ expenses }),
   reset: () => set(initialState),
   resetDraft: () => set(draftInitialState),
-  setDraft: (draft) => set(draft),
+  setDraft: (draft) => set({ ...draft, pendingRateRequest: null }),
   startEdit: (expenseId, draft) =>
     set((state) => {
       if (state.editingExpenseId === expenseId) return {}; // the kept draft stays
       return {
         ...draft,
         editingExpenseId: expenseId,
+        pendingRateRequest: null,
         // Park the Add draft only on the first edit; a second edit replaces the first's draft
         parkedAddDraft:
           state.editingExpenseId === null
-            ? pickDraft(state)
+            ? parkDraft(state)
             : state.parkedAddDraft,
       };
     }),
@@ -259,6 +299,7 @@ export const useExpenseSheetStore = create<ExpenseSheetState>((set, get) => ({
       return {
         ...(state.parkedAddDraft ?? draftInitialState),
         editingExpenseId: null,
+        pendingRateRequest: null,
         parkedAddDraft: null,
       };
     }),

@@ -279,3 +279,76 @@ describe("the currency lens", () => {
     expect(state().rateInput).toBe("162");
   });
 });
+
+describe("the rate lookup guard", () => {
+  const state = () => useExpenseSheetStore.getState();
+  const currency = (code: string) => {
+    const found = CURRENCY_OPTIONS.find((c) => c.code === code);
+    if (!found) throw new Error(`no currency ${code}`);
+    return found;
+  };
+  const fetched = {
+    kind: "fetched",
+    date: "2026-01-01",
+    fetchedAt: 1,
+  } as const;
+
+  beforeEach(() => {
+    state().setCurrency(currency("JPY"));
+    state().setPaidCurrency(currency("EUR"), "");
+  });
+
+  it("marks the draft loading while a lookup runs", () => {
+    state().beginRateLookup();
+
+    expect(state().rateSource).toEqual({ kind: "loading" });
+  });
+
+  it("applies only the newest request's rate", () => {
+    const a = state().beginRateLookup();
+    const b = state().beginRateLookup();
+
+    expect(state().applyRate(a, "174.18", fetched)).toBe(false);
+    expect(state().rateSource).toEqual({ kind: "loading" });
+    expect(state().applyRate(b, "175", fetched)).toBe(true);
+
+    expect(state().rateInput).toBe("175");
+    expect(state().rateSource).toEqual(fetched);
+    expect(state().pendingRateRequest).toBeNull();
+  });
+
+  it("drops a result that lands after startEdit", () => {
+    const a = state().beginRateLookup();
+    state().startEdit("e1", draftInitialState);
+
+    expect(state().applyRate(a, "174.18", fetched)).toBe(false);
+    expect(state().rateInput).toBe("");
+  });
+
+  it("parks a loading draft as having no rate source", () => {
+    const a = state().beginRateLookup();
+    state().startEdit("e1", draftInitialState);
+    state().endEdit();
+
+    expect(state().paidCurrency?.code).toBe("EUR");
+    expect(state().rateSource).toEqual({ kind: "none" });
+    expect(state().applyRate(a, "174.18", fetched)).toBe(false);
+  });
+
+  it.each([
+    ["resetDraft", () => state().resetDraft()],
+    ["reset", () => state().reset()],
+    ["setDraft", () => state().setDraft(draftInitialState)],
+    [
+      "a pick of the trip currency",
+      () => state().setPaidCurrency(currency("JPY"), ""),
+    ],
+    ["a typed rate", () => state().setRate("160", { kind: "typed" })],
+  ])("drops a pending result after %s", (_, replace) => {
+    const a = state().beginRateLookup();
+    replace();
+
+    expect(state().applyRate(a, "174.18", fetched)).toBe(false);
+    expect(state().pendingRateRequest).toBeNull();
+  });
+});

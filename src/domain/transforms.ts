@@ -1,4 +1,5 @@
 import {
+  ExchangeRateRow,
   ExpenseRevisionRow,
   ExpenseRow,
   ExpenseSplitRow,
@@ -8,6 +9,7 @@ import {
 import { ACTIVITIES } from "@/domain/activities";
 import { CURRENCY_OPTIONS, US_DOLLAR } from "@/domain/currencies";
 import { Trip } from "@/types/TCreateTrip";
+import { ExchangeRate } from "@/types/TExchangeRate";
 import { Expense, ExpensePaid, Member } from "@/types/TExpense";
 import {
   ExpenseRevision,
@@ -114,4 +116,8 @@ export function transformTripWithRelationsRow(
     members: row.members.map(transformMemberRow),
     expenses: row.expenses.map(transformExpenseRow),
   };
+}
+
+export function transformExchangeRateRow(row: ExchangeRateRow): ExchangeRate {
+  return { date: row.date, rate: row.rate, fetchedAt: row.fetchedAt };
 }

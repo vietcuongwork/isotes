@@ -176,3 +176,44 @@ describe("after an edit is saved", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("the amount's error", () => {
+  const euro = { code: "EUR", name: "Euro", symbol: "€", decimalDigits: 2 };
+  const render = () =>
+    renderHook(() =>
+      useAddExpenseBottomSheet({ onClose: jest.fn(), mode: { kind: "add" } }),
+    );
+
+  it("blocks Save while the rate loads, even with a rate in the field", async () => {
+    useExpenseSheetStore.setState({
+      paidCurrency: euro,
+      rateInput: "174.18",
+      rateSource: { kind: "loading" },
+    });
+    const { result } = await render();
+
+    await act(() => result.current.handleSubmit());
+
+    expect(insertExpenseWithSplits).not.toHaveBeenCalled();
+    expect(result.current.amountError).toBe("loading");
+  });
+
+  it("names a missing rate", async () => {
+    useExpenseSheetStore.setState({ paidCurrency: euro, rateInput: "" });
+    const { result } = await render();
+
+    await act(() => result.current.handleSubmit());
+
+    expect(result.current.amountError).toBe("rate");
+  });
+
+  it("names a missing amount, and nothing before a save", async () => {
+    useExpenseSheetStore.setState({ amount: "" });
+    const { result } = await render();
+    expect(result.current.amountError).toBeNull();
+
+    await act(() => result.current.handleSubmit());
+
+    expect(result.current.amountError).toBe("amount");
+  });
+});

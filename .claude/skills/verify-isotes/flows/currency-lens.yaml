@@ -57,15 +57,14 @@ name: currency-lens
 - inputText: "EUR"
 - tapOn: "Euro, EUR, €"
 
-# No euro expense on this trip yet, so the rate sheet opens empty (T20)
+# Online, euro fills today's fetched rate and the sheet stays closed
+# (exchange-rates T16; the empty sheet is checked offline, exchange-rates-offline)
 - extendedWaitUntil:
-    visible: "Exchange rate"
-    timeout: 5000
-- assertVisible: "Type the rate from your bank or card app\\."
-- tapOn:
-    id: "sheet-close"
+    visible: "Saved as ¥0, rate €1 equals ¥.*, edit rate"
+    timeout: 8000
+- waitForAnimationToEnd
+- assertNotVisible: "Exchange rate"
 - assertVisible: "Currency, Euro\\. The trip uses Japanese Yen\\."
-- assertVisible: "Add a rate"
 
 # €20 typed in euros: the placeholder has cents now (T18)
 - tapOn: "0.00"
@@ -77,27 +76,29 @@ name: currency-lens
 - tapOn: "Done"
 - assertVisible: "20"
 
-# Save with no rate: blocked, and the error names the rate (T20)
-- tapOn: "Save expense"
-- assertVisible: "Add a rate to save"
-
-# Rate sheet: a typed rate shows the yen; Close keeps no rate (T19)
-- tapOn: "Add a rate"
+# Rate sheet: a typed rate shows the yen; Close keeps the fetched rate (T19)
+- tapOn: "Saved as .*, rate €1 equals ¥.*, edit rate"
 - assertVisible: "Exchange rate"
 - tapOn: "Japanese Yen per Euro"
 - extendedWaitUntil:
     visible:
       id: "number-pad"
     timeout: 3000
+# Clear the fetched rate: "Delete" alone is the pad's key
+- repeat:
+    times: 10
+    commands:
+      - tapOn: "Delete"
 - inputText: "165.5"
 - assertVisible: "You paid €20\\.00, saved as ¥3,310"
 - assertVisible: "Your rate\\. It is saved with this expense\\."
 - tapOn:
     id: "sheet-close"
-- assertVisible: "Add a rate"
+- assertNotVisible: "Saved as ¥3,310, .*"
+- assertVisible: "Saved as .*, rate €1 equals ¥.*, edit rate"
 
 # Reopen, type 162, Use this rate
-- tapOn: "Add a rate"
+- tapOn: "Saved as .*, rate €1 equals ¥.*, edit rate"
 - assertVisible: "Exchange rate"
 - assertNotVisible: "You paid €20\\.00, saved as ¥3,310"
 - tapOn: "Japanese Yen per Euro"
@@ -105,6 +106,10 @@ name: currency-lens
     visible:
       id: "number-pad"
     timeout: 3000
+- repeat:
+    times: 10
+    commands:
+      - tapOn: "Delete"
 - inputText: "162"
 - assertVisible: "You paid €20\\.00, saved as ¥3,240"
 - tapOn: "Use this rate"
@@ -122,10 +127,32 @@ name: currency-lens
 # Expense 2 (Phase 2): €20 by amounts, You €8 and Ana €12; the split sheet
 # and the summary show euros (T22, T23). Paid in lists euro under "Used on
 # this trip" at expense 1's rate, and the pick opens no rate sheet (T25).
+# Online the pick fetches; 162 is typed back (exchange-rates T16).
 - tapOn: "Add expense"
 - tapOn: "Currency, Japanese Yen, the trip currency\\. Double-tap to change\\."
 - assertVisible: "(?i)used on this trip"
 - tapOn: "Euro, EUR, €1 = ¥162\\.0 · last used"
+# Online, the pick fetches today's rate; 162 is typed back so the yen checks hold
+- extendedWaitUntil:
+    visible: "Saved as ¥0, rate €1 equals ¥.*, edit rate"
+    timeout: 8000
+- waitForAnimationToEnd
+- tapOn: "Saved as .*, rate €1 equals ¥.*, edit rate"
+- extendedWaitUntil:
+    visible: "Exchange rate"
+    timeout: 5000
+- tapOn: "Japanese Yen per Euro"
+- extendedWaitUntil:
+    visible:
+      id: "number-pad"
+    timeout: 3000
+# Clear the fetched rate: "Delete" alone is the pad's key
+- repeat:
+    times: 10
+    commands:
+      - tapOn: "Delete"
+- inputText: "162"
+- tapOn: "Use this rate"
 - extendedWaitUntil:
     visible: "Saved as ¥0, rate €1 equals ¥162\\.0, edit rate"
     timeout: 5000
@@ -190,6 +217,27 @@ name: currency-lens
 - assertVisible: "Japanese Yen, JPY, ¥ · no conversion"
 - assertVisible: "(?i)used on this trip"
 - tapOn: "Euro, EUR, €1 = ¥162\\.0 · last used"
+# Online, the pick fetches today's rate; 162 is typed back so the yen checks hold
+- extendedWaitUntil:
+    visible: "Saved as ¥0, rate €1 equals ¥.*, edit rate"
+    timeout: 8000
+- waitForAnimationToEnd
+- tapOn: "Saved as .*, rate €1 equals ¥.*, edit rate"
+- extendedWaitUntil:
+    visible: "Exchange rate"
+    timeout: 5000
+- tapOn: "Japanese Yen per Euro"
+- extendedWaitUntil:
+    visible:
+      id: "number-pad"
+    timeout: 3000
+# Clear the fetched rate: "Delete" alone is the pad's key
+- repeat:
+    times: 10
+    commands:
+      - tapOn: "Delete"
+- inputText: "162"
+- tapOn: "Use this rate"
 - extendedWaitUntil:
     visible: "Saved as ¥0, rate €1 equals ¥162\\.0, edit rate"
     timeout: 5000
@@ -263,10 +311,30 @@ name: currency-lens
 - tapOn: "Add expense"
 - tapOn: "Currency, Japanese Yen, the trip currency\\. Double-tap to change\\."
 - tapOn: "Euro, EUR, €1 = ¥162\\.0 · last used"
+# Online, the pick fetches today's rate; 162 is typed back so the yen checks hold
+- extendedWaitUntil:
+    visible: "Saved as ¥0, rate €1 equals ¥.*, edit rate"
+    timeout: 8000
+- waitForAnimationToEnd
+- tapOn: "Saved as .*, rate €1 equals ¥.*, edit rate"
+- extendedWaitUntil:
+    visible: "Exchange rate"
+    timeout: 5000
+- tapOn: "Japanese Yen per Euro"
+- extendedWaitUntil:
+    visible:
+      id: "number-pad"
+    timeout: 3000
+# Clear the fetched rate: "Delete" alone is the pad's key
+- repeat:
+    times: 10
+    commands:
+      - tapOn: "Delete"
+- inputText: "162"
+- tapOn: "Use this rate"
 - extendedWaitUntil:
     visible: "Saved as ¥0, rate €1 equals ¥162\\.0, edit rate"
     timeout: 5000
-- waitForAnimationToEnd
 - tapOn: "0.00"
 - extendedWaitUntil:
     visible:

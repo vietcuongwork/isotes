@@ -1,17 +1,12 @@
 import CurrencyPickerBottomSheet, {
   CurrencyPickerSection,
 } from "@/components/currency-picker/CurrencyPickerBottomSheet";
-import {
-  formatRate,
-  getTripPaidCurrencies,
-  RATE_MAX_DECIMALS,
-} from "@/domain/currencyLens";
+import { formatRate, getTripPaidCurrencies } from "@/domain/currencyLens";
 import {
   selectLensCurrency,
   useExpenseSheetStore,
 } from "@/stores/useExpenseSheetStore";
 import { Currency } from "@/types/TCreateTrip";
-import { formatAmountInput } from "@/utils/currency";
 import { ReactElement } from "react";
 
 interface PaidInBottomSheetProps {
@@ -19,8 +14,8 @@ interface PaidInBottomSheetProps {
   onClose: () => void;
   /** Runs once the sheet has finished closing. */
   onAfterClose: () => void;
-  /** After a new pick; needsRate when it's foreign and no rate is known. */
-  onPicked: (needsRate: boolean) => void;
+  /** After a new pick; foreign when it isn't the trip currency. */
+  onPicked: (foreign: boolean) => void;
 }
 
 /** The amount chip's picker: the currency the expense was paid in. */
@@ -60,16 +55,11 @@ export default function PaidInBottomSheet(
   }
 
   // A pick of the current currency only closes (the picker closes itself).
-  // A foreign pick starts from the trip's last rate for it, else empty.
+  // A foreign pick starts empty; the opener looks its rate up.
   const handleSelect = (currency: Currency) => {
     if (currency.code === lensCode) return;
-    const lastRate = used.find((u) => u.currency.code === currency.code)?.rate;
-    const startingRateInput =
-      lastRate === undefined
-        ? ""
-        : formatAmountInput(String(lastRate), RATE_MAX_DECIMALS);
-    setPaidCurrency(currency, startingRateInput);
-    onPicked(currency.code !== trip.code && startingRateInput === "");
+    setPaidCurrency(currency, "");
+    onPicked(currency.code !== trip.code);
   };
 
   return (

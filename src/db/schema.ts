@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   index,
   integer,
+  primaryKey,
   real,
   sqliteTable,
   text,
@@ -151,3 +152,27 @@ export const expenseRevisions = sqliteTable(
 
 //NOTE - shape of a row you SELECT
 export type ExpenseRevisionRow = typeof expenseRevisions.$inferSelect;
+
+// One row per pair per date, never pruned (Feat_exchange-rates_spec)
+export const exchangeRates = sqliteTable(
+  "exchange_rates",
+  {
+    paidCurrencyCode: text("paid_currency_code").notNull(),
+    tripCurrencyCode: text("trip_currency_code").notNull(),
+    // YYYY-MM-DD the app asked for: the expense's date, capped at today
+    date: text("date").notNull(),
+    rate: real("rate").notNull(),
+    // ms, for the 60-minute rule on today's row
+    fetchedAt: integer("fetched_at").notNull(),
+  },
+  (t) => [
+    primaryKey({
+      columns: [t.paidCurrencyCode, t.tripCurrencyCode, t.date],
+    }),
+  ],
+);
+
+//NOTE - shape of a row you SELECT
+export type ExchangeRateRow = typeof exchangeRates.$inferSelect;
+//NOTE - shape you pass to INSERT
+export type NewExchangeRate = typeof exchangeRates.$inferInsert;

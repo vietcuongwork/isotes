@@ -19,6 +19,7 @@ import AmountField from "./amount/AmountField";
 import AddDateBottomSheet from "@/features/addExpense/date/components/AddDateBottomSheet";
 import PaidInBottomSheet from "@/features/addExpense/currency/components/PaidInBottomSheet";
 import ExchangeRateBottomSheet from "@/features/addExpense/rate/components/ExchangeRateBottomSheet";
+import { refreshStartingRate } from "@/features/addExpense/rate/helpers/refreshStartingRate";
 import DescriptionField from "./description/DescriptionField";
 import PaidAndSplitSection from "./PaidAndSplitSection";
 import RestoredDraftBanner from "./RestoredDraftBanner";
@@ -96,7 +97,6 @@ function AddExpenseContent(props: {
     handleSubmit,
     isSaveDisabled,
     amountError,
-    rateError,
     isDraftRestored,
     isStartOverDialogOpen,
     handleStartOver,
@@ -110,9 +110,10 @@ function AddExpenseContent(props: {
   const [isDateOpen, setDateOpen] = useState(false);
   const [isPaidInOpen, setPaidInOpen] = useState(false);
   const [isRateOpen, setRateOpen] = useState(false);
-  // Two modal sheets can't present at once, so a pick that needs a rate opens
-  // the rate sheet once Paid in has finished closing
+  // Two modal sheets can't present at once, so a lookup that finds no rate
+  // before Paid in has finished closing opens the rate sheet after it
   const rateAfterPaidInRef = useRef(false);
+  const isPaidInClosedRef = useRef(true);
 
   // No Keyboard.dismiss() before opening anything: a tap outside a text input
   // already closes either keyboard, and opening a sheet blurs the field (B10)
@@ -123,6 +124,7 @@ function AddExpenseContent(props: {
 
   const handleCurrencyPress = () => {
     setActivityPickerOpen(false);
+    isPaidInClosedRef.current = false;
     setPaidInOpen(true);
   };
 
@@ -132,9 +134,21 @@ function AddExpenseContent(props: {
   };
 
   const handlePaidInAfterClose = () => {
+    isPaidInClosedRef.current = true;
     if (!rateAfterPaidInRef.current) return;
     rateAfterPaidInRef.current = false;
     setRateOpen(true);
+  };
+
+  // A foreign pick looks its rate up; only "none" opens the empty rate sheet
+  const handlePaidInPicked = (foreign: boolean) => {
+    rateAfterPaidInRef.current = false;
+    if (!foreign) return;
+    void refreshStartingRate().then((source) => {
+      if (source?.kind !== "none") return;
+      if (isPaidInClosedRef.current) setRateOpen(true);
+      else rateAfterPaidInRef.current = true;
+    });
   };
 
   return (
@@ -152,7 +166,6 @@ function AddExpenseContent(props: {
           <View className="gap-space-4 px-space-5 pt-space-4">
             <AmountField
               error={amountError}
-              rateError={rateError}
               onFocus={() => setActivityPickerOpen(false)}
               onCurrencyPress={handleCurrencyPress}
               onRatePress={handleRatePress}
@@ -213,9 +226,7 @@ function AddExpenseContent(props: {
         visible={isPaidInOpen}
         onClose={() => setPaidInOpen(false)}
         onAfterClose={handlePaidInAfterClose}
-        onPicked={(needsRate) => {
-          rateAfterPaidInRef.current = needsRate;
-        }}
+        onPicked={handlePaidInPicked}
       />
       <ExchangeRateBottomSheet
         visible={isRateOpen}

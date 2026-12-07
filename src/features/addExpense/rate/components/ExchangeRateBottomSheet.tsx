@@ -16,9 +16,11 @@ import {
 import { colors } from "@/themes/color";
 import { textStyle } from "@/themes/typography";
 import { formatDisplayAmount, parseAmountInput } from "@/utils/currency";
+import { toDateId } from "@marceloterreiro/flash-calendar";
 import { ReactElement, useState } from "react";
 import { Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { getRateNote } from "../helpers/rateCopy";
 
 interface ExchangeRateBottomSheetProps {
   visible: boolean;
@@ -73,6 +75,7 @@ function ExchangeRateContent(props: { onClose: () => void }): ReactElement {
   const { onClose } = props;
 
   const rateInput = useExpenseSheetStore((s) => s.rateInput);
+  const rateSource = useExpenseSheetStore((s) => s.rateSource);
   const setRate = useExpenseSheetStore((s) => s.setRate);
   const amount = useExpenseSheetStore((s) => s.amount);
   const trip = useExpenseSheetStore((s) => s.currency);
@@ -87,6 +90,12 @@ function ExchangeRateContent(props: { onClose: () => void }): ReactElement {
     paid.symbol,
     paid.decimalDigits,
   );
+  const note = getRateNote({
+    source: rateSource,
+    edited: text !== rateInput,
+    hasRate: rate !== null,
+    today: toDateId(new Date()),
+  });
   const savedLabel =
     rate === null
       ? "—"
@@ -128,11 +137,7 @@ function ExchangeRateContent(props: { onClose: () => void }): ReactElement {
           </View>
         </View>
 
-        <Text className="text-ink-500 text-caption">
-          {rate === null
-            ? "Type the rate from your bank or card app."
-            : "Your rate. It is saved with this expense."}
-        </Text>
+        <Text className="text-ink-500 text-caption">{note.text}</Text>
 
         <RateSummary paidLabel={paidLabel} savedLabel={savedLabel} />
 

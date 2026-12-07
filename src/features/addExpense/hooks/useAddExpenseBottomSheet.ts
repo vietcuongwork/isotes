@@ -18,6 +18,9 @@ import {
 
 const today = toDateId(new Date());
 
+// Which message the amount's error line shows
+export type AmountError = "amount" | "rate" | "loading" | null;
+
 // What an edit save came to. The sheet acts on it once it has finished closing
 export type EditSaveResult =
   { kind: "updated"; expenseId: string; title: string } | { kind: "not-found" };
@@ -76,6 +79,17 @@ export default function useAddExpenseBottomSheet(
   const [isStartOverDialogOpen, setStartOverDialogOpen] = useState(false);
 
   const errors = validateExpenseSheet({ ...draft, ...context });
+  // Save waits for the lookup, even over a rate already in the field (spec, "While the fetch runs")
+  const isRateLoading = draft.rateSource.kind === "loading";
+  const amountError: AmountError = !hasAttemptedSubmit
+    ? null
+    : isRateLoading
+      ? "loading"
+      : errors.rate
+        ? "rate"
+        : errors.amount
+          ? "amount"
+          : null;
 
   // A second tap while the insert is pending would save the expense twice
   const isSavingRef = useRef(false);
@@ -83,7 +97,7 @@ export default function useAddExpenseBottomSheet(
   const handleSubmit = async () => {
     if (isSavingRef.current || isSaveDisabled) return;
     setHasAttemptedSubmit(true);
-    if (Object.values(errors).some(Boolean)) return;
+    if (isRateLoading || Object.values(errors).some(Boolean)) return;
 
     const tripId = members[0]?.tripId;
     if (!tripId) return;
@@ -137,8 +151,7 @@ export default function useAddExpenseBottomSheet(
     setActivityPickerOpen,
     handleSubmit,
     isSaveDisabled,
-    amountError: hasAttemptedSubmit && (errors.amount || errors.rate),
-    rateError: hasAttemptedSubmit && errors.rate,
+    amountError,
     isDraftRestored,
     isStartOverDialogOpen,
     handleStartOver,
