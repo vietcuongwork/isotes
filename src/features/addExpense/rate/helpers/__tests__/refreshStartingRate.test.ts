@@ -182,4 +182,24 @@ describe("refreshStartingRate", () => {
       expect.objectContaining({ paidCurrencyCode: "EUR", rate: 174.18 }),
     );
   });
+
+  it("drops the first result when the date changes mid-fetch, but caches it", async () => {
+    let settleFirst: (r: FetchRateResult) => void = () => {};
+    fetchRateMock
+      .mockReturnValueOnce(new Promise((resolve) => (settleFirst = resolve)))
+      .mockResolvedValueOnce({ kind: "ok", rate: 173.5 });
+
+    state().setPaidCurrency(currency("EUR"), "");
+    const first = refreshStartingRate();
+    state().setDate("2026-12-06");
+    const second = await refreshStartingRate();
+    settleFirst({ kind: "ok", rate: 174.18 });
+
+    await expect(first).resolves.toBeNull();
+    expect(second).toMatchObject({ kind: "fetched", date: "2026-12-06" });
+    expect(state().rateInput).toBe("173.5");
+    expect(upsertMock).toHaveBeenCalledWith(
+      expect.objectContaining({ date: "2026-12-07", rate: 174.18 }),
+    );
+  });
 });
