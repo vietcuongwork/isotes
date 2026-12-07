@@ -207,3 +207,84 @@ name: currency-lens
 - extendedWaitUntil:
     visible: ".*, You paid, ¥1,620.*"
     timeout: 5000
+
+# Phase 4: Edit restores expense 2 as typed, €20 by amounts at 162 (T27, T29)
+- tapOn: ".*, You paid, ¥3,240.*¥1,944.*"
+- extendedWaitUntil:
+    visible: "Edit expense"
+    timeout: 5000
+- tapOn: "Edit expense"
+- extendedWaitUntil:
+    visible: "Save changes"
+    timeout: 5000
+# Red state: the Phase 3 build opens with the yen chip and 3,240
+- assertVisible: "Currency, Euro\\. The trip uses Japanese Yen\\."
+- assertVisible: "20\\.00"
+- assertVisible: "Saved as ¥3,240, rate €1 equals ¥162\\.0, edit rate"
+- tapOn: ".*2 of 4 people.*"
+- assertVisible: "12\\.00"
+- assertVisible: "8\\.00"
+- assertVisible: "All €20\\.00 assigned"
+- tapOn:
+    id: "sheet-close"
+
+# The rate 162 → 165.5, then Save changes (T28 writes it)
+- tapOn: "Saved as ¥3,240, rate €1 equals ¥162\\.0, edit rate"
+- extendedWaitUntil:
+    visible: "Exchange rate"
+    timeout: 5000
+- tapOn: "Japanese Yen per Euro"
+- extendedWaitUntil:
+    visible:
+      id: "number-pad"
+    timeout: 3000
+# "162" is three characters; "Delete" alone is the pad's key
+- repeat:
+    times: 3
+    commands:
+      - tapOn:
+          text: "Delete"
+          retryTapIfNoChange: true
+- inputText: "165.5"
+- assertVisible: "You paid €20\\.00, saved as ¥3,310"
+- tapOn: "Use this rate"
+- extendedWaitUntil:
+    visible: "Saved as ¥3,310, rate €1 equals ¥165\\.5, edit rate"
+    timeout: 5000
+- tapOn: "Save changes"
+- extendedWaitUntil:
+    notVisible: "Save changes"
+    timeout: 5000
+- assertVisible: ".*¥3,310.*"
+- tapOn: "Back"
+
+# A draft in euros survives closing the sheet (criterion 15). The starting
+# rate is the newest expense's (expense 3, at 162), not the edited one's.
+- tapOn: "Add expense"
+- tapOn: "Currency, Japanese Yen, the trip currency\\. Double-tap to change\\."
+- tapOn: "Euro, EUR, €1 = ¥162\\.0 · last used"
+- extendedWaitUntil:
+    visible: "Saved as ¥0, rate €1 equals ¥162\\.0, edit rate"
+    timeout: 5000
+- waitForAnimationToEnd
+- tapOn: "0.00"
+- extendedWaitUntil:
+    visible:
+      id: "number-pad"
+    timeout: 3000
+- inputText: "5"
+- tapOn: "Done"
+- assertVisible: "Saved as ¥810, rate €1 equals ¥162\\.0, edit rate"
+- tapOn:
+    id: "sheet-close"
+- extendedWaitUntil:
+    notVisible: "Save expense"
+    timeout: 5000
+- tapOn: "Add expense"
+- extendedWaitUntil:
+    visible: "Picked up where you left off"
+    timeout: 5000
+- assertVisible: "Currency, Euro\\. The trip uses Japanese Yen\\."
+- assertVisible: "Saved as ¥810, rate €1 equals ¥162\\.0, edit rate"
+- tapOn:
+    id: "sheet-close"

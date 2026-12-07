@@ -1,4 +1,5 @@
 import { ACTIVITIES } from "@/domain/activities";
+import { CURRENCY_OPTIONS } from "@/domain/currencies";
 import { getDraftFromExpense } from "@/domain/expenseDraft";
 import { resolveSplitAmounts } from "@/features/addExpense/split/helpers/splitHelpers";
 import { Expense, Member, Split, SplitMethod } from "@/types/TExpense";
@@ -116,5 +117,59 @@ describe("getDraftFromExpense", () => {
     expect(draft.amount).toBe(typed);
     expect(draft.splitAmounts).toEqual({ you: typed });
     expect(draft.splitShares).toEqual({ you: 1 });
+  });
+
+  describe("an expense paid in another currency", () => {
+    const euro = CURRENCY_OPTIONS.find((c) => c.code === "EUR")!;
+
+    // €20 at ¥162, split by amounts: Ana €12 (¥1,944), You €8 (¥1,296)
+    function savedInEuros(rate: number): Expense {
+      const expense = saved(3240, "amounts", [
+        ["ana", 1944, null],
+        ["you", 1296, null],
+      ]);
+      const paidAmounts: Record<string, number> = { ana: 12, you: 8 };
+      return {
+        ...expense,
+        splits: expense.splits.map((s) => ({
+          ...s,
+          paidIndividualAmount: paidAmounts[s.memberId],
+        })),
+        paid: { currency: euro, amount: 20, rate },
+      };
+    }
+
+    it("restores the paid currency, the rate and the euro amounts", () => {
+      const draft = getDraftFromExpense(savedInEuros(162), 0);
+
+      expect(draft).toMatchObject({
+        paidCurrency: euro,
+        rateInput: "162",
+        amount: "20.00",
+        splitAmounts: { ana: "12.00", you: "8.00" },
+      });
+    });
+
+    it("types the rate as stored, up to 6 decimals", () => {
+      expect(getDraftFromExpense(savedInEuros(165.5), 0).rateInput).toBe(
+        "165.5",
+      );
+      expect(getDraftFromExpense(savedInEuros(0.005912), 0).rateInput).toBe(
+        "0.005912",
+      );
+    });
+  });
+
+  it("leaves the lens off for an expense paid in the trip currency", () => {
+    const draft = getDraftFromExpense(
+      saved(3240, "equally", [["you", 3240, null]]),
+      0,
+    );
+
+    expect(draft).toMatchObject({
+      paidCurrency: null,
+      rateInput: "",
+      amount: "3,240",
+    });
   });
 });

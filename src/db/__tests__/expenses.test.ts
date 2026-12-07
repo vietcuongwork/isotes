@@ -406,6 +406,86 @@ describe("updateExpenseWithSplits", () => {
     expect(revisions()).toEqual([]);
   });
 
+  describe("the paid columns", () => {
+    const euros = {
+      ...data,
+      amount: 3240,
+      paidCurrencyCode: "EUR",
+      paidAmount: 20,
+      rate: 162,
+    };
+    const euroSplits = [
+      { memberId: "m-t1", individualAmount: 1944, paidIndividualAmount: 12 },
+      { memberId: "m-b", individualAmount: 1296, paidIndividualAmount: 8 },
+    ];
+    const paidColumns = async () => {
+      const [expense] = (await getExpensesByTripId("t1")).filter(
+        (e) => e.id === "e-a",
+      );
+      return {
+        expense: [
+          expense.amount,
+          expense.paidCurrencyCode,
+          expense.paidAmount,
+          expense.rate,
+        ],
+        splits: expense.splits
+          .map((r) => [r.memberId, r.individualAmount, r.paidIndividualAmount])
+          .sort(),
+      };
+    };
+
+    it("clears all four when the expense goes back to the trip currency", async () => {
+      seed();
+      await updateExpenseWithSplits("e-a", euros, euroSplits);
+      expect((await paidColumns()).expense).toEqual([3240, "EUR", 20, 162]);
+
+      await updateExpenseWithSplits(
+        "e-a",
+        { ...data, paidCurrencyCode: null, paidAmount: null, rate: null },
+        [
+          { memberId: "m-t1", individualAmount: 10 },
+          { memberId: "m-b", individualAmount: 20 },
+        ],
+      );
+
+      expect(await paidColumns()).toEqual({
+        expense: [30, null, null, null],
+        splits: [
+          ["m-b", 20, null],
+          ["m-t1", 10, null],
+        ],
+      });
+    });
+
+    it("stores a changed rate with the converted amounts", async () => {
+      seed();
+      await updateExpenseWithSplits("e-a", euros, euroSplits);
+
+      // €20 at 165.5 = ¥3,310: Ana €12 → ¥1,986, Ben €8 → ¥1,324
+      await updateExpenseWithSplits(
+        "e-a",
+        { ...euros, amount: 3310, rate: 165.5 },
+        [
+          {
+            memberId: "m-t1",
+            individualAmount: 1986,
+            paidIndividualAmount: 12,
+          },
+          { memberId: "m-b", individualAmount: 1324, paidIndividualAmount: 8 },
+        ],
+      );
+
+      expect(await paidColumns()).toEqual({
+        expense: [3310, "EUR", 20, 165.5],
+        splits: [
+          ["m-b", 1324, 8],
+          ["m-t1", 1986, 12],
+        ],
+      });
+    });
+  });
+
   it("returns not-found and writes nothing for an unknown id", async () => {
     seed();
     const before = allRows();
