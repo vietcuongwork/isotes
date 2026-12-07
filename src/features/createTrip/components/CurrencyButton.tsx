@@ -2,7 +2,7 @@ import { colors } from "@/themes/color";
 import { Currency } from "@/types/TCreateTrip";
 import { ChevronsUpDown } from "lucide-react-native";
 import { Pressable, Text, View } from "react-native";
-import CurrencyTile from "./CurrencyTile";
+import CurrencyTile from "@/components/currency-picker/CurrencyTile";
 
 interface CurrencyButtonProps {
   value: Currency;

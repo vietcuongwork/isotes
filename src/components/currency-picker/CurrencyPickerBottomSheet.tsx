@@ -7,7 +7,7 @@ import { colors } from "@/themes/color";
 import { textStyle } from "@/themes/typography";
 import { Currency } from "@/types/TCreateTrip";
 import { Search, X } from "lucide-react-native";
-import { useRef, useState } from "react";
+import { ReactNode, useRef, useState } from "react";
 import {
   NativeScrollEvent,
   NativeSyntheticEvent,
@@ -21,33 +21,53 @@ import { CURRENCY_OPTIONS } from "@/domain/currencies";
 import {
   filterCurrencies,
   getPinnedLetter,
-  getRecentCurrencies,
   groupCurrenciesByLetter,
-} from "../helpers/currencyHelpers";
+} from "./currencyPickerHelpers";
 import CurrencyRow from "./CurrencyRow";
-import RecentCurrencyChips from "./RecentCurrencyChips";
+
+export interface CurrencyPickerRow {
+  currency: Currency;
+  caption: string;
+}
+
+export interface CurrencyPickerSection {
+  label: string;
+  rows: CurrencyPickerRow[];
+}
 
 export interface CurrencyPickerBottomSheetProps {
   visible: boolean;
-  selectedCurrency: Currency;
-  /** The trips' currency codes, newest trip first. */
-  codes: string[];
-  onCurrencyChange: (currency: Currency) => void;
+  title: string;
+  closeAccessibilityLabel: string;
+  selectedCode: string;
+  /** Drawn above the sections; search hides it. */
+  header?: ReactNode;
+  /** A line under the search field. */
+  intro?: string;
+  /** Fixed sections above the A to Z groups; search hides them. */
+  sections: CurrencyPickerSection[];
+  /** The caption of an A to Z or search row; the symbol when omitted. */
+  getCaption?: (currency: Currency) => string;
+  onSelect: (currency: Currency) => void;
   onClose: () => void;
 }
 
 interface CurrencySheetContentProps {
-  codes: string[];
   selectedCode: string;
+  header?: ReactNode;
+  intro?: string;
+  sections: CurrencyPickerSection[];
+  getCaption: (currency: Currency) => string;
   onSelect: (currency: Currency) => void;
 }
 
 interface CurrencySectionProps {
-  letter: string;
-  currencies: Currency[];
+  label: string;
+  rows: CurrencyPickerRow[];
   selectedCode: string;
   onSelect: (currency: Currency) => void;
-  onHeaderLayout: (letter: string, y: number) => void;
+  /** Only the A to Z sections report their y, for the pinned letter. */
+  onHeaderLayout?: (label: string, y: number) => void;
 }
 
 interface CurrencySearchFieldProps {
@@ -57,6 +77,7 @@ interface CurrencySearchFieldProps {
 
 interface CurrencyResultsProps {
   query: string;
+  getCaption: (currency: Currency) => string;
   selectedCode: string;
   onSelect: (currency: Currency) => void;
   onClear: () => void;
@@ -69,7 +90,6 @@ interface CurrencyNoMatchesProps {
 
 // The Sheet board's top edge sits 100 below the screen's top
 const SHEET_TOP = 100;
-const RECENT_LIMIT = 3;
 const CURRENCY_GROUPS = groupCurrenciesByLetter(CURRENCY_OPTIONS);
 
 const LETTER_HEADER_CLASS =
@@ -84,19 +104,22 @@ const searchTextStyle = {
   fontSize: body.fontSize,
 };
 
+const getSymbol = (currency: Currency) => currency.symbol;
+
 function CurrencySection(props: CurrencySectionProps) {
-  const { letter, currencies, selectedCode, onSelect, onHeaderLayout } = props;
+  const { label, rows, selectedCode, onSelect, onHeaderLayout } = props;
 
   return (
     // The section starts with its header, so its y is the header's y in the list
-    <View onLayout={(e) => onHeaderLayout(letter, e.nativeEvent.layout.y)}>
+    <View onLayout={(e) => onHeaderLayout?.(label, e.nativeEvent.layout.y)}>
       <Text accessibilityRole="header" className={LETTER_HEADER_CLASS}>
-        {letter}
+        {label}
       </Text>
-      {currencies.map((currency) => (
+      {rows.map(({ currency, caption }) => (
         <CurrencyRow
           key={currency.code}
           currency={currency}
+          caption={caption}
           selected={currency.code === selectedCode}
           onPress={() => onSelect(currency)}
         />
@@ -169,7 +192,7 @@ function CurrencyNoMatches(props: CurrencyNoMatchesProps) {
 }
 
 function CurrencyResults(props: CurrencyResultsProps) {
-  const { query, selectedCode, onSelect, onClear } = props;
+  const { query, getCaption, selectedCode, onSelect, onClear } = props;
 
   const results = filterCurrencies(CURRENCY_OPTIONS, query);
 
@@ -186,6 +209,7 @@ function CurrencyResults(props: CurrencyResultsProps) {
         <CurrencyRow
           key={currency.code}
           currency={currency}
+          caption={getCaption(currency)}
           selected={currency.code === selectedCode}
           onPress={() => onSelect(currency)}
         />
@@ -196,14 +220,13 @@ function CurrencyResults(props: CurrencyResultsProps) {
 
 // Its own component so per-open state resets: the sheet unmounts its children while hidden
 function CurrencySheetContent(props: CurrencySheetContentProps) {
-  const { codes, selectedCode, onSelect } = props;
+  const { selectedCode, header, intro, sections, getCaption, onSelect } = props;
 
   const [query, setQuery] = useState("");
   const [pinnedLetter, setPinnedLetter] = useState<string | null>(null);
   const headerYs = useRef(new Map<string, number>());
   const scrollY = useRef(0);
 
-  const recent = getRecentCurrencies(codes, CURRENCY_OPTIONS, RECENT_LIMIT);
   // A query of only spaces still shows the chips and letters, as on the board
   const searching = query.trim() !== "";
 
@@ -232,6 +255,11 @@ function CurrencySheetContent(props: CurrencySheetContentProps) {
   return (
     <View className="flex-1">
       <CurrencySearchField query={query} onChangeQuery={setQuery} />
+      {intro && (
+        <Text className="mx-space-5 mt-space-3 text-ink-500 text-caption">
+          {intro}
+        </Text>
+      )}
 
       {/* List, with the pinned letter placed against its top */}
       <View className="flex-1">
@@ -240,22 +268,31 @@ function CurrencySheetContent(props: CurrencySheetContentProps) {
             {searching ? (
               <CurrencyResults
                 query={query}
+                getCaption={getCaption}
                 selectedCode={selectedCode}
                 onSelect={onSelect}
                 onClear={handleClear}
               />
             ) : (
               <>
-                <RecentCurrencyChips
-                  currencies={recent}
-                  selectedCode={selectedCode}
-                  onSelect={onSelect}
-                />
+                {header}
+                {sections.map((section) => (
+                  <CurrencySection
+                    key={section.label}
+                    label={section.label}
+                    rows={section.rows}
+                    selectedCode={selectedCode}
+                    onSelect={onSelect}
+                  />
+                ))}
                 {CURRENCY_GROUPS.map((group) => (
                   <CurrencySection
                     key={group.letter}
-                    letter={group.letter}
-                    currencies={group.currencies}
+                    label={group.letter}
+                    rows={group.currencies.map((currency) => ({
+                      currency,
+                      caption: getCaption(currency),
+                    }))}
                     selectedCode={selectedCode}
                     onSelect={onSelect}
                     onHeaderLayout={handleHeaderLayout}
@@ -285,13 +322,24 @@ function CurrencySheetContent(props: CurrencySheetContentProps) {
 export default function CurrencyPickerBottomSheet(
   props: CurrencyPickerBottomSheetProps,
 ) {
-  const { visible, selectedCurrency, codes, onCurrencyChange, onClose } = props;
+  const {
+    visible,
+    title,
+    closeAccessibilityLabel,
+    selectedCode,
+    header,
+    intro,
+    sections,
+    getCaption = getSymbol,
+    onSelect,
+    onClose,
+  } = props;
 
   const safeAreaInsets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
 
   const handleSelect = (currency: Currency) => {
-    onCurrencyChange(currency);
+    onSelect(currency);
     onClose();
   };
 
@@ -299,15 +347,18 @@ export default function CurrencyPickerBottomSheet(
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title="Currency"
+      title={title}
       showCloseButton
-      closeAccessibilityLabel="Close currency sheet"
+      closeAccessibilityLabel={closeAccessibilityLabel}
       snapPoints={[windowHeight - SHEET_TOP]}
       safeAreaInsets={safeAreaInsets}
     >
       <CurrencySheetContent
-        codes={codes}
-        selectedCode={selectedCurrency.code}
+        selectedCode={selectedCode}
+        header={header}
+        intro={intro}
+        sections={sections}
+        getCaption={getCaption}
         onSelect={handleSelect}
       />
     </BottomSheet>
