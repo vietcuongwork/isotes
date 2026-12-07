@@ -1,4 +1,6 @@
 import { ACTIVITIES } from "@/domain/activities";
+import { CURRENCY_OPTIONS } from "@/domain/currencies";
+import { formatRate, formatRateValue } from "@/domain/currencyLens";
 import { buildExpenseSnapshot } from "@/domain/expenseRevision";
 import { getOwnerId } from "@/domain/memberHelpers";
 import { getMemberNetForExpense } from "@/domain/tripBalance";
@@ -52,7 +54,17 @@ export interface PersonView {
 
 export type ChangeRow =
   | {
-      kind: "amount" | "description" | "activity" | "date";
+      kind: "amount";
+      // Empty when the total didn't move; `to` then reads "¥3,240, unchanged"
+      from: string;
+      to: string;
+      fromLabel: string;
+      toLabel: string;
+      // What moved under a currency lens: "€20.00 · €1 = ¥162.0 → ¥165.5"
+      cause?: string;
+    }
+  | {
+      kind: "description" | "activity" | "date";
       from: string;
       to: string;
       fromLabel: string;
@@ -89,6 +101,7 @@ export interface PositionLine {
 
 // The kinds shown as plain old and new text
 export type TextChangeRow = Extract<ChangeRow, { fromLabel: string }>;
+export type AmountChangeRowData = Extract<ChangeRow, { kind: "amount" }>;
 
 interface ChangeContext {
   members: Member[];
@@ -131,7 +144,13 @@ export function getLiveSnapshot(
   members: Member[],
 ): ExpenseSnapshot {
   return buildExpenseSnapshot(
-    { ...expense, activityId: expense.activity.id },
+    {
+      ...expense,
+      activityId: expense.activity.id,
+      paidCurrencyCode: expense.paid?.currency.code ?? null,
+      paidAmount: expense.paid?.amount ?? null,
+      rate: expense.paid?.rate ?? null,
+    },
     expense.splits,
     members,
   );
@@ -172,12 +191,23 @@ export function resolvePerson(
   };
 }
 
+// The typed value a split method compares: under a lens, the amounts typed in
+// the paid currency, so a new rate alone never moves the split
+function getTypedField(snapshot: ExpenseSnapshot) {
+  if (snapshot.splitMethod === "shares") return "shares";
+  return snapshot.paidCurrencyCode === null
+    ? "individualAmount"
+    : "paidIndividualAmount";
+}
+
 // A new method, or the same method with a typed value changed for someone in both.
-// "equally" has no typed value: a new total or new people already name their own kind
+// "equally" has no typed value: a new total or new people already name their own kind.
+// Across two paid currencies the typed values can't be compared, so only the method counts
 function isSplitChanged(a: ExpenseSnapshot, b: ExpenseSnapshot): boolean {
   if (a.splitMethod !== b.splitMethod) return true;
   if (a.splitMethod === "equally") return false;
-  const field = a.splitMethod === "amounts" ? "individualAmount" : "shares";
+  if (a.paidCurrencyCode !== b.paidCurrencyCode) return false;
+  const field = getTypedField(a);
   return b.splits.some((after) => {
     const before = a.splits.find((s) => s.memberId === after.memberId);
     return before !== undefined && before[field] !== after[field];
@@ -192,12 +222,23 @@ function isPeopleChanged(a: ExpenseSnapshot, b: ExpenseSnapshot): boolean {
   );
 }
 
+// The total, or what it was typed as: currency, paid amount and rate are part
+// of the amount kind (spec, Edit history)
+function isAmountChanged(a: ExpenseSnapshot, b: ExpenseSnapshot): boolean {
+  return (
+    a.amount !== b.amount ||
+    a.paidCurrencyCode !== b.paidCurrencyCode ||
+    a.paidAmount !== b.paidAmount ||
+    a.rate !== b.rate
+  );
+}
+
 export function getChangedKinds(
   a: ExpenseSnapshot,
   b: ExpenseSnapshot,
 ): ChangeKind[] {
   const changed: [ChangeKind, boolean][] = [
-    ["amount", a.amount !== b.amount],
+    ["amount", isAmountChanged(a, b)],
     ["split", isSplitChanged(a, b)],
     ["people", isPeopleChanged(a, b)],
     ["paidBy", a.paidByMemberId !== b.paidByMemberId],
@@ -255,6 +296,93 @@ function getPeopleText(
   return `${a.splits.length} → ${b.splits.length} · ${moves.join(", ")}`;
 }
 
+interface PaidVersion {
+  currency: Currency;
+  amount: number;
+  rate: number;
+}
+
+// The version's lens; null in the trip currency, or for a code the app no longer knows
+function getPaidVersion(snapshot: ExpenseSnapshot): PaidVersion | null {
+  const { paidCurrencyCode, paidAmount, rate } = snapshot;
+  if (paidCurrencyCode === null || paidAmount === null || rate === null)
+    return null;
+  const currency = CURRENCY_OPTIONS.find((c) => c.code === paidCurrencyCode);
+  return currency ? { currency, amount: paidAmount, rate } : null;
+}
+
+// A rate as typed, every stored decimal: 162 → "¥162", 162.001 → "¥162.001"
+function formatStoredRate(rate: number, trip: Currency): string {
+  const decimals = String(rate).split(".")[1]?.length ?? 0;
+  return formatDisplayAmount(rate, trip.symbol, decimals);
+}
+
+// The two trip sides of a rate change, as stored when the 4-digit forms match
+function formatRatePair(
+  a: number,
+  b: number,
+  trip: Currency,
+): [string, string] {
+  const from = formatRateValue(a, trip);
+  const to = formatRateValue(b, trip);
+  if (from !== to || a === b) return [from, to];
+  return [formatStoredRate(a, trip), formatStoredRate(b, trip)];
+}
+
+// The Amount row's second line: what moved under a currency lens. Null when
+// neither version was paid in another currency (spec, Edit history)
+export function getAmountCause(
+  a: ExpenseSnapshot,
+  b: ExpenseSnapshot,
+  trip: Currency,
+): string | null {
+  const before = getPaidVersion(a);
+  const after = getPaidVersion(b);
+  const paidMoney = (paid: PaidVersion) =>
+    formatMoney(paid.amount, paid.currency);
+  if (!before)
+    return after
+      ? `Paid in ${trip.name} → ${paidMoney(after)} at ${formatRateValue(after.rate, trip)}`
+      : null;
+  if (!after)
+    return `${paidMoney(before)} at ${formatRateValue(before.rate, trip)} → Paid in ${trip.name}`;
+
+  const [rateFrom, rateTo] = formatRatePair(before.rate, after.rate, trip);
+  if (before.currency.code !== after.currency.code)
+    return `${paidMoney(before)} → ${paidMoney(after)} · rate ${rateFrom} → ${rateTo}`;
+  const amountMoved = before.amount !== after.amount;
+  const rateMoved = before.rate !== after.rate;
+  if (amountMoved && rateMoved)
+    return `${paidMoney(before)} → ${paidMoney(after)} · ${rateFrom} → ${rateTo}`;
+  if (amountMoved)
+    return `${paidMoney(before)} → ${paidMoney(after)} · ${formatRate(after.rate, after.currency, trip)}`;
+  const rateBefore = `${before.currency.symbol}1 = ${rateFrom}`;
+  if (rateMoved) return `${paidMoney(before)} · ${rateBefore} → ${rateTo}`;
+  return `${paidMoney(before)} · ${rateBefore}`;
+}
+
+// The total before → after, or once when only what it was typed as moved
+function getAmountRow(
+  a: ExpenseSnapshot,
+  b: ExpenseSnapshot,
+  currency: Currency,
+): ChangeRow {
+  const cause = getAmountCause(a, b, currency);
+  const from = formatMoney(a.amount, currency);
+  const to = formatMoney(b.amount, currency);
+  const row: AmountChangeRowData =
+    a.amount === b.amount
+      ? {
+          kind: "amount",
+          from: "",
+          to: `${to}, unchanged`,
+          fromLabel: "",
+          toLabel: `${to}, unchanged`,
+        }
+      : { kind: "amount", from, to, fromLabel: from, toLabel: to };
+  return cause === null ? row : { ...row, cause };
+}
+
 function getChangeRow(
   kind: ChangeKind,
   a: ExpenseSnapshot,
@@ -263,7 +391,7 @@ function getChangeRow(
 ): ChangeRow {
   const { members, snapshots, currency, now } = context;
   const textRow = (
-    textKind: "amount" | "description" | "activity" | "date",
+    textKind: "description" | "activity" | "date",
     read: (version: ExpenseSnapshot) => string,
   ): ChangeRow => {
     const from = read(a);
@@ -279,7 +407,7 @@ function getChangeRow(
 
   switch (kind) {
     case "amount":
-      return textRow(kind, (v) => formatMoney(v.amount, currency));
+      return getAmountRow(a, b, currency);
     case "description":
       return textRow(kind, (v) => v.description ?? "");
     case "activity":

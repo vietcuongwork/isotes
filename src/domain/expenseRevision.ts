@@ -8,12 +8,17 @@ interface SnapshotExpense {
   date: string;
   splitMethod: SplitMethod;
   paidByMemberId: string;
+  // The currency lens; omitted or null when paid in the trip currency
+  paidCurrencyCode?: string | null;
+  paidAmount?: number | null;
+  rate?: number | null;
 }
 
 interface SnapshotSplit {
   memberId: string;
   individualAmount: number;
   shares?: number | null;
+  paidIndividualAmount?: number | null;
 }
 
 export function buildExpenseSnapshot(
@@ -26,17 +31,21 @@ export function buildExpenseSnapshot(
     ...splits.map((split) => split.memberId),
   ]);
   return {
-    version: 1,
+    version: 2,
     amount: expense.amount,
     description: expense.description || null,
     activityId: expense.activityId,
     date: expense.date,
     splitMethod: expense.splitMethod,
     paidByMemberId: expense.paidByMemberId,
+    paidCurrencyCode: expense.paidCurrencyCode ?? null,
+    paidAmount: expense.paidAmount ?? null,
+    rate: expense.rate ?? null,
     splits: splits.map((split) => ({
       memberId: split.memberId,
       individualAmount: split.individualAmount,
       shares: split.shares ?? null,
+      paidIndividualAmount: split.paidIndividualAmount ?? null,
     })),
     people: people
       .filter((person) => namedIds.has(person.id))
@@ -53,9 +62,17 @@ function comparable(snapshot: ExpenseSnapshot): string {
     snapshot.date,
     snapshot.splitMethod,
     snapshot.paidByMemberId,
+    snapshot.paidCurrencyCode,
+    snapshot.paidAmount,
+    snapshot.rate,
     [...snapshot.splits]
       .sort((a, b) => a.memberId.localeCompare(b.memberId))
-      .map((s) => [s.memberId, s.individualAmount, s.shares]),
+      .map((s) => [
+        s.memberId,
+        s.individualAmount,
+        s.shares,
+        s.paidIndividualAmount,
+      ]),
   ]);
 }
 

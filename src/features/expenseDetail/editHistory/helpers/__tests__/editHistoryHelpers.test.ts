@@ -1,6 +1,7 @@
 import { ACTIVITIES } from "@/domain/activities";
 import {
   ChangeKind,
+  getAmountCause,
   getChangedKinds,
   getChangeRows,
   getLiveSnapshot,
@@ -34,16 +35,20 @@ const split = (
   memberId: string,
   individualAmount: number,
   shares: number | null = null,
-) => ({ memberId, individualAmount, shares });
+  paidIndividualAmount: number | null = null,
+) => ({ memberId, individualAmount, shares, paidIndividualAmount });
 
 const snapshot = (over: Partial<ExpenseSnapshot> = {}): ExpenseSnapshot => ({
-  version: 1,
+  version: 2,
   amount: 24800,
   description: "Dinner",
   activityId: "food",
   date: "2026-10-12",
   splitMethod: "equally",
   paidByMemberId: "you",
+  paidCurrencyCode: null,
+  paidAmount: null,
+  rate: null,
   splits: [split("you", 8268), split("ana", 8266), split("ben", 8266)],
   people: [],
   ...over,
@@ -163,6 +168,62 @@ describe("getChangedKinds", () => {
       ["amount", "people"],
     ],
   ])("names the %s change", (_, a, b, kinds) => {
+    expect(getChangedKinds(a, b)).toEqual(kinds);
+  });
+
+  // €20 on a yen trip, split by amounts: you €8, Ana €12
+  const euros = (rate: number, you: number, ana: number) =>
+    snapshot({
+      amount: you + ana,
+      splitMethod: "amounts",
+      paidCurrencyCode: "EUR",
+      paidAmount: 20,
+      rate,
+      splits: [split("you", you, null, 8), split("ana", ana, null, 12)],
+    });
+
+  it.each<[string, ExpenseSnapshot, ExpenseSnapshot, string[]]>([
+    [
+      "rate-only change to a split by amounts",
+      euros(162, 1296, 1944),
+      euros(165.5, 1324, 1986),
+      ["amount"],
+    ],
+    [
+      "rate-only change that keeps the total",
+      euros(162, 1296, 1944),
+      euros(162.001, 1296, 1944),
+      ["amount"],
+    ],
+    [
+      "typed euro amount moved",
+      euros(162, 1296, 1944),
+      snapshot({
+        ...euros(162, 1296, 1944),
+        splits: [split("you", 1620, null, 10), split("ana", 1620, null, 10)],
+      }),
+      ["split"],
+    ],
+    [
+      "currency change with the same total",
+      snapshot({
+        amount: 3240,
+        splitMethod: "amounts",
+        splits: [split("you", 1296), split("ana", 1944)],
+      }),
+      euros(162, 1296, 1944),
+      ["amount"],
+    ],
+    [
+      "currency change with a new method",
+      snapshot({
+        amount: 3240,
+        splits: [split("you", 1620), split("ana", 1620)],
+      }),
+      euros(162, 1296, 1944),
+      ["amount", "split"],
+    ],
+  ])("names the %s under the lens", (_, a, b, kinds) => {
     expect(getChangedKinds(a, b)).toEqual(kinds);
   });
 });
@@ -348,6 +409,74 @@ describe("resolvePerson", () => {
   });
 });
 
+describe("getAmountCause", () => {
+  const trip: Currency = {
+    name: "Japanese Yen",
+    code: "JPY",
+    symbol: "¥",
+    decimalDigits: 0,
+  };
+  const paid = (
+    paidCurrencyCode: string,
+    paidAmount: number,
+    rate: number,
+    amount: number,
+  ) => snapshot({ amount, paidCurrencyCode, paidAmount, rate });
+  const inYen = snapshot({ amount: 3240 });
+
+  // The spec's table (Edit history), one row each
+  it.each<[string, ExpenseSnapshot, ExpenseSnapshot, string]>([
+    [
+      "paid amount €20 → €25",
+      paid("EUR", 20, 162, 3240),
+      paid("EUR", 25, 162, 4050),
+      "€20.00 → €25.00 · €1 = ¥162.0",
+    ],
+    [
+      "rate 162 → 165.5",
+      paid("EUR", 20, 162, 3240),
+      paid("EUR", 20, 165.5, 3310),
+      "€20.00 · €1 = ¥162.0 → ¥165.5",
+    ],
+    [
+      "currency € → ₩ and the amount",
+      paid("EUR", 20, 162, 3240),
+      paid("KRW", 20000, 0.1093, 2186),
+      "€20.00 → ₩20,000 · rate ¥162.0 → ¥0.1093",
+    ],
+    [
+      "amount and rate",
+      paid("EUR", 20, 162, 3240),
+      paid("EUR", 25, 165.5, 4138),
+      "€20.00 → €25.00 · ¥162.0 → ¥165.5",
+    ],
+    [
+      "trip currency → euro",
+      inYen,
+      paid("EUR", 20, 162, 3240),
+      "Paid in Japanese Yen → €20.00 at ¥162.0",
+    ],
+    [
+      "rate 162.00 → 162.001, printed as stored",
+      paid("EUR", 20, 162, 3240),
+      paid("EUR", 20, 162.001, 3240),
+      "€20.00 · €1 = ¥162 → ¥162.001",
+    ],
+  ])("describes %s", (_, a, b, line) => {
+    expect(getAmountCause(a, b, trip)).toBe(line);
+  });
+
+  it("describes euro → trip currency", () => {
+    expect(getAmountCause(paid("EUR", 20, 162, 3240), inYen, trip)).toBe(
+      "€20.00 at ¥162.0 → Paid in Japanese Yen",
+    );
+  });
+
+  it("is null when both versions are in the trip currency", () => {
+    expect(getAmountCause(inYen, snapshot({ amount: 4000 }), trip)).toBeNull();
+  });
+});
+
 describe("getChangeRows", () => {
   const rows = (a: ExpenseSnapshot, b: ExpenseSnapshot) =>
     getChangeRows(a, b, {
@@ -368,6 +497,34 @@ describe("getChangeRows", () => {
   it("formats both amounts", () => {
     expect(rows(snapshot(), snapshot({ amount: 30000 }))).toEqual([
       text("amount", "¥24,800", "¥30,000"),
+    ]);
+  });
+
+  it("adds the cause line to the amount row under a lens", () => {
+    const euros = (rate: number, amount: number) =>
+      snapshot({ amount, paidCurrencyCode: "EUR", paidAmount: 20, rate });
+
+    expect(rows(euros(162, 3240), euros(165.5, 3310))).toEqual([
+      {
+        ...text("amount", "¥3,240", "¥3,310"),
+        cause: "€20.00 · €1 = ¥162.0 → ¥165.5",
+      },
+    ]);
+  });
+
+  it("prints an unchanged total once, with the cause", () => {
+    const euros = (rate: number) =>
+      snapshot({ amount: 3240, paidCurrencyCode: "EUR", paidAmount: 20, rate });
+
+    expect(rows(euros(162), euros(162.001))).toEqual([
+      {
+        kind: "amount",
+        from: "",
+        to: "¥3,240, unchanged",
+        fromLabel: "",
+        toLabel: "¥3,240, unchanged",
+        cause: "€20.00 · €1 = ¥162 → ¥162.001",
+      },
     ]);
   });
 

@@ -13,13 +13,28 @@ const snapshot = {
 };
 
 describe("expenseSnapshotSchema", () => {
-  it("parses a full v1 snapshot", () => {
-    expect(expenseSnapshotSchema.parse(snapshot)).toEqual(snapshot);
+  it("parses a full v1 snapshot as version 2, paid in the trip currency", () => {
+    expect(expenseSnapshotSchema.parse(snapshot)).toEqual({
+      ...snapshot,
+      version: 2,
+      paidCurrencyCode: null,
+      paidAmount: null,
+      rate: null,
+      splits: [
+        {
+          memberId: "m-you",
+          individualAmount: 24800,
+          shares: null,
+          paidIndividualAmount: null,
+        },
+      ],
+    });
   });
 
   it.each([
     ["missing splits", { ...snapshot, splits: undefined }],
-    ["version 2", { ...snapshot, version: 2 }],
+    ["version 2 without its paid fields", { ...snapshot, version: 2 }],
+    ["version 3", { ...snapshot, version: 3 }],
     [
       "an unknown color",
       { ...snapshot, people: [{ id: "m-you", name: "You", color: "mud" }] },

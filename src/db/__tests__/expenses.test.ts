@@ -373,14 +373,24 @@ describe("updateExpenseWithSplits", () => {
         expenseId: "e-a",
         createdAt: expect.any(Number),
         snapshot: {
-          version: 1,
+          version: 2,
           amount: 10,
           description: null,
           activityId: "food",
           date: "2026-10-12",
           splitMethod: "equally",
           paidByMemberId: "m-t1",
-          splits: [{ memberId: "m-t1", individualAmount: 10, shares: null }],
+          paidCurrencyCode: null,
+          paidAmount: null,
+          rate: null,
+          splits: [
+            {
+              memberId: "m-t1",
+              individualAmount: 10,
+              shares: null,
+              paidIndividualAmount: null,
+            },
+          ],
           people: [{ id: "m-t1", name: "Ana", color: "sand" }],
         },
       },
@@ -455,6 +465,27 @@ describe("updateExpenseWithSplits", () => {
           ["m-b", 20, null],
           ["m-t1", 10, null],
         ],
+      });
+    });
+
+    it("writes one revision for a rate-only edit that leaves the total unchanged", async () => {
+      seed();
+      await updateExpenseWithSplits("e-a", euros, euroSplits);
+      const before = revisions().length;
+
+      // €20 at 162.001 is ¥3,240.02, still ¥3,240 at 0 decimals
+      await updateExpenseWithSplits(
+        "e-a",
+        { ...euros, rate: 162.001 },
+        euroSplits,
+      );
+
+      const after = revisions();
+      expect(after).toHaveLength(before + 1);
+      expect(after[after.length - 1].snapshot).toMatchObject({
+        amount: 3240,
+        paidCurrencyCode: "EUR",
+        rate: 162,
       });
     });
 

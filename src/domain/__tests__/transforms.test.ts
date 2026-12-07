@@ -15,6 +15,22 @@ const snapshot = {
   people: [{ id: "m-a", name: "Ana", color: "sand" }],
 };
 const row = { id: "r1", expenseId: "e-a", createdAt: 1000, snapshot };
+// The same snapshot as version 2 reads it: paid in the trip currency
+const snapshotV2 = {
+  ...snapshot,
+  version: 2,
+  paidCurrencyCode: null,
+  paidAmount: null,
+  rate: null,
+  splits: [
+    {
+      memberId: "m-a",
+      individualAmount: 12,
+      shares: null,
+      paidIndividualAmount: null,
+    },
+  ],
+};
 
 describe("transformExpenseRevisionRow", () => {
   afterEach(() => jest.restoreAllMocks());
@@ -24,8 +40,35 @@ describe("transformExpenseRevisionRow", () => {
       id: "r1",
       expenseId: "e-a",
       createdAt: 1000,
-      snapshot,
+      snapshot: snapshotV2,
     });
+  });
+
+  it("reads a stored version 1 snapshot as version 2 with the paid fields null", () => {
+    expect(transformExpenseRevisionRow(row)?.snapshot).toEqual(snapshotV2);
+  });
+
+  it("round-trips a version 2 snapshot paid in euros", () => {
+    const euros = {
+      ...snapshotV2,
+      amount: 3240,
+      paidCurrencyCode: "EUR",
+      paidAmount: 20,
+      rate: 162,
+      splitMethod: "amounts",
+      splits: [
+        {
+          memberId: "m-a",
+          individualAmount: 3240,
+          shares: null,
+          paidIndividualAmount: 20,
+        },
+      ],
+    };
+
+    expect(
+      transformExpenseRevisionRow({ ...row, snapshot: euros })?.snapshot,
+    ).toEqual(euros);
   });
 
   it("returns null and warns with the id for a bad snapshot", () => {

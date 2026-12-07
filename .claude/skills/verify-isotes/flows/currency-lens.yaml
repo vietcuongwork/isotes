@@ -288,3 +288,23 @@ name: currency-lens
 - assertVisible: "Saved as ¥810, rate €1 equals ¥162\\.0, edit rate"
 - tapOn:
     id: "sheet-close"
+
+# Phase 5: history explains the rate-only save from Phase 4 (T33, T34, T35).
+# One Amount row in yen with the cause line, and no Split row, though each
+# person's yen share moved (the typed euros didn't)
+- tapOn: ".*, You paid, ¥3,310.*"
+- extendedWaitUntil:
+    visible: "Edited once, edit history"
+    timeout: 5000
+- tapOn: "Edited once, edit history"
+- tapOn: "Amount changed, .*"
+- extendedWaitUntil:
+    visible: "€20\\.00 · €1 = ¥162\\.0 → ¥165\\.5"
+    timeout: 5000
+- assertVisible: "Amount"
+- assertVisible: "¥3,240"
+- assertVisible: "¥3,310"
+# Red state: the Phase 4 build shows a Split row and no cause line
+- assertNotVisible: "Split"
+- tapOn:
+    id: "sheet-close"
