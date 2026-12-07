@@ -37,10 +37,16 @@ export default function PaidInBottomSheet(
   // Every saved expense on the trip counts, the one being edited included
   const used = getTripPaidCurrencies(expenses);
 
+  const tripCaption = `${trip.symbol} · no conversion`;
+  // Search results and A to Z: the trip currency keeps its caption (A to Z
+  // leaves it out), others show their symbol
+  const getCaption = (currency: Currency) =>
+    currency.code === trip.code ? tripCaption : currency.symbol;
+
   const sections: CurrencyPickerSection[] = [
     {
       label: "Trip currency",
-      rows: [{ currency: trip, caption: `${trip.symbol} · no conversion` }],
+      rows: [{ currency: trip, caption: tripCaption }],
     },
   ];
   if (used.length > 0) {
@@ -74,6 +80,7 @@ export default function PaidInBottomSheet(
       selectedCode={lensCode}
       intro={`Expenses always save in ${trip.code}. Pick what you paid in and the app converts it at the rate you set.`}
       sections={sections}
+      getCaption={getCaption}
       excludeCode={trip.code}
       onSelect={handleSelect}
       onClose={onClose}

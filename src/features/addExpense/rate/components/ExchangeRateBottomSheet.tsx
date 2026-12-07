@@ -4,7 +4,11 @@ import {
   BottomSheetScrollView,
   NumberPadInput,
 } from "@/components/sheet-keyboard";
-import { convertToTrip, parseRateInput } from "@/domain/currencyLens";
+import {
+  convertToTrip,
+  parseRateInput,
+  RATE_MAX_DECIMALS,
+} from "@/domain/currencyLens";
 import {
   selectLensCurrency,
   useExpenseSheetStore,
@@ -26,7 +30,6 @@ interface RateSummaryProps {
   savedLabel: string;
 }
 
-const RATE_MAX_DECIMALS = 6;
 const RATE_MAX_INTEGER_DIGITS = 9;
 // The pad slides over a docked sheet, so the sheet is tall enough to keep the
 // field, note, summary and button above it; its top edge matches Paid in's

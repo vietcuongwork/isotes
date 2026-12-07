@@ -51,14 +51,6 @@ const CreateTripForm = forwardRef<CreateTripFormHandle, CreateTripFormProps>(
     };
     const [isCurrencyPickerOpen, setCurrencyPickerOpen] = useState(false);
 
-    const recent = getRecentCurrencies(codes, CURRENCY_OPTIONS, RECENT_LIMIT);
-
-    // The chips sit outside the picker's rows, so they close the sheet themselves
-    const handleChipSelect = (currency: Currency) => {
-      handleCurrencyChange(currency);
-      setCurrencyPickerOpen(false);
-    };
-
     useImperativeHandle(ref, () => ({
       focusFirstErrorField: (errors: FieldErrors<CreateTripFormData>) => {
         const firstErrorField = FIELD_ORDER.find((name) => errors[name]);
@@ -78,6 +70,14 @@ const CreateTripForm = forwardRef<CreateTripFormHandle, CreateTripFormProps>(
         });
       },
     }));
+
+    const recent = getRecentCurrencies(codes, CURRENCY_OPTIONS, RECENT_LIMIT);
+
+    // The chips sit outside the picker's rows, so they close the sheet themselves
+    const handleChipSelect = (currency: Currency) => {
+      handleCurrencyChange(currency);
+      setCurrencyPickerOpen(false);
+    };
 
     return (
       <View className="pt-space-8">
