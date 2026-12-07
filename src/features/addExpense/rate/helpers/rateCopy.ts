@@ -44,6 +44,15 @@ export function getRateNote(params: {
       tone: "muted",
     };
   }
+  if (!edited && source.kind === "fetched") {
+    return {
+      text: `Rate for ${formatNoteDate(source.date, today)}. ${BANK_CAVEAT}`,
+      tone: "muted",
+    };
+  }
+  if (!edited && source.kind === "saved") {
+    return { text: "The rate saved with this expense.", tone: "muted" };
+  }
   if (!edited && source.kind === "cached") {
     const ask =
       date === today

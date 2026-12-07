@@ -99,6 +99,80 @@ describe("getRateNote", () => {
       }),
     ).toEqual({ text: "Your last rate on this trip.", tone: "strong" });
   });
+
+  it("names the date for a rate fetched for an earlier day", () => {
+    expect(
+      getRateNote({
+        source: { kind: "fetched", date: "2026-12-06", fetchedAt: 0 },
+        edited: false,
+        hasRate: true,
+        today,
+        date: "2026-12-06",
+      }),
+    ).toEqual({
+      text: "Rate for Dec 6. Your bank or card may have charged a little more.",
+      tone: "muted",
+    });
+  });
+
+  it("calls Edit's rate the one saved with this expense", () => {
+    expect(
+      getRateNote({
+        source: { kind: "saved" },
+        edited: false,
+        hasRate: true,
+        today,
+        date: today,
+      }),
+    ).toEqual({ text: "The rate saved with this expense.", tone: "muted" });
+  });
+
+  it("calls an edited saved rate yours", () => {
+    expect(
+      getRateNote({
+        source: { kind: "saved" },
+        edited: true,
+        hasRate: true,
+        today,
+        date: today,
+      }),
+    ).toEqual({
+      text: "Your rate. It is saved with this expense.",
+      tone: "muted",
+    });
+  });
+
+  // Sources whose copy doesn't name a date read the same on a back-dated expense
+  it.each([
+    [
+      "trip",
+      { kind: "trip" } as const,
+      "Your last rate on this trip.",
+      "strong",
+    ],
+    [
+      "typed",
+      { kind: "typed" } as const,
+      "Your rate. It is saved with this expense.",
+      "muted",
+    ],
+    [
+      "saved",
+      { kind: "saved" } as const,
+      "The rate saved with this expense.",
+      "muted",
+    ],
+  ])("reads the %s note on an earlier date", (_, source, text, tone) => {
+    expect(
+      getRateNote({
+        source,
+        edited: false,
+        hasRate: true,
+        today,
+        date: "2026-12-06",
+      }),
+    ).toEqual({ text, tone });
+  });
 });
 
 describe("getRateLineLabel", () => {

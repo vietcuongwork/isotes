@@ -1,6 +1,8 @@
 # Run and tree-read commands: ../SKILL.md "Drive" (one driver per session). Needs the network.
-# Proof after a pass (criterion 8): the saved rate equals today's cached EUR/JPY row:
-# scripts/db.sh "SELECT e.rate, (SELECT rate FROM exchange_rates WHERE paid_currency_code='EUR' AND trip_currency_code='JPY' AND date=date('now','localtime')) FROM expenses e WHERE e.trip_id = (SELECT id FROM trips WHERE name LIKE 'Flow exchange-rates %' ORDER BY created_at DESC LIMIT 1)"
+# Proof after a pass (criterion 8): the €20 expense's rate equals today's cached EUR/JPY row,
+# and (criterion 12) the edited €10 one keeps 160.0 with yesterday's date:
+# scripts/db.sh "SELECT e.paid_amount, e.rate, e.date, (SELECT rate FROM exchange_rates WHERE paid_currency_code='EUR' AND trip_currency_code='JPY' AND date=date('now','localtime')) FROM expenses e WHERE e.trip_id = (SELECT id FROM trips WHERE name LIKE 'Flow exchange-rates %' ORDER BY created_at DESC LIMIT 1) ORDER BY e.paid_amount"
+# Count exchange_rates rows before and after a run: the Edit date change adds none.
 appId: com.anonymous.isotes
 name: exchange-rates
 ---
@@ -101,3 +103,88 @@ name: exchange-rates
     visible: ".*, You paid, ¥.*"
     timeout: 5000
 - assertNotVisible: "No expenses yet"
+
+# On Add, a date change looks the rate up again for that date (T28, T29)
+- tapOn: "Add expense"
+- tapOn: "Currency, Japanese Yen, the trip currency\\. Double-tap to change\\."
+- tapOn: "Search currencies"
+- inputText: "EUR"
+- tapOn: "Euro, EUR, €"
+- extendedWaitUntil:
+    visible: "Saved as ¥0, rate €1 equals ¥.*, edit rate"
+    timeout: 8000
+- tapOn: "Date, .*"
+- tapOn: "Yesterday"
+- tapOn:
+    id: "sheet-close"
+# The pick starts the lookup at once, so the line is back only once it lands
+- extendedWaitUntil:
+    visible: "Saved as ¥0, rate €1 equals ¥.*, edit rate"
+    timeout: 8000
+- tapOn: "Saved as ¥0, rate €1 equals ¥.*, edit rate"
+- extendedWaitUntil:
+    visible: "Exchange rate"
+    timeout: 5000
+- assertVisible: "Rate for [A-Z][a-z]{2} \\d{1,2}\\. Your bank or card may have charged a little more\\."
+
+# A typed rate survives a date change (criterion 7)
+- tapOn: "Japanese Yen per Euro"
+- extendedWaitUntil:
+    visible:
+      id: "number-pad"
+    timeout: 3000
+- repeat:
+    times: 10
+    commands:
+      - tapOn: "Delete"
+- inputText: "160"
+- tapOn: "Use this rate"
+- extendedWaitUntil:
+    visible: "Saved as ¥0, rate €1 equals ¥160\\.0, edit rate"
+    timeout: 5000
+- tapOn: "Date, .*"
+- tapOn: "Today"
+- tapOn:
+    id: "sheet-close"
+- waitForAnimationToEnd
+- assertVisible: "Saved as ¥0, rate €1 equals ¥160\\.0, edit rate"
+- assertNotVisible: "Getting the exchange rate"
+
+# €10 saved at the typed 160
+- tapOn: "0.00"
+- extendedWaitUntil:
+    visible:
+      id: "number-pad"
+    timeout: 3000
+- inputText: "10"
+- tapOn: "Done"
+- tapOn: "Save expense"
+- extendedWaitUntil:
+    visible: ".*, You paid, ¥1,600.*"
+    timeout: 5000
+
+# Edit shows the saved rate, and a date change leaves it alone (criterion 12)
+- tapOn: ".*, You paid, ¥1,600.*"
+- tapOn: "Edit expense"
+- extendedWaitUntil:
+    visible: "Save changes"
+    timeout: 5000
+- tapOn: "Saved as ¥1,600, rate €1 equals ¥160\\.0, edit rate"
+- extendedWaitUntil:
+    visible: "Exchange rate"
+    timeout: 5000
+- assertVisible: "The rate saved with this expense\\."
+- assertVisible: "Use the rate for [A-Z][a-z]{2} \\d{1,2} \\(¥.*\\)"
+- tapOn:
+    id: "sheet-close"
+- tapOn: "Date, .*"
+- tapOn: "Yesterday"
+- tapOn:
+    id: "sheet-close"
+- waitForAnimationToEnd
+- assertNotVisible: "Getting the exchange rate"
+- assertVisible: "Saved as ¥1,600, rate €1 equals ¥160\\.0, edit rate"
+- tapOn: "Save changes"
+- extendedWaitUntil:
+    notVisible: "Save changes"
+    timeout: 5000
