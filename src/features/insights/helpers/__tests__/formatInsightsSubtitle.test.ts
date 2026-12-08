@@ -23,6 +23,7 @@ function subtitleFor(dates: string[], today: string): string {
   const view = buildInsightsView({
     expenses: dates.map((date, i) => makeExpense(String(i), date)),
     today,
+    members: [],
   });
   const [year, month, day] = today.split("-").map(Number);
   return formatInsightsSubtitle({

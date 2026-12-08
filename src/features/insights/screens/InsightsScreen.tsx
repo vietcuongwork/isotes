@@ -1,7 +1,10 @@
+import ActivityTile from "@/features/insights/components/ActivityTile";
 import DayBarsTile from "@/features/insights/components/DayBarsTile";
 import InsightsEmpty from "@/features/insights/components/InsightsEmpty";
 import InsightsHeader from "@/features/insights/components/InsightsHeader";
 import InsightsSkeleton from "@/features/insights/components/InsightsSkeleton";
+import OtherCurrencyNote from "@/features/insights/components/OtherCurrencyNote";
+import PeopleSharesTile from "@/features/insights/components/PeopleSharesTile";
 import SpendPairTiles from "@/features/insights/components/SpendPairTiles";
 import SpentSoFarTile from "@/features/insights/components/SpentSoFarTile";
 import TrendPlaceholderTile from "@/features/insights/components/TrendPlaceholderTile";
@@ -80,6 +83,24 @@ export default function InsightsScreen() {
                 currency={trip.currency}
               />
             </>
+          )}
+          {/* Under the Per day and Biggest tiles */}
+          {view && view.kind !== "empty" && view.otherCurrencies && (
+            <OtherCurrencyNote
+              otherCurrencies={view.otherCurrencies}
+              currency={trip.currency}
+            />
+          )}
+          {view && view.kind !== "empty" && (
+            <ActivityTile
+              total={view.series.total}
+              rows={view.activities.rows}
+              more={view.activities.more}
+              currency={trip.currency}
+            />
+          )}
+          {view && view.kind !== "empty" && (
+            <PeopleSharesTile people={view.people} currency={trip.currency} />
           )}
         </ScrollView>
       )}

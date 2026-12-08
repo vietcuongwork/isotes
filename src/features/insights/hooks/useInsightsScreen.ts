@@ -59,7 +59,7 @@ export default function useInsightsScreen() {
   const today = toDateId(new Date());
   const view =
     expensesReadAt && isDelayOver
-      ? buildInsightsView({ expenses, today })
+      ? buildInsightsView({ expenses, today, members })
       : undefined;
 
   if (__DEV__ && error) {
