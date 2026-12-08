@@ -1,3 +1,4 @@
+import { getExpenseTitle } from "@/domain/expenseTitle";
 import { formatExpenseCount } from "@/domain/tripFormat";
 import { formatAverageGap } from "@/features/insights/helpers/formatAverageGap";
 import { formatDayPreviewTitle } from "@/features/insights/helpers/formatDayBarLabel";
@@ -13,11 +14,24 @@ export interface DayPreviewRow {
   activity: Activity;
 }
 
+const MAX_ROWS = 5;
+
 export interface DayPreviewData {
   title: string;
   summary: string;
   rows: DayPreviewRow[];
   moreCount: number;
+}
+
+// Biggest first. sort() is stable and the query lists a day newest first,
+// so a tie keeps the Expenses list's order
+export function sortDayExpenses(
+  expenses: Expense[],
+  dateId: string,
+): Expense[] {
+  return expenses
+    .filter((expense) => expense.date === dateId)
+    .sort((a, b) => b.amount - a.amount);
 }
 
 // Takes the trip's expenses and picks the day's own; only called for a
@@ -29,22 +43,34 @@ export function buildDayPreview(input: {
   average: number;
   currency: Currency;
 }): DayPreviewData {
-  const { dateId, expenses, average, currency } = input;
-  const dayExpenses = expenses.filter((expense) => expense.date === dateId);
+  const { dateId, expenses, members, average, currency } = input;
+  const format = (amount: number) =>
+    formatDisplayAmount(amount, currency.symbol, currency.decimalDigits);
+  const dayExpenses = sortDayExpenses(expenses, dateId);
   const total = dayExpenses.reduce((sum, expense) => sum + expense.amount, 0);
-  const totalText = formatDisplayAmount(
-    total,
-    currency.symbol,
-    currency.decimalDigits,
-  );
+  const rows = dayExpenses.slice(0, MAX_ROWS).map((expense) => {
+    const payer = members.find(
+      (member) => member.id === expense.paidByMemberId,
+    );
+    const meta = payer
+      ? `${expense.activity.label} · ${payer.isOwner ? "You" : payer.name} paid`
+      : expense.activity.label;
+    return {
+      id: expense.id,
+      title: getExpenseTitle(expense),
+      meta,
+      amountText: format(expense.amount),
+      activity: expense.activity,
+    };
+  });
   return {
     title: formatDayPreviewTitle(dateId),
     summary: [
-      totalText,
+      format(total),
       formatExpenseCount(dayExpenses.length),
       formatAverageGap({ total, average, currency }),
     ].join(" · "),
-    rows: [],
-    moreCount: 0,
+    rows,
+    moreCount: Math.max(0, dayExpenses.length - MAX_ROWS),
   };
 }

@@ -176,3 +176,97 @@ describe("buildDayPreview", () => {
     );
   });
 });
+
+describe("buildDayPreview rows", () => {
+  it("lists the five biggest, then counts the rest", () => {
+    const friday = preview("2026-11-20");
+    expect(friday.rows.map((row) => row.title)).toEqual([
+      "Dinner at Ramiro",
+      "Boat tour",
+      "Taxi",
+      "Lunch",
+      "Market",
+    ]);
+    expect(friday.moreCount).toBe(2);
+  });
+
+  it("keeps a tie in the order the list gives it", () => {
+    const lunchFirst = FRIDAY.filter((expense) => expense.id !== "taxi");
+    const taxi = FRIDAY.find((expense) => expense.id === "taxi")!;
+    const lunchIndex = lunchFirst.findIndex((e) => e.id === "lunch");
+    const reordered = [
+      ...lunchFirst.slice(0, lunchIndex + 1),
+      taxi,
+      ...lunchFirst.slice(lunchIndex + 1),
+    ];
+    expect(
+      preview("2026-11-20")
+        .rows.map((row) => row.title)
+        .slice(2, 4),
+    ).toEqual(["Taxi", "Lunch"]);
+    expect(
+      preview("2026-11-20", reordered)
+        .rows.map((row) => row.title)
+        .slice(2, 4),
+    ).toEqual(["Lunch", "Taxi"]);
+  });
+
+  it("names the payer, and You for the owner", () => {
+    const rows = preview("2026-11-20").rows;
+    expect(rows.find((row) => row.id === "lunch")?.meta).toBe(
+      "Food · You paid",
+    );
+    expect(rows.find((row) => row.id === "dinner")?.meta).toBe(
+      "Food · Mai paid",
+    );
+  });
+
+  it("shows the amount in the trip currency for an expense paid in another", () => {
+    const bus: Expense = {
+      ...FRIDAY.find((expense) => expense.id === "bus")!,
+      date: "2026-11-21",
+      paid: {
+        currency: {
+          name: "US Dollar",
+          code: "USD",
+          symbol: "$",
+          decimalDigits: 2,
+        },
+        amount: 12.5,
+        rate: 0.8,
+      },
+    };
+    const saturday = preview("2026-11-21", [SAT_HOTEL, bus]);
+    expect(saturday.rows.map((row) => row.amountText)).toEqual([
+      "€100.00",
+      "€10.00",
+    ]);
+    expect(saturday.summary.startsWith("€110.00 ")).toBe(true);
+  });
+
+  it("drops the payer when the member is missing", () => {
+    const rows = preview("2026-11-20", FRIDAY).rows;
+    const withoutTom = buildDayPreview({
+      dateId: "2026-11-20",
+      expenses: FRIDAY,
+      members: MEMBERS.filter((m) => m.id !== "tom"),
+      average: 100,
+      currency: EUR,
+    }).rows;
+    expect(rows.find((row) => row.id === "taxi")?.meta).toBe(
+      "Transport · Tom paid",
+    );
+    expect(withoutTom.find((row) => row.id === "taxi")?.meta).toBe("Transport");
+  });
+
+  it("titles an expense with no description by its activity", () => {
+    const noName = { ...SUN_COFFEE, description: "" };
+    expect(preview("2026-11-22", [noName]).rows[0].title).toBe("Food");
+  });
+
+  it("gives one row and no more for a single expense", () => {
+    const sunday = preview("2026-11-22");
+    expect(sunday.rows).toHaveLength(1);
+    expect(sunday.moreCount).toBe(0);
+  });
+});
