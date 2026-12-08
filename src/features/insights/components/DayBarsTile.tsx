@@ -24,6 +24,7 @@ interface DayBarsTileProps {
   currency: Currency;
   onPressDay?: (dateId: string) => void;
   getDayPreview: (dateId: string) => DayPreviewData;
+  onShareDay: (dateId: string) => void;
 }
 
 interface DayBarProps {
@@ -33,6 +34,7 @@ interface DayBarProps {
   currency: Currency;
   preview: DayPreviewData;
   onPress?: () => void;
+  onShare: () => void;
 }
 
 interface DayPlotProps {
@@ -46,6 +48,7 @@ interface DayPlotProps {
   labelClassName?: string;
   onPressDay?: (dateId: string) => void;
   getDayPreview: (dateId: string) => DayPreviewData;
+  onShareDay: (dateId: string) => void;
 }
 
 // NOTE - no token for the 96 chart height, falling back to a constant (spec "Tokens")
@@ -56,7 +59,8 @@ const DASH = "4 4";
 const MAX_FITTED_DAYS = 7;
 
 function DayBar(props: DayBarProps) {
-  const { day, height, isHighlighted, currency, preview, onPress } = props;
+  const { day, height, isHighlighted, currency, preview, onPress, onShare } =
+    props;
   const amountText = formatDisplayAmount(
     day.total,
     currency.symbol,
@@ -73,12 +77,24 @@ function DayBar(props: DayBarProps) {
             systemImage="list.bullet.rectangle"
             onPress={onPress}
           />
+          <Button
+            label="Share this day"
+            systemImage="square.and.arrow.up"
+            onPress={onShare}
+          />
         </ContextMenu.Items>
         <ContextMenu.Trigger>
           <RNHostView>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={formatDayBarLabel(day.dateId, amountText)}
+              // VoiceOver gets the menu's share as a custom action on the bar
+              accessibilityActions={[
+                { name: "share", label: "Share this day" },
+              ]}
+              onAccessibilityAction={(event) => {
+                if (event.nativeEvent.actionName === "share") onShare();
+              }}
               onPress={onPress}
               // NOTE - no token for the bar's 4 bottom corners, falling back to rounded-b-[4px]
               className={cn(
@@ -135,6 +151,7 @@ function DayPlot(props: DayPlotProps) {
     labelClassName,
     onPressDay,
     getDayPreview,
+    onShareDay,
   } = props;
   const biggestDay = Math.max(...series.days.map((day) => day.total));
   const averageBottom = (series.average / biggestDay) * CHART_HEIGHT;
@@ -155,6 +172,7 @@ function DayPlot(props: DayPlotProps) {
                   currency={currency}
                   preview={getDayPreview(day.dateId)}
                   onPress={onPressDay && (() => onPressDay(day.dateId))}
+                  onShare={() => onShareDay(day.dateId)}
                 />
               )}
             </View>
@@ -226,8 +244,9 @@ function ScrollingDayPlot(props: {
   currency: Currency;
   onPressDay?: (dateId: string) => void;
   getDayPreview: (dateId: string) => DayPreviewData;
+  onShareDay: (dateId: string) => void;
 }) {
-  const { series, currency, onPressDay, getDayPreview } = props;
+  const { series, currency, onPressDay, getDayPreview, onShareDay } = props;
   const scrollRef = useRef<ScrollView>(null);
   // Only the first layout jumps to the end; a live update keeps the
   // position the user scrolled to
@@ -256,13 +275,14 @@ function ScrollingDayPlot(props: {
         labelClassName="-mx-[4px]"
         onPressDay={onPressDay}
         getDayPreview={getDayPreview}
+        onShareDay={onShareDay}
       />
     </ScrollView>
   );
 }
 
 export default function DayBarsTile(props: DayBarsTileProps) {
-  const { series, currency, onPressDay, getDayPreview } = props;
+  const { series, currency, onPressDay, getDayPreview, onShareDay } = props;
 
   return (
     <View className="gap-space-3 rounded-lg bg-card p-space-4 shadow-card">
@@ -284,6 +304,7 @@ export default function DayBarsTile(props: DayBarsTileProps) {
           currency={currency}
           onPressDay={onPressDay}
           getDayPreview={getDayPreview}
+          onShareDay={onShareDay}
         />
       ) : (
         <DayPlot
@@ -293,6 +314,7 @@ export default function DayBarsTile(props: DayBarsTileProps) {
           gapClassName="gap-space-4"
           onPressDay={onPressDay}
           getDayPreview={getDayPreview}
+          onShareDay={onShareDay}
         />
       )}
 
