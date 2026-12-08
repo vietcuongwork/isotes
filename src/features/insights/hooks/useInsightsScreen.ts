@@ -52,5 +52,5 @@ export default function useInsightsScreen() {
     console.error("[useInsightsScreen] Trip query failed", error);
   }
 
-  return { trip, view };
+  return { trip, view, expenses, members };
 }
