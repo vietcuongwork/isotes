@@ -11,12 +11,13 @@ interface SpentSoFarTileProps {
   total: number;
   biggest: Expense;
   currency: Currency;
+  onPress?: () => void;
 }
 
 // The one-day state's single tile, in place of the Per day and Biggest pair.
 // Its tap opens the biggest expense on Expenses, as Biggest does (decision 10)
 export default function SpentSoFarTile(props: SpentSoFarTileProps) {
-  const { total, biggest, currency } = props;
+  const { total, biggest, currency, onPress } = props;
   const totalText = formatDisplayAmount(
     total,
     currency.symbol,
@@ -31,6 +32,7 @@ export default function SpentSoFarTile(props: SpentSoFarTileProps) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`Spent so far, ${totalText}, ${caption}`}
+      onPress={onPress}
       className="flex-row items-center gap-space-3 rounded-lg bg-ink-900 p-space-4"
     >
       <View className="flex-1 gap-space-1">

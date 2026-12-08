@@ -12,10 +12,11 @@ interface SpendPairTilesProps {
   series: DaySeries;
   biggest: Expense;
   currency: Currency;
+  onPressBiggest?: () => void;
 }
 
 export default function SpendPairTiles(props: SpendPairTilesProps) {
-  const { series, biggest, currency } = props;
+  const { series, biggest, currency, onPressBiggest } = props;
   const averageText = formatDisplayAmount(
     series.average,
     currency.symbol,
@@ -49,10 +50,11 @@ export default function SpendPairTiles(props: SpendPairTilesProps) {
         </Text>
       </View>
 
-      {/* Biggest; its tap is wired with the Expenses scroll */}
+      {/* Biggest */}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Biggest, ${biggestText}, ${biggestTitle}`}
+        onPress={onPressBiggest}
         className="flex-1 gap-space-1 rounded-lg bg-ink-900 p-space-4"
       >
         <View className="flex-row items-center justify-between">

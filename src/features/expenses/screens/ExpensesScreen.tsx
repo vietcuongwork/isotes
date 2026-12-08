@@ -5,21 +5,58 @@ import TripHeader from "@/features/expenses/components/TripHeader";
 import TripPeopleRow from "@/features/expenses/components/TripPeopleRow";
 import TripSummaryTiles from "@/features/expenses/components/TripSummaryTiles";
 import {
+  ExpenseDay,
   getTripSummary,
   groupExpensesByDay,
 } from "@/features/expenses/helpers/expensesHelpers";
 import { useTripDrawerStore } from "@/stores/useTripDrawerStore";
 import { colors } from "@/themes/color";
-import { useIsFocused } from "expo-router";
+import { router, useIsFocused, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Menu, Plus } from "lucide-react-native";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FlatList, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import useExpensesScreen from "../hooks/useExpensesScreen";
 
 function DaySeparator() {
   return <View className="h-space-5" />;
+}
+
+// NOTE - no token for 120 (64 tab bar + 32 bottom offset + 24 space-6), as the list's bottom padding: a row brought into view rests where the last row does
+const TAB_BAR_CLEARANCE = 120;
+// Retries while the list hasn't measured the day yet: a cold mount of a
+// 13-day trip took 5, the first 4 with nothing measured
+const MAX_SCROLL_RETRIES = 10;
+const SCROLL_RETRY_MS = 50;
+
+interface ScrollTarget {
+  index: number;
+  expenseId?: string;
+}
+
+// Puts the day's card at the list's top, or higher when the target row would
+// otherwise sit under the floating tab bar. The list stops at its end, so the
+// last days can't reach the top
+function scrollToTarget(
+  list: FlatList<ExpenseDay> | null,
+  target: ScrollTarget,
+  rowBottoms: Map<string, number>,
+  listHeight: number,
+) {
+  const rowBottom = target.expenseId
+    ? rowBottoms.get(target.expenseId)
+    : undefined;
+  const overflow =
+    rowBottom === undefined
+      ? 0
+      : Math.max(0, rowBottom - (listHeight - TAB_BAR_CLEARANCE));
+  list?.scrollToIndex({
+    index: target.index,
+    viewPosition: 0,
+    viewOffset: -overflow,
+    animated: false,
+  });
 }
 
 export default function ExpensesScreen() {
@@ -36,6 +73,36 @@ export default function ExpensesScreen() {
   const isFocused = useIsFocused();
   const days = groupExpensesByDay(transformedExpenses);
   const now = new Date();
+
+  // Insights opens this tab at a day, and optionally an expense in it
+  const { day: focusDay, expenseId: focusExpenseId } = useLocalSearchParams<{
+    day?: string;
+    expenseId?: string;
+  }>();
+  const listRef = useRef<FlatList<ExpenseDay>>(null);
+  const listHeight = useRef(0);
+  // Each row's bottom edge from its day card's top, header included
+  const rowBottoms = useRef(new Map<string, number>());
+  const scrollTarget = useRef<ScrollTarget | null>(null);
+  const scrollRetries = useRef(0);
+
+  // Scrolls once, then clears the params, so a later return keeps the
+  // user's own scroll. A day with no card (deleted since) only clears
+  useEffect(() => {
+    if (!focusDay || !isFocused || days.length === 0) return;
+    const index = days.findIndex((day) => day.dateId === focusDay);
+    if (index !== -1) {
+      scrollTarget.current = { index, expenseId: focusExpenseId };
+      scrollRetries.current = 0;
+      scrollToTarget(
+        listRef.current,
+        scrollTarget.current,
+        rowBottoms.current,
+        listHeight.current,
+      );
+    }
+    router.setParams({ day: undefined, expenseId: undefined });
+  }, [focusDay, focusExpenseId, isFocused, days]);
 
   return (
     <SafeAreaView edges={["top", "left", "right"]} className="flex-1 bg-ink-50">
@@ -58,6 +125,29 @@ export default function ExpensesScreen() {
       {/* Waits for the trip, so the empty state can't flash while loading */}
       {trip && (
         <FlatList
+          ref={listRef}
+          onLayout={(event) => {
+            listHeight.current = event.nativeEvent.layout.height;
+          }}
+          // Day cards differ in height, so a day not measured yet is jumped
+          // to by the average height, then tried again
+          onScrollToIndexFailed={(info) => {
+            listRef.current?.scrollToOffset({
+              offset: info.averageItemLength * info.index,
+              animated: false,
+            });
+            if (scrollRetries.current >= MAX_SCROLL_RETRIES) return;
+            scrollRetries.current += 1;
+            setTimeout(() => {
+              if (!scrollTarget.current) return;
+              scrollToTarget(
+                listRef.current,
+                scrollTarget.current,
+                rowBottoms.current,
+                listHeight.current,
+              );
+            }, SCROLL_RETRY_MS);
+          }}
           data={days}
           keyExtractor={(day) => day.dateId}
           renderItem={({ item: day }) => (
@@ -67,6 +157,9 @@ export default function ExpensesScreen() {
               viewerMemberId={viewerMemberId}
               currency={trip.currency}
               now={now}
+              onRowLayout={(expenseId, bottom) =>
+                rowBottoms.current.set(expenseId, bottom)
+              }
             />
           )}
           ListHeaderComponent={
