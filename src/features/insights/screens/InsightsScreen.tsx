@@ -1,6 +1,67 @@
+import DayBarsTile from "@/features/insights/components/DayBarsTile";
+import InsightsHeader from "@/features/insights/components/InsightsHeader";
+import SpendPairTiles from "@/features/insights/components/SpendPairTiles";
+import { formatInsightsSubtitle } from "@/features/insights/helpers/formatInsightsSubtitle";
+import useInsightsScreen from "@/features/insights/hooks/useInsightsScreen";
+import { useTripDrawerStore } from "@/stores/useTripDrawerStore";
+import { colors } from "@/themes/color";
+import { useIsFocused } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { Menu } from "lucide-react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function InsightsScreen() {
-  // NOTE - no token for this placeholder background, falling back to bg-[#0a0a0a] (kept until the screen is restyled)
-  return <SafeAreaView className="flex-1 bg-[#0a0a0a]" />;
+  const openDrawer = useTripDrawerStore((state) => state.open);
+  const { trip, view } = useInsightsScreen();
+  // StatusBar props merge in mount order, so dark text renders only while
+  // this tab is on top, as on Expenses
+  const isFocused = useIsFocused();
+
+  return (
+    <SafeAreaView edges={["top", "left", "right"]} className="flex-1 bg-ink-50">
+      {isFocused && <StatusBar style="dark" />}
+
+      {/* Menu row, copied from Expenses */}
+      {/* design: diverges, see [[Ref_claude-design#Divergences]] */}
+      <View className="px-space-5">
+        {/* //NOTE - no token for the 44pt touch target, falling back to h-[44px] w-[44px] */}
+        {/* //NOTE - no token for 10, falling back to -ml-[10px]: (44 target − 24 icon) / 2 lines the icon up with the gutter */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open menu"
+          onPress={openDrawer}
+          className="-ml-[10px] h-[44px] w-[44px] items-center justify-center"
+        >
+          <Menu size={24} color={colors.ink[900]} />
+        </Pressable>
+      </View>
+
+      {trip && view && (
+        <ScrollView
+          // NOTE - no token for 120 (64 tab bar + 32 bottom offset + 24 space-6), falling back to pb-[120px]
+          contentContainerClassName="gap-space-6 px-space-5 pb-[120px]"
+          showsVerticalScrollIndicator={false}
+        >
+          <InsightsHeader
+            subtitle={formatInsightsSubtitle({
+              tripName: trip.name,
+              view,
+              now: new Date(),
+            })}
+          />
+          {view.kind === "days" && (
+            <>
+              <DayBarsTile series={view.series} currency={trip.currency} />
+              <SpendPairTiles
+                series={view.series}
+                biggest={view.biggest}
+                currency={trip.currency}
+              />
+            </>
+          )}
+        </ScrollView>
+      )}
+    </SafeAreaView>
+  );
 }
