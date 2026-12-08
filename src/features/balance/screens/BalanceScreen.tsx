@@ -1,4 +1,7 @@
+import AllSquareCard from "@/features/balance/components/AllSquareCard";
 import BalanceHeader from "@/features/balance/components/BalanceHeader";
+import NoExpensesState from "@/features/balance/components/NoExpensesState";
+import OneMemberCard from "@/features/balance/components/OneMemberCard";
 import PerPersonCard from "@/features/balance/components/PerPersonCard";
 import SettleUpCard from "@/features/balance/components/SettleUpCard";
 import { getOpenMemberId } from "@/features/balance/helpers/getBalanceView";
@@ -17,6 +20,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 export default function BalanceScreen() {
   // One open row at a time, local like the board's; null when all are closed
   const [openId, setOpenId] = useState<string | null>(null);
+  // All square folds the per-person card until a tap; local like openId
+  const [unfolded, setUnfolded] = useState(false);
   const openDrawer = useTripDrawerStore((state) => state.open);
   const { trip, view } = useBalanceScreen();
   const router = useRouter();
@@ -25,6 +30,10 @@ export default function BalanceScreen() {
 
   // A removed member's row can't stay open
   const openMemberId = view ? getOpenMemberId(view.people, openId) : null;
+  const folded =
+    view?.body.kind === "allSquare" && !unfolded
+      ? { label: view.body.foldedLabel, onUnfold: () => setUnfolded(true) }
+      : undefined;
 
   const handleToggle = (memberId: string) =>
     setOpenId(memberId === openMemberId ? null : memberId);
@@ -62,15 +71,22 @@ export default function BalanceScreen() {
             subtitle={view.subtitle}
             chip={view.chip}
           />
-          {view.transfers.length > 0 && (
+          {view.body.kind === "oneMember" && <OneMemberCard tripId={trip.id} />}
+          {view.body.kind === "noExpenses" && <NoExpensesState />}
+          {view.body.kind === "allSquare" && <AllSquareCard />}
+          {view.body.kind === "balances" && (
             <SettleUpCard transfers={view.transfers} />
           )}
-          <PerPersonCard
-            people={view.people}
-            openMemberId={openMemberId}
-            onToggle={handleToggle}
-            onSeeExpenses={handleSeeExpenses}
-          />
+          {(view.body.kind === "allSquare" ||
+            view.body.kind === "balances") && (
+            <PerPersonCard
+              people={view.people}
+              openMemberId={openMemberId}
+              onToggle={handleToggle}
+              onSeeExpenses={handleSeeExpenses}
+              folded={folded}
+            />
+          )}
         </ScrollView>
       )}
     </SafeAreaView>

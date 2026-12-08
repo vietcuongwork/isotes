@@ -27,11 +27,17 @@ name: balances
       selected: true
     timeout: 5000
 
-# Mai and Linh, added from the People screen
-- tapOn: "People: .*"
+# One person: Balance asks for people; "Add people" opens the People screen
+- tapOn: "Balance, tab, 2 of 3"
+- extendedWaitUntil:
+    visible: "Just you so far"
+    timeout: 5000
+- tapOn: "Add people"
 - extendedWaitUntil:
     visible: ".* people"
     timeout: 5000
+
+# Mai and Linh, added from the People screen
 - tapOn: "Add person"
 - tapOn: "Their name"
 - inputText: "Mai"
@@ -49,6 +55,14 @@ name: balances
     visible: "Linh, No expenses yet"
     timeout: 5000
 - tapOn: "Back"
+
+# Three people, no expense yet
+- extendedWaitUntil:
+    visible: "Nothing to settle yet"
+    timeout: 5000
+- assertVisible: "No expenses yet"
+- assertNotVisible: "Just you so far"
+- tapOn: "Expenses, tab, 1 of 3"
 
 # Expense A: "Lunch", ¥3,000 paid by You, equally between three
 - tapOn: "Add expense"
@@ -186,3 +200,52 @@ name: balances
 - extendedWaitUntil:
     visible: "Linh, owes ¥2,000, expanded"
     timeout: 5000
+# Close Linh's row, so the unfolded rows below all read collapsed
+- tapOn: "Linh, owes ¥2,000, expanded"
+- assertVisible: "Linh, owes ¥2,000, collapsed"
+
+# Expense C: "Dinner", ¥3,000 paid by Linh, equally between three
+- tapOn: "Expenses, tab, 1 of 3"
+- tapOn: "Add expense"
+- tapOn: "0"
+- extendedWaitUntil:
+    visible:
+      id: "number-pad"
+    timeout: 3000
+- inputText: "3000"
+- tapOn: "Done"
+- assertVisible: "3,000"
+- tapOn: "What was it for\\?"
+- inputText: "Dinner"
+- pressKey: Enter
+- tapOn: "You paid"
+- tapOn: "L, Linh"
+- tapOn:
+    id: "sheet-close"
+- assertVisible: "Linh paid"
+- tapOn: "Equally"
+- assertVisible: "¥1,000 each · 3 people"
+- tapOn: "Save expense"
+- extendedWaitUntil:
+    visible: "Dinner, Linh paid, ¥3,000.*"
+    timeout: 5000
+
+# All square: the card, and the per-person card folded to one row
+- tapOn: "Balance, tab, 2 of 3"
+- extendedWaitUntil:
+    visible: "All square"
+    timeout: 5000
+- assertVisible: "Nothing left to settle."
+- assertVisible: "3 people, all square, collapsed"
+- assertNotVisible: "fewest transfers"
+- tapOn: "3 people, all square, collapsed"
+- scrollUntilVisible:
+    element: "Linh, square, collapsed"
+    direction: DOWN
+- assertVisible: "You, square, collapsed"
+- assertVisible:
+    text: "Mai, square, collapsed"
+    below: "You, square, collapsed"
+- assertVisible:
+    text: "Linh, square, collapsed"
+    below: "Mai, square, collapsed"

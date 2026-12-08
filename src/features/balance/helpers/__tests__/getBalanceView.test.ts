@@ -233,3 +233,51 @@ describe("getOpenMemberId", () => {
     expect(getOpenMemberId(people, null)).toBeNull();
   });
 });
+
+describe("getBalanceView body", () => {
+  const body = (members: Member[], expenses: Expense[]) =>
+    getBalanceView({ members, expenses, currency: JPY }).body;
+
+  it("is oneMember for one person with no expenses", () => {
+    expect(body([you], [])).toEqual({ kind: "oneMember" });
+  });
+
+  it("is oneMember for one person whatever the expenses", () => {
+    expect(body([you], [expense("a", "y", 1_000, { y: 1_000 })])).toEqual({
+      kind: "oneMember",
+    });
+  });
+
+  it("is noExpenses for two or more people and no expense", () => {
+    expect(body([you, mai, linh], [])).toEqual({ kind: "noExpenses" });
+  });
+
+  it("is allSquare with the folded label when every rounded net is 0", () => {
+    const view = getBalanceView({
+      members: [you, mai, linh],
+      // A by You, B by Mai, C by Linh, each ¥3,000 split three ways
+      expenses: [
+        expense("a", "y", 3_000, { y: 1_000, m: 1_000, l: 1_000 }),
+        expense("b", "m", 3_000, { y: 1_000, m: 1_000, l: 1_000 }),
+        expense("c", "l", 3_000, { y: 1_000, m: 1_000, l: 1_000 }),
+      ],
+      currency: JPY,
+    });
+
+    expect(view.body).toEqual({
+      kind: "allSquare",
+      foldedLabel: "3 people, all square",
+    });
+    expect(view.people.map((p) => p.label)).toEqual([
+      "You, square",
+      "Mai, square",
+      "Linh, square",
+    ]);
+  });
+
+  it("is balances when someone still owes", () => {
+    expect(
+      body([you, mai], [expense("a", "y", 1_000, { y: 500, m: 500 })]),
+    ).toEqual({ kind: "balances" });
+  });
+});

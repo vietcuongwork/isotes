@@ -26,11 +26,17 @@ export type PersonBalanceRow = {
   label: string; // "Linh, owes ¥1,500" | "You, gets back ¥1,500" | "Mai, square"
   detail: string; // "Paid ¥3,000 · share ¥1,000"
 };
+export type BalanceBody =
+  | { kind: "oneMember" }
+  | { kind: "noExpenses" }
+  | { kind: "allSquare"; foldedLabel: string } // "3 people, all square"
+  | { kind: "balances" };
 export type BalanceView = {
   subtitle: string; // "¥96,000 across 14 expenses" | "No expenses yet"
   chip: NetChip | null; // "You get back ¥12,300" | "You owe ¥2,100" | null when square
   transfers: TransferRow[];
   people: PersonBalanceRow[];
+  body: BalanceBody;
 };
 
 export function getBalanceView(input: {
@@ -73,7 +79,25 @@ export function getBalanceView(input: {
 
   const people = getPersonRows(members, nets, expenses, decimalDigits, money);
 
-  return { subtitle, chip, transfers, people };
+  const body = getBody(members.length, expenses.length, people);
+
+  return { subtitle, chip, transfers, people, body };
+}
+
+// Which state the screen draws below the header
+function getBody(
+  memberCount: number,
+  expenseCount: number,
+  people: PersonBalanceRow[],
+): BalanceBody {
+  if (memberCount < 2) return { kind: "oneMember" };
+  if (expenseCount === 0) return { kind: "noExpenses" };
+  if (people.every((p) => p.tone === "square"))
+    return {
+      kind: "allSquare",
+      foldedLabel: `${memberCount} people, all square`,
+    };
+  return { kind: "balances" };
 }
 
 // The open row's member, or null once that member has no row (removed)
