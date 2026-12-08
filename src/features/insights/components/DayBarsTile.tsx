@@ -1,0 +1,271 @@
+import {
+  DaySeries,
+  DayTotal,
+} from "@/features/insights/helpers/buildDaySeries";
+import { formatCompactAmount } from "@/features/insights/helpers/formatCompactAmount";
+import {
+  formatDayBarLabel,
+  formatDayColumnLabel,
+} from "@/features/insights/helpers/formatDayBarLabel";
+import { colors } from "@/themes/color";
+import { tabularNums } from "@/themes/typography";
+import { Currency } from "@/types/TCreateTrip";
+import { cn } from "@/utils/cn";
+import { formatDisplayAmount } from "@/utils/currency";
+import { useRef } from "react";
+import { Pressable, ScrollView, Text, View } from "react-native";
+import Svg, { Line } from "react-native-svg";
+
+interface DayBarsTileProps {
+  series: DaySeries;
+  currency: Currency;
+  onPressDay?: (dateId: string) => void;
+}
+
+interface DayBarProps {
+  day: DayTotal;
+  height: number;
+  isHighlighted: boolean;
+  currency: Currency;
+  onPress?: () => void;
+}
+
+interface DayPlotProps {
+  series: DaySeries;
+  currency: Currency;
+  /** Width of each column: flex-1 to share the tile, or a fixed width */
+  columnClassName: string;
+  /** Space between columns */
+  gapClassName: string;
+  /** Extra classes for each label line, e.g. room past a narrow column */
+  labelClassName?: string;
+  onPressDay?: (dateId: string) => void;
+}
+
+// NOTE - no token for the 96 chart height, falling back to a constant (spec "Tokens")
+const CHART_HEIGHT = 96;
+const DASH = "4 4";
+
+// Up to this many days share the tile's width; past it the plot scrolls
+const MAX_FITTED_DAYS = 7;
+
+function DayBar(props: DayBarProps) {
+  const { day, height, isHighlighted, currency, onPress } = props;
+  const amountText = formatDisplayAmount(
+    day.total,
+    currency.symbol,
+    currency.decimalDigits,
+  );
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={formatDayBarLabel(day.dateId, amountText)}
+      onPress={onPress}
+      // NOTE - no token for the bar's 4 bottom corners, falling back to rounded-b-[4px]
+      className={cn(
+        "rounded-b-[4px] rounded-t-sm",
+        isHighlighted ? "bg-ink-900" : "bg-ink-200",
+      )}
+      // NOTE - no token for a derived bar height: total ÷ biggest day × 96
+      style={{ height }}
+    />
+  );
+}
+
+function AverageLegend(props: { average: string }) {
+  const { average } = props;
+
+  return (
+    <View className="flex-row items-center gap-space-1">
+      {/* NOTE - no token for the 16 legend dash, falling back to a 16 × 2 Svg */}
+      <Svg width={16} height={2}>
+        <Line
+          x1={0}
+          y1={1}
+          x2={16}
+          y2={1}
+          stroke={colors.ink[500]}
+          strokeWidth={2}
+          strokeDasharray={DASH}
+        />
+      </Svg>
+      <Text style={tabularNums} className="text-ink-500 text-caption">
+        avg {average}
+      </Text>
+    </View>
+  );
+}
+
+// Bars with the average line over them, and the day labels in the same
+// columns. The line spans the whole plot, scrolled content included.
+function DayPlot(props: DayPlotProps) {
+  const {
+    series,
+    currency,
+    columnClassName,
+    gapClassName,
+    labelClassName,
+    onPressDay,
+  } = props;
+  const biggestDay = Math.max(...series.days.map((day) => day.total));
+  const averageBottom = (series.average / biggestDay) * CHART_HEIGHT;
+  const isOngoing = series.kind === "ongoing";
+
+  return (
+    <View className="gap-space-3">
+      {/* Bars, with the average line over them */}
+      <View style={{ height: CHART_HEIGHT }}>
+        <View className={cn("flex-1 flex-row items-end", gapClassName)}>
+          {series.days.map((day) => (
+            <View key={day.dateId} className={columnClassName}>
+              {day.total > 0 && (
+                <DayBar
+                  day={day}
+                  height={(day.total / biggestDay) * CHART_HEIGHT}
+                  isHighlighted={day.dateId === series.highlightDateId}
+                  currency={currency}
+                  onPress={onPressDay && (() => onPressDay(day.dateId))}
+                />
+              )}
+            </View>
+          ))}
+        </View>
+        {/* NOTE - no token for the 2 px dashed line; bottom is average ÷ biggest × 96, less half the stroke */}
+        <View
+          pointerEvents="none"
+          className="absolute left-0 right-0"
+          style={{ bottom: averageBottom - 1 }}
+        >
+          <Svg width="100%" height={2}>
+            <Line
+              x1="0"
+              y1={1}
+              x2="100%"
+              y2={1}
+              stroke={colors.ink[500]}
+              strokeWidth={2}
+              strokeDasharray={DASH}
+            />
+          </Svg>
+        </View>
+      </View>
+
+      {/* Day labels, in the same columns as the bars */}
+      <View className={cn("flex-row", gapClassName)}>
+        {series.days.map((day) => {
+          const isToday = isOngoing && day.dateId === series.highlightDateId;
+          return (
+            <View
+              key={day.dateId}
+              className={cn(columnClassName, "items-center")}
+            >
+              <Text
+                numberOfLines={1}
+                className={cn(
+                  "text-caption",
+                  labelClassName,
+                  isToday
+                    ? "font-outfit-semibold text-ink-900"
+                    : "text-ink-500",
+                )}
+              >
+                {isToday ? "Today" : formatDayColumnLabel(day.dateId)}
+              </Text>
+              {/* An empty day has no bar and no amount */}
+              {day.total > 0 && (
+                <Text
+                  numberOfLines={1}
+                  style={tabularNums}
+                  className={cn("text-ink-900 text-label", labelClassName)}
+                >
+                  {formatCompactAmount(day.total)}
+                </Text>
+              )}
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+// Past 7 days the plot scrolls sideways in fixed columns, so the 8th peeks in
+// at the edge, and it opens at the end, on the latest days
+function ScrollingDayPlot(props: {
+  series: DaySeries;
+  currency: Currency;
+  onPressDay?: (dateId: string) => void;
+}) {
+  const { series, currency, onPressDay } = props;
+  const scrollRef = useRef<ScrollView>(null);
+  // Only the first layout jumps to the end; a live update keeps the
+  // position the user scrolled to
+  const hasScrolledToEnd = useRef(false);
+
+  return (
+    <ScrollView
+      ref={scrollRef}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      // NOTE - no token for 4, falling back to px-[4px]: room for the first and last labels' overhang
+      contentContainerClassName="px-[4px]"
+      onContentSizeChange={() => {
+        if (hasScrolledToEnd.current) return;
+        hasScrolledToEnd.current = true;
+        scrollRef.current?.scrollToEnd({ animated: false });
+      }}
+    >
+      <DayPlot
+        series={series}
+        currency={currency}
+        // NOTE - no token for the 36 column width (board StateLongTrip), falling back to w-[36px]
+        columnClassName="w-[36px]"
+        gapClassName="gap-space-2"
+        // NOTE - no token for -4, falling back to -mx-[4px]: half the 8 gap on each side, so "Wed 11" fits a 36 column
+        labelClassName="-mx-[4px]"
+        onPressDay={onPressDay}
+      />
+    </ScrollView>
+  );
+}
+
+export default function DayBarsTile(props: DayBarsTileProps) {
+  const { series, currency, onPressDay } = props;
+
+  return (
+    <View className="gap-space-3 rounded-lg bg-card p-space-4 shadow-card">
+      {/* Tile header */}
+      <View className="flex-row items-center justify-between">
+        <Text className="text-ink-500 text-micro">Each day</Text>
+        <AverageLegend
+          average={formatDisplayAmount(
+            series.average,
+            currency.symbol,
+            currency.decimalDigits,
+          )}
+        />
+      </View>
+
+      {series.days.length > MAX_FITTED_DAYS ? (
+        <ScrollingDayPlot
+          series={series}
+          currency={currency}
+          onPressDay={onPressDay}
+        />
+      ) : (
+        <DayPlot
+          series={series}
+          currency={currency}
+          columnClassName="flex-1"
+          gapClassName="gap-space-4"
+          onPressDay={onPressDay}
+        />
+      )}
+
+      <Text className="text-ink-500 text-caption">
+        Tap a day to see its expenses
+      </Text>
+    </View>
+  );
+}
