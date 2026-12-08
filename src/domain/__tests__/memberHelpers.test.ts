@@ -1,4 +1,4 @@
-import { getOwnerId } from "@/domain/memberHelpers";
+import { getOwnerId, sortOwnerFirst } from "@/domain/memberHelpers";
 
 describe("getOwnerId", () => {
   it("returns the owner's id among several members", () => {
@@ -16,5 +16,21 @@ describe("getOwnerId", () => {
 
   it("returns an empty string for an empty list", () => {
     expect(getOwnerId([])).toBe("");
+  });
+});
+
+describe("sortOwnerFirst", () => {
+  it("puts You first and keeps the others in their order, without changing the input", () => {
+    const members = [
+      { id: "mai", isOwner: false },
+      { id: "you", isOwner: true },
+      { id: "linh", isOwner: false },
+    ];
+    expect(sortOwnerFirst(members).map((m) => m.id)).toEqual([
+      "you",
+      "mai",
+      "linh",
+    ]);
+    expect(members.map((m) => m.id)).toEqual(["mai", "you", "linh"]);
   });
 });
