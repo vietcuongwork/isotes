@@ -4,8 +4,12 @@ import NoExpensesState from "@/features/balance/components/NoExpensesState";
 import OneMemberCard from "@/features/balance/components/OneMemberCard";
 import PerPersonCard from "@/features/balance/components/PerPersonCard";
 import SettleUpCard from "@/features/balance/components/SettleUpCard";
-import { getOpenMemberId } from "@/features/balance/helpers/getBalanceView";
+import {
+  getOpenMemberId,
+  TransferRow,
+} from "@/features/balance/helpers/getBalanceView";
 import useBalanceScreen from "@/features/balance/hooks/useBalanceScreen";
+import RecordPaymentSheet from "@/features/balance/recordPayment/components/RecordPaymentSheet";
 import { EXPO_ROUTER } from "@/navigation/route";
 import { useTripDrawerStore } from "@/stores/useTripDrawerStore";
 import { colors } from "@/themes/color";
@@ -22,6 +26,8 @@ export default function BalanceScreen() {
   const [openId, setOpenId] = useState<string | null>(null);
   // All square folds the per-person card until a tap; local like openId
   const [unfolded, setUnfolded] = useState(false);
+  // The settle-up row whose Mark paid opened the sheet; null while it's closed
+  const [paying, setPaying] = useState<TransferRow | null>(null);
   const openDrawer = useTripDrawerStore((state) => state.open);
   const { trip, view } = useBalanceScreen();
   const router = useRouter();
@@ -75,7 +81,7 @@ export default function BalanceScreen() {
           {view.body.kind === "noExpenses" && <NoExpensesState />}
           {view.body.kind === "allSquare" && <AllSquareCard />}
           {view.body.kind === "balances" && (
-            <SettleUpCard transfers={view.transfers} />
+            <SettleUpCard transfers={view.transfers} onMarkPaid={setPaying} />
           )}
           {(view.body.kind === "allSquare" ||
             view.body.kind === "balances") && (
@@ -88,6 +94,15 @@ export default function BalanceScreen() {
             />
           )}
         </ScrollView>
+      )}
+
+      {trip && (
+        <RecordPaymentSheet
+          visible={paying !== null}
+          transfer={paying}
+          trip={trip}
+          onClose={() => setPaying(null)}
+        />
       )}
     </SafeAreaView>
   );

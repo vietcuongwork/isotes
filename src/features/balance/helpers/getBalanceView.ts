@@ -4,6 +4,7 @@ import { formatExpenseCount } from "@/domain/tripFormat";
 import { settleUp } from "@/features/balance/helpers/settleUp";
 import { Currency } from "@/types/TCreateTrip";
 import { Expense, Member } from "@/types/TExpense";
+import { TPayment } from "@/types/TPayment";
 import { formatDisplayAmount, roundToDecimals } from "@/utils/currency";
 
 export type NetChip = { tone: "get" | "owe"; text: string };
@@ -13,6 +14,7 @@ export type TransferRow = {
   to: Member;
   sentence: string; // "Mai pays Linh", "Tom pays you", "You pay Linh"
   amount: string; // "¥4,100"
+  amountValue: number; // 4100, rounded to the currency; the sheet's prefill
 };
 export const BAR_HALF_WIDTH = 32; // board: 64 wide, the center line at 32
 export const MIN_BAR_WIDTH = 4; // a small nonzero net still shows (planning)
@@ -29,7 +31,7 @@ export type PersonBalanceRow = {
 export type BalanceBody =
   | { kind: "oneMember" }
   | { kind: "noExpenses" }
-  | { kind: "allSquare"; foldedLabel: string } // "3 people, all square"
+  | { kind: "allSquare"; foldedLabel: string; paymentCount: number } // "3 people, all square"
   | { kind: "balances" };
 export type BalanceView = {
   subtitle: string; // "¥96,000 across 14 expenses" | "No expenses yet"
@@ -43,8 +45,9 @@ export function getBalanceView(input: {
   members: Member[];
   expenses: Expense[];
   currency: Currency;
+  payments: TPayment[];
 }): BalanceView {
-  const { expenses, currency } = input;
+  const { expenses, currency, payments } = input;
   const { symbol, decimalDigits } = currency;
   const money = (amount: number) =>
     formatDisplayAmount(amount, symbol, decimalDigits);
@@ -53,7 +56,7 @@ export function getBalanceView(input: {
   const members = sortOwnerFirst(input.members);
   const nets = members.map((m) => ({
     memberId: m.id,
-    net: getMemberNetForTrip(expenses, m.id),
+    net: getMemberNetForTrip(expenses, m.id, payments),
   }));
 
   const subtitle = getSubtitle(expenses, money);
@@ -73,29 +76,39 @@ export function getBalanceView(input: {
         to,
         sentence: transferSentence(from, to),
         amount: money(t.amount),
+        amountValue: t.amount,
       },
     ];
   });
 
   const people = getPersonRows(members, nets, expenses, decimalDigits, money);
 
-  const body = getBody(members.length, expenses.length, people);
+  const body = getBody({
+    memberCount: members.length,
+    expenseCount: expenses.length,
+    paymentCount: payments.length,
+    people,
+  });
 
   return { subtitle, chip, transfers, people, body };
 }
 
 // Which state the screen draws below the header
-function getBody(
-  memberCount: number,
-  expenseCount: number,
-  people: PersonBalanceRow[],
-): BalanceBody {
+function getBody(input: {
+  memberCount: number;
+  expenseCount: number;
+  paymentCount: number;
+  people: PersonBalanceRow[];
+}): BalanceBody {
+  const { memberCount, expenseCount, paymentCount, people } = input;
   if (memberCount < 2) return { kind: "oneMember" };
-  if (expenseCount === 0) return { kind: "noExpenses" };
+  // A payments-only net still shows (Autopilot decisions)
+  if (expenseCount === 0 && paymentCount === 0) return { kind: "noExpenses" };
   if (people.every((p) => p.tone === "square"))
     return {
       kind: "allSquare",
       foldedLabel: `${memberCount} people, all square`,
+      paymentCount,
     };
   return { kind: "balances" };
 }

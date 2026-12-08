@@ -1,0 +1,137 @@
+# Run and tree-read commands: ../SKILL.md "Drive" (one driver per session).
+# Recipe and proof: ../features/payments.md
+appId: com.anonymous.isotes
+name: payments
+---
+# Cold start: only a relaunch leaves a trip screen for the start screen.
+- launchApp
+# The first bundle after a Metro restart takes up to 60 s; launchApp returns on a blank page.
+- extendedWaitUntil:
+    visible: "Start your first trip"
+    timeout: 60000
+- evalScript: ${const p = (n) => String(n).padStart(2, '0'); const d = new Date(); output.tripName = 'Flow payments ' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes())}
+
+# The flow's own trip, in JPY (no decimals)
+- tapOn: "Start your first trip"
+- tapOn: "Kyoto in spring"
+- inputText: ${output.tripName}
+- pressKey: Enter
+- pressKey: Enter
+- tapOn: "Search currencies"
+- inputText: "jpy"
+- tapOn: "Japanese Yen, JPY, ¥"
+- assertVisible: "Currency, Japanese Yen, JPY"
+- tapOn: "Create trip"
+- extendedWaitUntil:
+    visible:
+      text: "Expenses, tab, 1 of 3"
+      selected: true
+    timeout: 5000
+
+# One person: Balance asks for people; "Add people" opens the People screen
+- tapOn: "Balance, tab, 2 of 3"
+- extendedWaitUntil:
+    visible: "Just you so far"
+    timeout: 5000
+- tapOn: "Add people"
+- extendedWaitUntil:
+    visible: ".* people"
+    timeout: 5000
+
+# Mai, Linh and Tom, added from the People screen
+- tapOn: "Add person"
+- tapOn: "Their name"
+- inputText: "Mai"
+- pressKey: Enter
+- tapOn: "Add to trip"
+- extendedWaitUntil:
+    visible: "Mai, No expenses yet"
+    timeout: 5000
+- tapOn: "Add person"
+- tapOn: "Their name"
+- inputText: "Linh"
+- pressKey: Enter
+- tapOn: "Add to trip"
+- extendedWaitUntil:
+    visible: "Linh, No expenses yet"
+    timeout: 5000
+- tapOn: "Add person"
+- tapOn: "Their name"
+- inputText: "Tom"
+- pressKey: Enter
+- tapOn: "Add to trip"
+- extendedWaitUntil:
+    visible: "Tom, No expenses yet"
+    timeout: 5000
+- tapOn: "Back"
+- extendedWaitUntil:
+    visible: "Nothing to settle yet"
+    timeout: 5000
+- tapOn: "Expenses, tab, 1 of 3"
+
+# "Hotel", ¥36,800 paid by You, equally between four: each of the others owes you ¥9,200
+- tapOn: "Add expense"
+# The amount field has no label; its placeholder "0" is the selector.
+- tapOn: "0"
+- extendedWaitUntil:
+    visible:
+      id: "number-pad"
+    timeout: 3000
+- inputText: "36800"
+- tapOn: "Done"
+- assertVisible: "36,800"
+- tapOn: "What was it for\\?"
+- inputText: "Hotel"
+- pressKey: Enter
+- tapOn: "Equally"
+- assertVisible: "¥9,200 each · 4 people"
+- tapOn: "Save expense"
+- extendedWaitUntil:
+    visible: "Hotel, You paid, ¥36,800.*"
+    timeout: 5000
+
+# Balance: three rows of ¥9,200, each with Mark paid
+- tapOn: "Balance, tab, 2 of 3"
+- extendedWaitUntil:
+    visible: "Flow payments .* balance"
+    timeout: 5000
+- assertVisible: "Settle up · 3 transfers"
+- assertVisible: "Tom pays you ¥9,200"
+- assertVisible: "Mai pays you ¥9,200"
+
+# Cancel: open Mai's row, close with Cancel; nothing is saved (db.sh count in features/payments.md)
+- tapOn: "Mark paid: Mai pays you, ¥9,200"
+- extendedWaitUntil:
+    visible: "Mai pays you, owes you ¥9,200"
+    timeout: 5000
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    notVisible: "Mai pays you, owes you ¥9,200"
+    timeout: 5000
+- assertVisible: "Settle up · 3 transfers"
+
+# Mark paid on Tom's row: the sheet names the pair and prefills 9,200
+- tapOn: "Mark paid: Tom pays you, ¥9,200"
+- extendedWaitUntil:
+    visible: "Tom pays you, owes you ¥9,200"
+    timeout: 5000
+- assertVisible:
+    id: "payment-amount"
+    text: "9,200"
+# The title and the button share the text; the button sits below the amount
+- tapOn:
+    text: "Mark as paid"
+    below:
+      id: "payment-amount"
+- extendedWaitUntil:
+    notVisible: "Tom pays you, owes you ¥9,200"
+    timeout: 5000
+
+# Balance redraws with Tom's row gone, no relaunch
+- extendedWaitUntil:
+    visible: "Settle up · 2 transfers"
+    timeout: 5000
+- assertNotVisible: "Tom pays you ¥9,200"
+- assertVisible: "Mai pays you ¥9,200"
+- assertVisible: "Linh pays you ¥9,200"
+- assertVisible: "You get back ¥18,400"

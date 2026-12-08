@@ -120,7 +120,7 @@ name: balances
 - assertVisible: "Settle up · 1 transfer"
 - assertVisible: "fewest transfers"
 - assertVisible: "Linh pays you ¥1,500"
-- assertNotVisible: "Mark paid"
+- assertVisible: "Mark paid: Linh pays you, ¥1,500"
 # Per person: People order, collapsed rows with their words
 - assertVisible: "You, gets back ¥1,500, collapsed"
 - assertVisible:

@@ -4,6 +4,7 @@ import {
   ExpenseRow,
   ExpenseSplitRow,
   MemberRow,
+  PaymentRow,
   TripRow,
 } from "@/db/schema";
 import { ACTIVITIES } from "@/domain/activities";
@@ -15,6 +16,7 @@ import {
   ExpenseRevision,
   expenseSnapshotSchema,
 } from "@/types/TExpenseRevision";
+import { TPayment } from "@/types/TPayment";
 
 export const transformTripRow = (row: TripRow): Trip => {
   return {
@@ -101,6 +103,20 @@ export function transformExpenseRevisionRow(
     expenseId: row.expenseId,
     createdAt: row.createdAt,
     snapshot: parsed.data,
+  };
+}
+
+export function transformPaymentRow(row: PaymentRow): TPayment {
+  return {
+    id: row.id,
+    tripId: row.tripId,
+    fromMemberId: row.fromMemberId,
+    toMemberId: row.toMemberId,
+    amount: row.amount,
+    method: row.method,
+    note: row.note,
+    date: row.date,
+    createdAt: row.createdAt,
   };
 }
 

@@ -127,3 +127,34 @@ describe("expense_revisions", () => {
     );
   });
 });
+
+describe("payments migration", () => {
+  it("adds an empty payments table and keeps every existing row", () => {
+    const sqlite = new Database(":memory:");
+    for (const prefix of ["0000", "0001", "0002", "0003", "0004", "0005"]) {
+      for (const statement of migrationSql(prefix)) sqlite.exec(statement);
+    }
+    sqlite.exec(
+      "INSERT INTO trips (id, name, currency_code) VALUES ('t1', 'Trip', 'JPY')",
+    );
+    sqlite.exec(
+      "INSERT INTO members (id, trip_id, name, member_color) VALUES ('m1', 't1', 'Mai', 'sand'), ('m2', 't1', 'Tom', 'olive')",
+    );
+    sqlite.exec(
+      "INSERT INTO expenses (id, trip_id, paid_by_member_id, amount, activity_id, date, split_method) VALUES ('e1', 't1', 'm1', 1000, 'food', '2026-12-01', 'equally')",
+    );
+    sqlite.exec(
+      "INSERT INTO expense_splits (id, expense_id, member_id, individual_amount) VALUES ('s1', 'e1', 'm1', 500), ('s2', 'e1', 'm2', 500)",
+    );
+
+    for (const statement of migrationSql("0006")) sqlite.exec(statement);
+
+    const count = (table: string) =>
+      sqlite.prepare(`SELECT count(*) AS n FROM ${table}`).get();
+    expect(count("trips")).toEqual({ n: 1 });
+    expect(count("members")).toEqual({ n: 2 });
+    expect(count("expenses")).toEqual({ n: 1 });
+    expect(count("expense_splits")).toEqual({ n: 2 });
+    expect(count("payments")).toEqual({ n: 0 });
+  });
+});

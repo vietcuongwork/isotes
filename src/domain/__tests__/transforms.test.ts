@@ -1,6 +1,7 @@
 import {
   transformExpenseRevisionRow,
   transformExpenseRow,
+  transformPaymentRow,
 } from "../transforms";
 
 const snapshot = {
@@ -140,5 +141,37 @@ describe("transformExpenseRow", () => {
       "e-a",
       "XXX",
     );
+  });
+});
+
+describe("transformPaymentRow", () => {
+  const paymentRow = {
+    id: "p1",
+    tripId: "t1",
+    fromMemberId: "m-tom",
+    toMemberId: "m-you",
+    amount: 9200,
+    method: "cash" as const,
+    note: "Taxi money",
+    date: "2026-12-09",
+    createdAt: 1765238400,
+  };
+
+  it("maps every field of a row", () => {
+    expect(transformPaymentRow(paymentRow)).toEqual({
+      id: "p1",
+      tripId: "t1",
+      fromMemberId: "m-tom",
+      toMemberId: "m-you",
+      amount: 9200,
+      method: "cash",
+      note: "Taxi money",
+      date: "2026-12-09",
+      createdAt: 1765238400,
+    });
+  });
+
+  it("keeps a missing note as null", () => {
+    expect(transformPaymentRow({ ...paymentRow, note: null }).note).toBeNull();
   });
 });

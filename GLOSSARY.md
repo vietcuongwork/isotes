@@ -31,3 +31,17 @@ _Avoid_: change request
 **Worktree**:
 A linked git worktree folder (`../isotes-<slug>`) together with its branch, its own simulator and its own Metro. It is started with `/worktree-start` and finished with `/worktree-finish`.
 _Avoid_: lane
+
+## Money
+
+**Payment**:
+Money recorded as moved from one trip member to another, saved as a `payments` row. Payments count in every net: the sender's net rises by the amount and the receiver's falls by it.
+_Avoid_: settlement, transaction, reimbursement
+
+**Transfer**:
+A suggested payment on Balance's settle-up card: the fewest moves that bring every net to zero. Nothing is saved until someone marks it paid.
+_Avoid_: debt, payment (for a suggestion)
+
+**Square**:
+A member whose net, rounded to the trip currency's decimals, is zero. A trip is all square when every member is square.
+_Avoid_: settled, even, balanced

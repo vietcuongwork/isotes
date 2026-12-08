@@ -153,6 +153,36 @@ export const expenseRevisions = sqliteTable(
 //NOTE - shape of a row you SELECT
 export type ExpenseRevisionRow = typeof expenseRevisions.$inferSelect;
 
+// Money recorded as moved between two members (Feat_record-payment_spec)
+export const payments = sqliteTable("payments", {
+  id: text("id").primaryKey(),
+  tripId: text("trip_id")
+    .notNull()
+    .references(() => trips.id),
+  // payer
+  fromMemberId: text("from_member_id")
+    .notNull()
+    .references(() => members.id),
+  // payee
+  toMemberId: text("to_member_id")
+    .notNull()
+    .references(() => members.id),
+  // trip currency, float units like expenses.amount
+  amount: real("amount").notNull(),
+  method: text("method", { enum: ["cash", "bank", "other"] }).notNull(),
+  note: text("note"),
+  // dateId string, same format as expenses.date
+  date: text("date").notNull(),
+  createdAt: integer("created_at")
+    .notNull()
+    .default(sql`(unixepoch())`),
+});
+
+//NOTE - shape of a row you SELECT
+export type PaymentRow = typeof payments.$inferSelect;
+//NOTE - shape you pass to INSERT (id/defaults optional where applicable)
+export type NewPayment = typeof payments.$inferInsert;
+
 // One row per pair per date, never pruned (Feat_exchange-rates_spec)
 export const exchangeRates = sqliteTable(
   "exchange_rates",

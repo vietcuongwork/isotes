@@ -5,6 +5,7 @@ import {
 } from "@/features/balance/helpers/getBalanceView";
 import { Currency } from "@/types/TCreateTrip";
 import { Expense, Member } from "@/types/TExpense";
+import { TPayment } from "@/types/TPayment";
 
 const JPY: Currency = {
   name: "Japanese Yen",
@@ -65,6 +66,7 @@ describe("getBalanceView", () => {
       members: [mai, linh, you, tom],
       expenses: boardExpenses,
       currency: JPY,
+      payments: [],
     });
 
     expect(view.transfers.map((t) => [t.key, t.sentence, t.amount])).toEqual([
@@ -81,6 +83,7 @@ describe("getBalanceView", () => {
       members: [you, linh],
       expenses: [expense("e1", "l", 2_100, { y: 2_100 })],
       currency: JPY,
+      payments: [],
     });
 
     expect(view.transfers.map((t) => t.sentence)).toEqual(["You pay Linh"]);
@@ -92,6 +95,7 @@ describe("getBalanceView", () => {
       members: [you, mai],
       expenses: [],
       currency: JPY,
+      payments: [],
     });
 
     expect(view.subtitle).toBe("No expenses yet");
@@ -104,6 +108,7 @@ describe("getBalanceView", () => {
       members: [you, mai],
       expenses: [expense("e1", "m", 1_000, { m: 1_000 })],
       currency: JPY,
+      payments: [],
     });
 
     expect(view.chip).toBeNull();
@@ -114,6 +119,7 @@ describe("getBalanceView", () => {
       members: [you, mai],
       expenses: [expense("e1", "y", 3_000, { y: 1_500, m: 1_500 })],
       currency: JPY,
+      payments: [],
     });
 
     expect(view.subtitle).toBe("¥3,000 across 1 expense");
@@ -122,7 +128,7 @@ describe("getBalanceView", () => {
 
 describe("getBalanceView people", () => {
   const rows = (members: Member[], expenses: Expense[]) =>
-    getBalanceView({ members, expenses, currency: JPY }).people;
+    getBalanceView({ members, expenses, currency: JPY, payments: [] }).people;
 
   it("lists people in People tab order with their words and signs", () => {
     // Nets: You +1,000, Mai 0, Linh −1,000
@@ -185,7 +191,7 @@ describe("getBalanceView people", () => {
 
 describe("getBalanceView paid and share line", () => {
   const rows = (members: Member[], expenses: Expense[]) =>
-    getBalanceView({ members, expenses, currency: JPY }).people;
+    getBalanceView({ members, expenses, currency: JPY, payments: [] }).people;
 
   it("sums what each person paid and their share", () => {
     // A ¥3,000 by You, B ¥3,000 by Mai, both split three ways
@@ -219,6 +225,7 @@ describe("getOpenMemberId", () => {
     members: [you, mai],
     expenses: [],
     currency: JPY,
+    payments: [],
   }).people;
 
   it("keeps the open id while a row has that member", () => {
@@ -236,7 +243,7 @@ describe("getOpenMemberId", () => {
 
 describe("getBalanceView body", () => {
   const body = (members: Member[], expenses: Expense[]) =>
-    getBalanceView({ members, expenses, currency: JPY }).body;
+    getBalanceView({ members, expenses, currency: JPY, payments: [] }).body;
 
   it("is oneMember for one person with no expenses", () => {
     expect(body([you], [])).toEqual({ kind: "oneMember" });
@@ -262,11 +269,13 @@ describe("getBalanceView body", () => {
         expense("c", "l", 3_000, { y: 1_000, m: 1_000, l: 1_000 }),
       ],
       currency: JPY,
+      payments: [],
     });
 
     expect(view.body).toEqual({
       kind: "allSquare",
       foldedLabel: "3 people, all square",
+      paymentCount: 0,
     });
     expect(view.people.map((p) => p.label)).toEqual([
       "You, square",
@@ -279,5 +288,81 @@ describe("getBalanceView body", () => {
     expect(
       body([you, mai], [expense("a", "y", 1_000, { y: 500, m: 500 })]),
     ).toEqual({ kind: "balances" });
+  });
+});
+
+describe("getBalanceView with payments", () => {
+  const payment = (
+    fromMemberId: string,
+    toMemberId: string,
+    amount: number,
+  ): TPayment => ({
+    id: `${fromMemberId}-${toMemberId}-${amount}`,
+    tripId: "t1",
+    fromMemberId,
+    toMemberId,
+    amount,
+    method: "cash",
+    note: null,
+    date: "2026-12-09",
+    createdAt: 0,
+  });
+  // You paid ¥1,000 split evenly, so Mai pays you ¥500
+  const lunch = [expense("a", "y", 1_000, { y: 500, m: 500 })];
+
+  it("is allSquare with the payment count once the only transfer is paid in full", () => {
+    const view = getBalanceView({
+      members: [you, mai],
+      expenses: lunch,
+      currency: JPY,
+      payments: [payment("m", "y", 500)],
+    });
+
+    expect(view.transfers).toEqual([]);
+    expect(view.body).toEqual({
+      kind: "allSquare",
+      foldedLabel: "2 people, all square",
+      paymentCount: 1,
+    });
+  });
+
+  it("keeps the row with the remainder after a partial payment", () => {
+    const view = getBalanceView({
+      members: [you, mai],
+      expenses: lunch,
+      currency: JPY,
+      payments: [payment("m", "y", 200)],
+    });
+
+    expect(view.transfers.map((t) => [t.sentence, t.amount])).toEqual([
+      ["Mai pays you", "¥300"],
+    ]);
+  });
+
+  it("is balances, not noExpenses, when only payments are left", () => {
+    const view = getBalanceView({
+      members: [you, mai],
+      expenses: [],
+      currency: JPY,
+      payments: [payment("m", "y", 500)],
+    });
+
+    expect(view.body).toEqual({ kind: "balances" });
+    expect(view.transfers.map((t) => [t.sentence, t.amount])).toEqual([
+      ["You pay Mai", "¥500"],
+    ]);
+  });
+
+  it("gives each row its amount as a number", () => {
+    const view = getBalanceView({
+      members: [mai, linh, you, tom],
+      expenses: boardExpenses,
+      currency: JPY,
+      payments: [],
+    });
+
+    expect(view.transfers.map((t) => t.amountValue)).toEqual([
+      9_200, 4_100, 3_100,
+    ]);
   });
 });
