@@ -19,10 +19,6 @@ import { FlatList, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import useExpensesScreen from "../hooks/useExpensesScreen";
 
-function DaySeparator() {
-  return <View className="h-space-5" />;
-}
-
 // NOTE - no token for 120 (64 tab bar + 32 bottom offset + 24 space-6), as the list's bottom padding: a row brought into view rests where the last row does
 const TAB_BAR_CLEARANCE = 120;
 // Retries while the list hasn't measured the day yet: a cold mount of a
@@ -59,6 +55,10 @@ function scrollToTarget(
   });
 }
 
+function DaySeparator() {
+  return <View className="h-space-5" />;
+}
+
 export default function ExpensesScreen() {
   const [isAddExpenseOpen, setAddExpenseOpen] = useState(false);
   const openDrawer = useTripDrawerStore((state) => state.open);
@@ -71,9 +71,6 @@ export default function ExpensesScreen() {
   // StatusBar props merge in mount order and Trips stays mounted under this
   // screen, so dark text is rendered only while the tab is on top
   const isFocused = useIsFocused();
-  const days = groupExpensesByDay(transformedExpenses);
-  const now = new Date();
-
   // Insights opens this tab at a day, and optionally an expense in it
   const { day: focusDay, expenseId: focusExpenseId } = useLocalSearchParams<{
     day?: string;
@@ -85,6 +82,9 @@ export default function ExpensesScreen() {
   const rowBottoms = useRef(new Map<string, number>());
   const scrollTarget = useRef<ScrollTarget | null>(null);
   const scrollRetries = useRef(0);
+
+  const days = groupExpensesByDay(transformedExpenses);
+  const now = new Date();
 
   // Scrolls once, then clears the params, so a later return keeps the
   // user's own scroll. A day with no card (deleted since) only clears

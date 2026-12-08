@@ -30,9 +30,24 @@ interface DayBarProps {
   onPress?: () => void;
 }
 
+interface DayPlotProps {
+  series: DaySeries;
+  currency: Currency;
+  /** Width of each column: flex-1 to share the tile, or a fixed width */
+  columnClassName: string;
+  /** Space between columns */
+  gapClassName: string;
+  /** Extra classes for each label line, e.g. room past a narrow column */
+  labelClassName?: string;
+  onPressDay?: (dateId: string) => void;
+}
+
 // NOTE - no token for the 96 chart height, falling back to a constant (spec "Tokens")
 const CHART_HEIGHT = 96;
 const DASH = "4 4";
+
+// Up to this many days share the tile's width; past it the plot scrolls
+const MAX_FITTED_DAYS = 7;
 
 function DayBar(props: DayBarProps) {
   const { day, height, isHighlighted, currency, onPress } = props;
@@ -80,18 +95,6 @@ function AverageLegend(props: { average: string }) {
       </Text>
     </View>
   );
-}
-
-interface DayPlotProps {
-  series: DaySeries;
-  currency: Currency;
-  /** Width of each column: flex-1 to share the tile, or a fixed width */
-  columnClassName: string;
-  /** Space between columns */
-  gapClassName: string;
-  /** Extra classes for each label line, e.g. room past a narrow column */
-  labelClassName?: string;
-  onPressDay?: (dateId: string) => void;
 }
 
 // Bars with the average line over them, and the day labels in the same
@@ -186,9 +189,6 @@ function DayPlot(props: DayPlotProps) {
     </View>
   );
 }
-
-// Up to this many days share the tile's width; past it the plot scrolls
-const MAX_FITTED_DAYS = 7;
 
 // Past 7 days the plot scrolls sideways in fixed columns, so the 8th peeks in
 // at the edge, and it opens at the end, on the latest days

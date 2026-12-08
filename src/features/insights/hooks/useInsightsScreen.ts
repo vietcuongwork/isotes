@@ -23,9 +23,11 @@ export default function useInsightsScreen() {
   const { tripId } = useGlobalSearchParams<{ tripId: string }>();
 
   const { data: tripRow, error } = useLiveQuery(getTripById(tripId));
-  const { data: memberRows } = useLiveQuery(getMembersByTripId(tripId));
   // A list query's data starts as [], so updatedAt tells the first read
-  // apart from a trip with no expenses
+  // apart from a trip with no members or no expenses
+  const { data: memberRows, updatedAt: membersReadAt } = useLiveQuery(
+    getMembersByTripId(tripId),
+  );
   const { data: expenseRows, updatedAt: expensesReadAt } = useLiveQuery(
     getExpensesByTripId(tripId),
   );
@@ -58,7 +60,7 @@ export default function useInsightsScreen() {
   // Read on each render, so a screen left open past midnight moves on
   const today = toDateId(new Date());
   const view =
-    expensesReadAt && isDelayOver
+    expensesReadAt && membersReadAt && isDelayOver
       ? buildInsightsView({ expenses, today, members })
       : undefined;
 
@@ -66,5 +68,5 @@ export default function useInsightsScreen() {
     console.error("[useInsightsScreen] Trip query failed", error);
   }
 
-  return { trip, members, view };
+  return { trip, view };
 }
