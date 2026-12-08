@@ -1,4 +1,5 @@
 import BalanceHeader from "@/features/balance/components/BalanceHeader";
+import PerPersonCard from "@/features/balance/components/PerPersonCard";
 import SettleUpCard from "@/features/balance/components/SettleUpCard";
 import useBalanceScreen from "@/features/balance/hooks/useBalanceScreen";
 import { useTripDrawerStore } from "@/stores/useTripDrawerStore";
@@ -48,6 +49,7 @@ export default function BalanceScreen() {
           {view.transfers.length > 0 && (
             <SettleUpCard transfers={view.transfers} />
           )}
+          <PerPersonCard people={view.people} />
         </ScrollView>
       )}
     </SafeAreaView>

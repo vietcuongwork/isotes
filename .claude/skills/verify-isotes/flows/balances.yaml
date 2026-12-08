@@ -107,6 +107,16 @@ name: balances
 - assertVisible: "fewest transfers"
 - assertVisible: "Linh pays you ¥1,500"
 - assertNotVisible: "Mark paid"
+# Per person: People order, collapsed rows with their words
+- assertVisible: "You, gets back ¥1,500, collapsed"
+- assertVisible:
+    text: "Mai, square, collapsed"
+    below: "You, gets back ¥1,500, collapsed"
+- assertVisible:
+    text: "Linh, owes ¥1,500, collapsed"
+    below: "Mai, square, collapsed"
+# Bar evidence: Mai is square here, so her row draws no bar
+- takeScreenshot: balance-before-edit
 
 # Edit expense B to ¥3,000 on the Expenses tab
 - tapOn: "Expenses, tab, 1 of 3"

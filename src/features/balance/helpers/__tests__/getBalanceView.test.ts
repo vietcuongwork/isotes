@@ -116,3 +116,66 @@ describe("getBalanceView", () => {
     expect(view.subtitle).toBe("¥3,000 across 1 expense");
   });
 });
+
+describe("getBalanceView people", () => {
+  const rows = (members: Member[], expenses: Expense[]) =>
+    getBalanceView({ members, expenses, currency: JPY }).people;
+
+  it("lists people in People tab order with their words and signs", () => {
+    // Nets: You +1,000, Mai 0, Linh −1,000
+    const people = rows(
+      [mai, you, linh],
+      [expense("e1", "y", 1_000, { l: 1_000 })],
+    );
+
+    expect(
+      people.map((p) => [p.member.id, p.tone, p.amount, p.word, p.label]),
+    ).toEqual([
+      ["y", "get", "+¥1,000", "gets back", "You, gets back ¥1,000"],
+      ["m", "square", "¥0", "square", "Mai, square"],
+      ["l", "owe", "−¥1,000", "owes", "Linh, owes ¥1,000"],
+    ]);
+  });
+
+  it("scales bars to the largest net, 0 when square", () => {
+    // Nets: You +2,000, Mai −1,000, Linh −1,000, Tom 0
+    const people = rows(
+      [you, mai, linh, tom],
+      [expense("e1", "y", 2_000, { m: 1_000, l: 1_000 })],
+    );
+
+    expect(people.map((p) => p.barWidth)).toEqual([32, 16, 16, 0]);
+  });
+
+  it("keeps a small nonzero net visible at the minimum width", () => {
+    // Nets: You +100,000, Mai −99,999, Linh −1
+    const people = rows(
+      [you, mai, linh],
+      [expense("e1", "y", 100_000, { m: 99_999, l: 1 })],
+    );
+
+    expect(people.map((p) => p.barWidth)).toEqual([32, 32, 4]);
+  });
+
+  it("reads float dust as square with no bar", () => {
+    const people = rows(
+      [you, mai],
+      [expense("e1", "y", 0.1 + 0.2, { y: 0.3 })],
+    );
+
+    expect(people.map((p) => [p.tone, p.amount, p.barWidth])).toEqual([
+      ["square", "¥0", 0],
+      ["square", "¥0", 0],
+    ]);
+  });
+
+  it("takes the payer's net from their own split row", () => {
+    // ¥1,000 split three ways: the payer's row holds the leftover yen
+    const people = rows(
+      [you, mai, linh],
+      [expense("e1", "y", 1_000, { y: 334, m: 333, l: 333 })],
+    );
+
+    expect(people.map((p) => p.amount)).toEqual(["+¥666", "−¥333", "−¥333"]);
+  });
+});

@@ -14,10 +14,22 @@ export type TransferRow = {
   sentence: string; // "Mai pays Linh", "Tom pays you", "You pay Linh"
   amount: string; // "¥4,100"
 };
+export const BAR_HALF_WIDTH = 32; // board: 64 wide, the center line at 32
+export const MIN_BAR_WIDTH = 4; // a small nonzero net still shows (planning)
+
+export type PersonBalanceRow = {
+  member: Member;
+  tone: "get" | "owe" | "square";
+  amount: string; // "+¥1,500" | "−¥1,500" | "¥0"
+  word: "gets back" | "owes" | "square";
+  barWidth: number; // 0 when square
+  label: string; // "Linh, owes ¥1,500" | "You, gets back ¥1,500" | "Mai, square"
+};
 export type BalanceView = {
   subtitle: string; // "¥96,000 across 14 expenses" | "No expenses yet"
   chip: NetChip | null; // "You get back ¥12,300" | "You owe ¥2,100" | null when square
   transfers: TransferRow[];
+  people: PersonBalanceRow[];
 };
 
 export function getBalanceView(input: {
@@ -58,7 +70,48 @@ export function getBalanceView(input: {
     ];
   });
 
-  return { subtitle, chip, transfers };
+  const people = getPersonRows(members, nets, decimalDigits, money);
+
+  return { subtitle, chip, transfers, people };
+}
+
+// One row per person in People tab order; bars scale to the largest net
+function getPersonRows(
+  members: Member[],
+  nets: { memberId: string; net: number }[],
+  decimalDigits: number,
+  money: (amount: number) => string,
+): PersonBalanceRow[] {
+  const rounded = nets.map((n) => roundToDecimals(n.net, decimalDigits));
+  const largest = Math.max(0, ...rounded.map(Math.abs));
+
+  return members.map((member, i) => {
+    const net = rounded[i];
+    if (net === 0) {
+      return {
+        member,
+        tone: "square",
+        amount: money(0),
+        word: "square",
+        barWidth: 0,
+        label: `${member.name}, square`,
+      };
+    }
+    const abs = money(Math.abs(net));
+    const barWidth = Math.max(
+      MIN_BAR_WIDTH,
+      Math.round((BAR_HALF_WIDTH * Math.abs(net)) / largest),
+    );
+    const word = net > 0 ? "gets back" : "owes";
+    return {
+      member,
+      tone: net > 0 ? "get" : "owe",
+      amount: (net > 0 ? "+" : "−") + abs,
+      word,
+      barWidth,
+      label: `${member.name}, ${word} ${abs}`,
+    };
+  });
 }
 
 function getSubtitle(
