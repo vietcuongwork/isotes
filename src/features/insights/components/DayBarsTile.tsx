@@ -1,3 +1,5 @@
+import DayPreview from "@/features/insights/components/DayPreview";
+import { DayPreviewData } from "@/features/insights/helpers/buildDayPreview";
 import {
   DaySeries,
   DayTotal,
@@ -12,6 +14,7 @@ import { tabularNums } from "@/themes/typography";
 import { Currency } from "@/types/TCreateTrip";
 import { cn } from "@/utils/cn";
 import { formatDisplayAmount } from "@/utils/currency";
+import { Button, ContextMenu, Host, RNHostView } from "@expo/ui/swift-ui";
 import { useRef } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import Svg, { Line } from "react-native-svg";
@@ -20,6 +23,7 @@ interface DayBarsTileProps {
   series: DaySeries;
   currency: Currency;
   onPressDay?: (dateId: string) => void;
+  getDayPreview: (dateId: string) => DayPreviewData;
 }
 
 interface DayBarProps {
@@ -27,6 +31,7 @@ interface DayBarProps {
   height: number;
   isHighlighted: boolean;
   currency: Currency;
+  preview: DayPreviewData;
   onPress?: () => void;
 }
 
@@ -40,6 +45,7 @@ interface DayPlotProps {
   /** Extra classes for each label line, e.g. room past a narrow column */
   labelClassName?: string;
   onPressDay?: (dateId: string) => void;
+  getDayPreview: (dateId: string) => DayPreviewData;
 }
 
 // NOTE - no token for the 96 chart height, falling back to a constant (spec "Tokens")
@@ -50,7 +56,7 @@ const DASH = "4 4";
 const MAX_FITTED_DAYS = 7;
 
 function DayBar(props: DayBarProps) {
-  const { day, height, isHighlighted, currency, onPress } = props;
+  const { day, height, isHighlighted, currency, preview, onPress } = props;
   const amountText = formatDisplayAmount(
     day.total,
     currency.symbol,
@@ -58,18 +64,39 @@ function DayBar(props: DayBarProps) {
   );
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={formatDayBarLabel(day.dateId, amountText)}
-      onPress={onPress}
-      // NOTE - no token for the bar's 4 bottom corners, falling back to rounded-b-[4px]
-      className={cn(
-        "rounded-b-[4px] rounded-t-sm",
-        isHighlighted ? "bg-ink-900" : "bg-ink-200",
-      )}
-      // NOTE - no token for a derived bar height: total ÷ biggest day × 96
-      style={{ height }}
-    />
+    // The SwiftUI menu wraps the bar; the Pressable keeps the tap, the label and the trait
+    <Host style={{ height }}>
+      <ContextMenu>
+        <ContextMenu.Items>
+          <Button
+            label="Show in Expenses"
+            systemImage="list.bullet.rectangle"
+            onPress={onPress}
+          />
+        </ContextMenu.Items>
+        <ContextMenu.Trigger>
+          <RNHostView>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={formatDayBarLabel(day.dateId, amountText)}
+              onPress={onPress}
+              // NOTE - no token for the bar's 4 bottom corners, falling back to rounded-b-[4px]
+              className={cn(
+                "rounded-b-[4px] rounded-t-sm",
+                isHighlighted ? "bg-ink-900" : "bg-ink-200",
+              )}
+              // NOTE - no token for a derived bar height: total ÷ biggest day × 96
+              style={{ height }}
+            />
+          </RNHostView>
+        </ContextMenu.Trigger>
+        <ContextMenu.Preview>
+          <RNHostView matchContents>
+            <DayPreview preview={preview} />
+          </RNHostView>
+        </ContextMenu.Preview>
+      </ContextMenu>
+    </Host>
   );
 }
 
@@ -107,6 +134,7 @@ function DayPlot(props: DayPlotProps) {
     gapClassName,
     labelClassName,
     onPressDay,
+    getDayPreview,
   } = props;
   const biggestDay = Math.max(...series.days.map((day) => day.total));
   const averageBottom = (series.average / biggestDay) * CHART_HEIGHT;
@@ -125,6 +153,7 @@ function DayPlot(props: DayPlotProps) {
                   height={(day.total / biggestDay) * CHART_HEIGHT}
                   isHighlighted={day.dateId === series.highlightDateId}
                   currency={currency}
+                  preview={getDayPreview(day.dateId)}
                   onPress={onPressDay && (() => onPressDay(day.dateId))}
                 />
               )}
@@ -196,8 +225,9 @@ function ScrollingDayPlot(props: {
   series: DaySeries;
   currency: Currency;
   onPressDay?: (dateId: string) => void;
+  getDayPreview: (dateId: string) => DayPreviewData;
 }) {
-  const { series, currency, onPressDay } = props;
+  const { series, currency, onPressDay, getDayPreview } = props;
   const scrollRef = useRef<ScrollView>(null);
   // Only the first layout jumps to the end; a live update keeps the
   // position the user scrolled to
@@ -225,13 +255,14 @@ function ScrollingDayPlot(props: {
         // NOTE - no token for -4, falling back to -mx-[4px]: half the 8 gap on each side, so "Wed 11" fits a 36 column
         labelClassName="-mx-[4px]"
         onPressDay={onPressDay}
+        getDayPreview={getDayPreview}
       />
     </ScrollView>
   );
 }
 
 export default function DayBarsTile(props: DayBarsTileProps) {
-  const { series, currency, onPressDay } = props;
+  const { series, currency, onPressDay, getDayPreview } = props;
 
   return (
     <View className="gap-space-3 rounded-lg bg-card p-space-4 shadow-card">
@@ -252,6 +283,7 @@ export default function DayBarsTile(props: DayBarsTileProps) {
           series={series}
           currency={currency}
           onPressDay={onPressDay}
+          getDayPreview={getDayPreview}
         />
       ) : (
         <DayPlot
@@ -260,6 +292,7 @@ export default function DayBarsTile(props: DayBarsTileProps) {
           columnClassName="flex-1"
           gapClassName="gap-space-4"
           onPressDay={onPressDay}
+          getDayPreview={getDayPreview}
         />
       )}
 

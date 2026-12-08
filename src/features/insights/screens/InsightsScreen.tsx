@@ -8,6 +8,7 @@ import PeopleSharesTile from "@/features/insights/components/PeopleSharesTile";
 import SpendPairTiles from "@/features/insights/components/SpendPairTiles";
 import SpentSoFarTile from "@/features/insights/components/SpentSoFarTile";
 import TrendPlaceholderTile from "@/features/insights/components/TrendPlaceholderTile";
+import { buildDayPreview } from "@/features/insights/helpers/buildDayPreview";
 import { formatInsightsSubtitle } from "@/features/insights/helpers/formatInsightsSubtitle";
 import useInsightsScreen from "@/features/insights/hooks/useInsightsScreen";
 import { EXPO_ROUTER } from "@/navigation/route";
@@ -21,7 +22,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function InsightsScreen() {
   const openDrawer = useTripDrawerStore((state) => state.open);
-  const { trip, view } = useInsightsScreen();
+  const { trip, view, expenses, members } = useInsightsScreen();
   // StatusBar props merge in mount order, so dark text renders only while
   // this tab is on top, as on Expenses
   const isFocused = useIsFocused();
@@ -94,6 +95,15 @@ export default function InsightsScreen() {
                 series={view.series}
                 currency={trip.currency}
                 onPressDay={(day) => openExpensesAt({ day })}
+                getDayPreview={(dateId) =>
+                  buildDayPreview({
+                    dateId,
+                    expenses,
+                    members,
+                    average: view.series.average,
+                    currency: trip.currency,
+                  })
+                }
               />
               <SpendPairTiles
                 series={view.series}
