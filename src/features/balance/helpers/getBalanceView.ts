@@ -24,6 +24,7 @@ export type PersonBalanceRow = {
   word: "gets back" | "owes" | "square";
   barWidth: number; // 0 when square
   label: string; // "Linh, owes ¥1,500" | "You, gets back ¥1,500" | "Mai, square"
+  detail: string; // "Paid ¥3,000 · share ¥1,000"
 };
 export type BalanceView = {
   subtitle: string; // "¥96,000 across 14 expenses" | "No expenses yet"
@@ -70,15 +71,24 @@ export function getBalanceView(input: {
     ];
   });
 
-  const people = getPersonRows(members, nets, decimalDigits, money);
+  const people = getPersonRows(members, nets, expenses, decimalDigits, money);
 
   return { subtitle, chip, transfers, people };
+}
+
+// The open row's member, or null once that member has no row (removed)
+export function getOpenMemberId(
+  rows: PersonBalanceRow[],
+  openId: string | null,
+): string | null {
+  return rows.some((r) => r.member.id === openId) ? openId : null;
 }
 
 // One row per person in People tab order; bars scale to the largest net
 function getPersonRows(
   members: Member[],
   nets: { memberId: string; net: number }[],
+  expenses: Expense[],
   decimalDigits: number,
   money: (amount: number) => string,
 ): PersonBalanceRow[] {
@@ -87,6 +97,7 @@ function getPersonRows(
 
   return members.map((member, i) => {
     const net = rounded[i];
+    const detail = getPaidAndShare(member, expenses, money);
     if (net === 0) {
       return {
         member,
@@ -95,6 +106,7 @@ function getPersonRows(
         word: "square",
         barWidth: 0,
         label: `${member.name}, square`,
+        detail,
       };
     }
     const abs = money(Math.abs(net));
@@ -110,8 +122,26 @@ function getPersonRows(
       word,
       barWidth,
       label: `${member.name}, ${word} ${abs}`,
+      detail,
     };
   });
+}
+
+// "Paid ¥3,000 · share ¥1,000": what they paid out, and their split rows
+function getPaidAndShare(
+  member: Member,
+  expenses: Expense[],
+  money: (amount: number) => string,
+): string {
+  let paid = 0;
+  let share = 0;
+  for (const e of expenses) {
+    if (e.paidByMemberId === member.id) paid += e.amount;
+    for (const s of e.splits) {
+      if (s.memberId === member.id) share += s.individualAmount;
+    }
+  }
+  return `Paid ${money(paid)} · share ${money(share)}`;
 }
 
 function getSubtitle(

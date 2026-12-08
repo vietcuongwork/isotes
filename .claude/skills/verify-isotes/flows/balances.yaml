@@ -159,3 +159,30 @@ name: balances
     timeout: 5000
 - assertVisible: "Linh pays you ¥1,000"
 - assertVisible: "Linh pays Mai ¥1,000"
+
+# Open rows: A ¥3,000 by You and B ¥3,000 by Mai, both split three ways
+- tapOn: "You, gets back.*"
+- assertVisible: "You, gets back ¥1,000, expanded"
+- assertVisible: "See your expenses"
+- assertVisible: "Paid ¥3,000 · share ¥2,000"
+# Opening Mai closes You; the detail text is the same, so the labels prove which row is open
+- tapOn: "Mai, gets back.*"
+- assertVisible: "Mai, gets back ¥1,000, expanded"
+- assertVisible: "You, gets back ¥1,000, collapsed"
+# Linh's row sits low once Mai's is open
+- scrollUntilVisible:
+    element: "Linh, owes.*"
+    direction: DOWN
+- tapOn: "Linh, owes.*"
+- scrollUntilVisible:
+    element: "See Linh's expenses"
+    direction: DOWN
+- assertVisible: "Paid ¥0 · share ¥2,000"
+- tapOn: "See Linh's expenses"
+- extendedWaitUntil:
+    visible: "Edit Linh"
+    timeout: 5000
+- tapOn: "Back"
+- extendedWaitUntil:
+    visible: "Linh, owes ¥2,000, expanded"
+    timeout: 5000

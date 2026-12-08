@@ -1,20 +1,36 @@
 import BalanceHeader from "@/features/balance/components/BalanceHeader";
 import PerPersonCard from "@/features/balance/components/PerPersonCard";
 import SettleUpCard from "@/features/balance/components/SettleUpCard";
+import { getOpenMemberId } from "@/features/balance/helpers/getBalanceView";
 import useBalanceScreen from "@/features/balance/hooks/useBalanceScreen";
+import { EXPO_ROUTER } from "@/navigation/route";
 import { useTripDrawerStore } from "@/stores/useTripDrawerStore";
 import { colors } from "@/themes/color";
-import { useIsFocused } from "expo-router";
+import { Member } from "@/types/TExpense";
+import { useIsFocused, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Menu } from "lucide-react-native";
+import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function BalanceScreen() {
+  // One open row at a time, local like the board's; null when all are closed
+  const [openId, setOpenId] = useState<string | null>(null);
   const openDrawer = useTripDrawerStore((state) => state.open);
   const { trip, view } = useBalanceScreen();
+  const router = useRouter();
   // StatusBar props merge in mount order, so dark text only while on top
   const isFocused = useIsFocused();
+
+  // A removed member's row can't stay open
+  const openMemberId = view ? getOpenMemberId(view.people, openId) : null;
+
+  const handleToggle = (memberId: string) =>
+    setOpenId(memberId === openMemberId ? null : memberId);
+  const handleSeeExpenses = (member: Member) => {
+    if (trip) router.push(EXPO_ROUTER.PERSON(trip.id, member.id));
+  };
 
   return (
     <SafeAreaView edges={["top", "left", "right"]} className="flex-1 bg-ink-50">
@@ -49,7 +65,12 @@ export default function BalanceScreen() {
           {view.transfers.length > 0 && (
             <SettleUpCard transfers={view.transfers} />
           )}
-          <PerPersonCard people={view.people} />
+          <PerPersonCard
+            people={view.people}
+            openMemberId={openMemberId}
+            onToggle={handleToggle}
+            onSeeExpenses={handleSeeExpenses}
+          />
         </ScrollView>
       )}
     </SafeAreaView>

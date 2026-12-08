@@ -1,5 +1,8 @@
 import { ACTIVITIES } from "@/domain/activities";
-import { getBalanceView } from "@/features/balance/helpers/getBalanceView";
+import {
+  getBalanceView,
+  getOpenMemberId,
+} from "@/features/balance/helpers/getBalanceView";
 import { Currency } from "@/types/TCreateTrip";
 import { Expense, Member } from "@/types/TExpense";
 
@@ -177,5 +180,56 @@ describe("getBalanceView people", () => {
     );
 
     expect(people.map((p) => p.amount)).toEqual(["+¥666", "−¥333", "−¥333"]);
+  });
+});
+
+describe("getBalanceView paid and share line", () => {
+  const rows = (members: Member[], expenses: Expense[]) =>
+    getBalanceView({ members, expenses, currency: JPY }).people;
+
+  it("sums what each person paid and their share", () => {
+    // A ¥3,000 by You, B ¥3,000 by Mai, both split three ways
+    const people = rows(
+      [you, mai, linh],
+      [
+        expense("a", "y", 3_000, { y: 1_000, m: 1_000, l: 1_000 }),
+        expense("b", "m", 3_000, { y: 1_000, m: 1_000, l: 1_000 }),
+      ],
+    );
+
+    expect(people.map((p) => p.detail)).toEqual([
+      "Paid ¥3,000 · share ¥2,000",
+      "Paid ¥3,000 · share ¥2,000",
+      "Paid ¥0 · share ¥2,000",
+    ]);
+  });
+
+  it("reads zero for a member in no expense", () => {
+    const people = rows(
+      [you, mai, tom],
+      [expense("a", "y", 1_000, { y: 500, m: 500 })],
+    );
+
+    expect(people[2].detail).toBe("Paid ¥0 · share ¥0");
+  });
+});
+
+describe("getOpenMemberId", () => {
+  const people = getBalanceView({
+    members: [you, mai],
+    expenses: [],
+    currency: JPY,
+  }).people;
+
+  it("keeps the open id while a row has that member", () => {
+    expect(getOpenMemberId(people, "m")).toBe("m");
+  });
+
+  it("closes the row when its member was removed", () => {
+    expect(getOpenMemberId(people, "l")).toBeNull();
+  });
+
+  it("stays closed when nothing is open", () => {
+    expect(getOpenMemberId(people, null)).toBeNull();
   });
 });
