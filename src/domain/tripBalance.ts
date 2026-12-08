@@ -1,15 +1,35 @@
 import { Expense, Split } from "@/types/TExpense";
 import { roundToDecimals } from "@/utils/currency";
 
+export type PaymentFlow = {
+  fromMemberId: string;
+  toMemberId: string;
+  amount: number;
+};
+
 export function getMemberNetForTrip(
   expenses: Expense[],
   memberId: string,
+  payments: PaymentFlow[] = [],
 ): number {
-  return expenses.reduce(
+  const expensesNet = expenses.reduce(
     (total, expense) =>
       total + getMemberNetForExpense(expense, expense.splits, memberId),
     0,
   );
+  return expensesNet + getMemberNetForPayments(payments, memberId);
+}
+
+// A payment sent settles part of a debt, so it raises the sender's net
+function getMemberNetForPayments(
+  payments: PaymentFlow[],
+  memberId: string,
+): number {
+  return payments.reduce((total, payment) => {
+    if (payment.fromMemberId === memberId) return total + payment.amount;
+    if (payment.toMemberId === memberId) return total - payment.amount;
+    return total;
+  }, 0);
 }
 
 export type TripCardState = "get" | "owe" | "square" | "empty";

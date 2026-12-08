@@ -1,5 +1,9 @@
 import { ACTIVITIES } from "@/domain/activities";
-import { getMemberNetForTrip, getTripCardState } from "@/domain/tripBalance";
+import {
+  getMemberNetForTrip,
+  getTripCardState,
+  PaymentFlow,
+} from "@/domain/tripBalance";
 import { Expense, Split } from "@/types/TExpense";
 
 const split = (memberId: string, individualAmount: number): Split => ({
@@ -32,6 +36,54 @@ describe("getMemberNetForTrip", () => {
     };
 
     expect(getMemberNetForTrip([lodging], "you")).toBe(60_000);
+  });
+
+  describe("with payments", () => {
+    const dinner: Expense = {
+      id: "e1",
+      tripId: "t1",
+      paidByMemberId: "you",
+      amount: 18_400,
+      description: "Dinner",
+      activity: ACTIVITIES[0],
+      date: "2026-10-17",
+      splitMethod: "equally",
+      createdAt: 0,
+      splits: [split("you", 9_200), split("an", 9_200)],
+      paid: null,
+    };
+    const anPaysYou: PaymentFlow = {
+      fromMemberId: "an",
+      toMemberId: "you",
+      amount: 3_000,
+    };
+
+    it("adds what the member sent to their net", () => {
+      expect(getMemberNetForTrip([dinner], "an", [anPaysYou])).toBe(-6_200);
+    });
+
+    it("subtracts what the payee received from their net", () => {
+      expect(getMemberNetForTrip([dinner], "you", [anPaysYou])).toBe(6_200);
+    });
+
+    it("reads sent minus received for a member with no expenses", () => {
+      const payments: PaymentFlow[] = [
+        { fromMemberId: "binh", toMemberId: "you", amount: 1_000 },
+        { fromMemberId: "an", toMemberId: "binh", amount: 400 },
+      ];
+
+      expect(getMemberNetForTrip([dinner], "binh", payments)).toBe(600);
+    });
+
+    it("leaves a member in no payment unchanged", () => {
+      const youPaysBinh: PaymentFlow = {
+        fromMemberId: "you",
+        toMemberId: "binh",
+        amount: 500,
+      };
+
+      expect(getMemberNetForTrip([dinner], "an", [youPaysBinh])).toBe(-9_200);
+    });
   });
 });
 

@@ -6,8 +6,8 @@ import { ReactElement } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import useAddDateBottomSheet from "@/features/addExpense/date/hooks/useAddDateBottomSheet";
-import DateCalendar from "./DateCalendar";
-import QuickPickPills from "./QuickPickPills";
+import DateCalendar from "@/components/date/DateCalendar";
+import QuickPickPills from "@/components/date/QuickPickPills";
 
 interface AddDateBottomSheetProps {
   visible: boolean;

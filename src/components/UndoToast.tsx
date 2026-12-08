@@ -1,15 +1,16 @@
+import { cn } from "@/utils/cn";
 import { useEffect } from "react";
 import { AccessibilityInfo, Pressable, Text } from "react-native";
 import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
 
-interface RemovedToastProps {
-  name: string;
+interface UndoToastProps {
+  message: string;
   onUndo: () => void;
+  bottomClassName?: string;
 }
 
-export default function RemovedToast(props: RemovedToastProps) {
-  const { name, onUndo } = props;
-  const message = `${name} removed from the trip`;
+export default function UndoToast(props: UndoToastProps) {
+  const { message, onUndo, bottomClassName = "bottom-space-8" } = props;
 
   useEffect(() => {
     AccessibilityInfo.announceForAccessibility(message);
@@ -20,7 +21,10 @@ export default function RemovedToast(props: RemovedToastProps) {
     <Animated.View
       entering={FadeInDown}
       exiting={FadeOutDown}
-      className="absolute bottom-space-8 left-space-5 right-space-5 min-h-[52px] flex-row items-center gap-space-3 rounded-md bg-ink-900 py-space-1 pl-space-4 pr-space-1 shadow-lifted"
+      className={cn(
+        "absolute left-space-5 right-space-5 min-h-[52px] flex-row items-center gap-space-3 rounded-md bg-ink-900 py-space-1 pl-space-4 pr-space-1 shadow-lifted",
+        bottomClassName,
+      )}
     >
       {/* NOTE - no token for 14/20 regular (the board's message), falling back to text-label (medium) */}
       <Text className="flex-1 text-card text-label">{message}</Text>

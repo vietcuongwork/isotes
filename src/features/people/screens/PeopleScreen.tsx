@@ -2,7 +2,7 @@ import BackButton from "@/components/BackButton";
 import AddPerson from "@/components/person/AddPerson";
 import { canRemovePerson } from "@/features/people/helpers/peopleHelpers";
 import PersonRow from "@/features/people/components/PersonRow";
-import RemovedToast from "@/features/people/components/RemovedToast";
+import UndoToast from "@/components/UndoToast";
 import usePeopleScreen from "@/features/people/hooks/usePeopleScreen";
 import { colors } from "@/themes/color";
 import { router } from "expo-router";
@@ -87,9 +87,9 @@ export default function PeopleScreen() {
 
       {/* Undo toast */}
       {removed && (
-        <RemovedToast
+        <UndoToast
           key={removed.id}
-          name={removed.name}
+          message={`${removed.name} removed from the trip`}
           onUndo={handleUndo}
         />
       )}
