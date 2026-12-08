@@ -10,7 +10,11 @@ import { buildInsightsView } from "@/features/insights/helpers/buildInsightsView
 import { toDateId } from "@marceloterreiro/flash-calendar";
 import { useLiveQuery } from "drizzle-orm/expo-sqlite";
 import { useGlobalSearchParams } from "expo-router";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+
+// Dev-only seam for the skeleton check: holds the first read back this long.
+// Stays 0; the acceptance task saves the change as skeleton-delay.patch
+const DEV_FIRST_READ_DELAY_MS = 0;
 
 // One live query per concern, as useExpensesScreen does (ADR 0005)
 export default function useInsightsScreen() {
@@ -39,11 +43,24 @@ export default function useInsightsScreen() {
     [expenseRows],
   );
 
+  const [isDelayOver, setIsDelayOver] = useState(
+    !__DEV__ || DEV_FIRST_READ_DELAY_MS === 0,
+  );
+  useEffect(() => {
+    if (isDelayOver) return;
+    const timer = setTimeout(
+      () => setIsDelayOver(true),
+      DEV_FIRST_READ_DELAY_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [isDelayOver]);
+
   // Read on each render, so a screen left open past midnight moves on
   const today = toDateId(new Date());
-  const view = expensesReadAt
-    ? buildInsightsView({ expenses, today })
-    : undefined;
+  const view =
+    expensesReadAt && isDelayOver
+      ? buildInsightsView({ expenses, today })
+      : undefined;
 
   if (__DEV__ && error) {
     console.error("[useInsightsScreen] Trip query failed", error);

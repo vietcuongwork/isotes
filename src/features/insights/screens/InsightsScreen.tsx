@@ -1,6 +1,10 @@
 import DayBarsTile from "@/features/insights/components/DayBarsTile";
+import InsightsEmpty from "@/features/insights/components/InsightsEmpty";
 import InsightsHeader from "@/features/insights/components/InsightsHeader";
+import InsightsSkeleton from "@/features/insights/components/InsightsSkeleton";
 import SpendPairTiles from "@/features/insights/components/SpendPairTiles";
+import SpentSoFarTile from "@/features/insights/components/SpentSoFarTile";
+import TrendPlaceholderTile from "@/features/insights/components/TrendPlaceholderTile";
 import { formatInsightsSubtitle } from "@/features/insights/helpers/formatInsightsSubtitle";
 import useInsightsScreen from "@/features/insights/hooks/useInsightsScreen";
 import { useTripDrawerStore } from "@/stores/useTripDrawerStore";
@@ -37,20 +41,37 @@ export default function InsightsScreen() {
         </Pressable>
       </View>
 
-      {trip && view && (
+      {trip && (
         <ScrollView
           // NOTE - no token for 120 (64 tab bar + 32 bottom offset + 24 space-6), falling back to pb-[120px]
           contentContainerClassName="gap-space-6 px-space-5 pb-[120px]"
           showsVerticalScrollIndicator={false}
         >
           <InsightsHeader
-            subtitle={formatInsightsSubtitle({
-              tripName: trip.name,
-              view,
-              now: new Date(),
-            })}
+            subtitle={
+              view
+                ? formatInsightsSubtitle({
+                    tripName: trip.name,
+                    view,
+                    now: new Date(),
+                  })
+                : trip.name
+            }
           />
-          {view.kind === "days" && (
+          {/* First read only: a refetch keeps the last view on screen */}
+          {!view && <InsightsSkeleton />}
+          {view?.kind === "empty" && <InsightsEmpty />}
+          {view?.kind === "oneDay" && (
+            <>
+              <TrendPlaceholderTile />
+              <SpentSoFarTile
+                total={view.series.total}
+                biggest={view.biggest}
+                currency={trip.currency}
+              />
+            </>
+          )}
+          {view?.kind === "days" && (
             <>
               <DayBarsTile series={view.series} currency={trip.currency} />
               <SpendPairTiles
