@@ -1,6 +1,55 @@
+import BalanceHeader from "@/features/balance/components/BalanceHeader";
+import SettleUpCard from "@/features/balance/components/SettleUpCard";
+import useBalanceScreen from "@/features/balance/hooks/useBalanceScreen";
+import { useTripDrawerStore } from "@/stores/useTripDrawerStore";
+import { colors } from "@/themes/color";
+import { useIsFocused } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { Menu } from "lucide-react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function BalanceScreen() {
-  // NOTE - no token for this placeholder background, falling back to bg-[#0a0a0a] (kept until the screen is restyled)
-  return <SafeAreaView className="flex-1 bg-[#0a0a0a]" />;
+  const openDrawer = useTripDrawerStore((state) => state.open);
+  const { trip, view } = useBalanceScreen();
+  // StatusBar props merge in mount order, so dark text only while on top
+  const isFocused = useIsFocused();
+
+  return (
+    <SafeAreaView edges={["top", "left", "right"]} className="flex-1 bg-ink-50">
+      {isFocused && <StatusBar style="dark" />}
+
+      {/* Menu row, copied from ExpensesScreen */}
+      <View className="px-space-5">
+        {/* //NOTE - no token for the 44pt touch target, falling back to h-[44px] w-[44px] */}
+        {/* //NOTE - no token for 10, falling back to -ml-[10px]: (44 target − 24 icon) / 2 lines the icon up with the gutter */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open menu"
+          onPress={openDrawer}
+          className="-ml-[10px] h-[44px] w-[44px] items-center justify-center"
+        >
+          <Menu size={24} color={colors.ink[900]} />
+        </Pressable>
+      </View>
+
+      {/* Waits for the trip, like Expenses */}
+      {trip && view && (
+        <ScrollView
+          // NOTE - no token for 120 (64 tab bar + 32 bottom offset + 24 space-6), falling back to pb-[120px]
+          contentContainerClassName="gap-space-8 px-space-5 pb-[120px] pt-space-3"
+          showsVerticalScrollIndicator={false}
+        >
+          <BalanceHeader
+            tripName={trip.name}
+            subtitle={view.subtitle}
+            chip={view.chip}
+          />
+          {view.transfers.length > 0 && (
+            <SettleUpCard transfers={view.transfers} />
+          )}
+        </ScrollView>
+      )}
+    </SafeAreaView>
+  );
 }

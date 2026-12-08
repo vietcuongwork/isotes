@@ -40,3 +40,4 @@ Each feature file starts with an H1 title and one paragraph on the user-visible 
 - [Edit expense](./edit-expense.md): open a saved expense, change its amount in the filled sheet, save, and check the same row and its replaced splits.
 - [Edit history](./edit-history.md): edit a saved expense twice, check the two stored revisions, and open the history sheet from "Edited twice".
 - [Trips](./trips.md): open Trips from Welcome, a query that matches nothing and its message, and the clear button listing every trip again; read-only.
+- [Balances](./balances.md): a JPY trip with two expenses, the Balance header and settle-up rows, then an edit on Expenses read back on Balance with no relaunch.
