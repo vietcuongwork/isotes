@@ -1,6 +1,94 @@
+import AllSquareCard from "@/features/balance/components/AllSquareCard";
+import BalanceHeader from "@/features/balance/components/BalanceHeader";
+import NoExpensesState from "@/features/balance/components/NoExpensesState";
+import OneMemberCard from "@/features/balance/components/OneMemberCard";
+import PerPersonCard from "@/features/balance/components/PerPersonCard";
+import SettleUpCard from "@/features/balance/components/SettleUpCard";
+import { getOpenMemberId } from "@/features/balance/helpers/getBalanceView";
+import useBalanceScreen from "@/features/balance/hooks/useBalanceScreen";
+import { EXPO_ROUTER } from "@/navigation/route";
+import { useTripDrawerStore } from "@/stores/useTripDrawerStore";
+import { colors } from "@/themes/color";
+import { Member } from "@/types/TExpense";
+import { useIsFocused, useRouter } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { Menu } from "lucide-react-native";
+import { useState } from "react";
+import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function BalanceScreen() {
-  // NOTE - no token for this placeholder background, falling back to bg-[#0a0a0a] (kept until the screen is restyled)
-  return <SafeAreaView className="flex-1 bg-[#0a0a0a]" />;
+  // One open row at a time, local like the board's; null when all are closed
+  const [openId, setOpenId] = useState<string | null>(null);
+  // All square folds the per-person card until a tap; local like openId
+  const [unfolded, setUnfolded] = useState(false);
+  const openDrawer = useTripDrawerStore((state) => state.open);
+  const { trip, view } = useBalanceScreen();
+  const router = useRouter();
+  // StatusBar props merge in mount order, so dark text only while on top
+  const isFocused = useIsFocused();
+
+  // A removed member's row can't stay open
+  const openMemberId = view ? getOpenMemberId(view.people, openId) : null;
+  const folded =
+    view?.body.kind === "allSquare" && !unfolded
+      ? { label: view.body.foldedLabel, onUnfold: () => setUnfolded(true) }
+      : undefined;
+
+  const handleToggle = (memberId: string) =>
+    setOpenId(memberId === openMemberId ? null : memberId);
+  const handleSeeExpenses = (member: Member) => {
+    if (trip) router.push(EXPO_ROUTER.PERSON(trip.id, member.id));
+  };
+
+  return (
+    <SafeAreaView edges={["top", "left", "right"]} className="flex-1 bg-ink-50">
+      {isFocused && <StatusBar style="dark" />}
+
+      {/* Menu row, copied from ExpensesScreen */}
+      <View className="px-space-5">
+        {/* //NOTE - no token for the 44pt touch target, falling back to h-[44px] w-[44px] */}
+        {/* //NOTE - no token for 10, falling back to -ml-[10px]: (44 target − 24 icon) / 2 lines the icon up with the gutter */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open menu"
+          onPress={openDrawer}
+          className="-ml-[10px] h-[44px] w-[44px] items-center justify-center"
+        >
+          <Menu size={24} color={colors.ink[900]} />
+        </Pressable>
+      </View>
+
+      {/* Waits for the trip, like Expenses */}
+      {trip && view && (
+        <ScrollView
+          // NOTE - no token for 120 (64 tab bar + 32 bottom offset + 24 space-6), falling back to pb-[120px]
+          contentContainerClassName="gap-space-8 px-space-5 pb-[120px] pt-space-3"
+          showsVerticalScrollIndicator={false}
+        >
+          <BalanceHeader
+            tripName={trip.name}
+            subtitle={view.subtitle}
+            chip={view.chip}
+          />
+          {view.body.kind === "oneMember" && <OneMemberCard tripId={trip.id} />}
+          {view.body.kind === "noExpenses" && <NoExpensesState />}
+          {view.body.kind === "allSquare" && <AllSquareCard />}
+          {view.body.kind === "balances" && (
+            <SettleUpCard transfers={view.transfers} />
+          )}
+          {(view.body.kind === "allSquare" ||
+            view.body.kind === "balances") && (
+            <PerPersonCard
+              people={view.people}
+              openMemberId={openMemberId}
+              onToggle={handleToggle}
+              onSeeExpenses={handleSeeExpenses}
+              folded={folded}
+            />
+          )}
+        </ScrollView>
+      )}
+    </SafeAreaView>
+  );
 }

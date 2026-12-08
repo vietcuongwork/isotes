@@ -1,3 +1,4 @@
+import { sortOwnerFirst } from "@/domain/memberHelpers";
 import { getMemberNetForTrip, TripCardState } from "@/domain/tripBalance";
 import { formatExpenseCount, formatPersonNet } from "@/domain/tripFormat";
 import { Currency } from "@/types/TCreateTrip";
@@ -33,15 +34,12 @@ export function getPersonSummaries(
   members: Member[],
   expenses: Expense[],
 ): PersonSummary[] {
-  return members
-    .map((member) => ({
-      ...member,
-      expenseCount: expenses.filter((expense) =>
-        isInExpense(expense, member.id),
-      ).length,
-      net: getMemberNetForTrip(expenses, member.id),
-    }))
-    .sort((a, b) => Number(b.isOwner) - Number(a.isOwner)); // createdAt can tie
+  return sortOwnerFirst(members).map((member) => ({
+    ...member,
+    expenseCount: expenses.filter((expense) => isInExpense(expense, member.id))
+      .length,
+    net: getMemberNetForTrip(expenses, member.id),
+  }));
 }
 
 // The Person badge: "Owes ¥6,200" from formatPersonNet's unsigned money and its word
