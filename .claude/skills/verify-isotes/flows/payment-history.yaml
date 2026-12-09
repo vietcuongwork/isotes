@@ -222,3 +222,30 @@ name: payment-history
     visible: "Remove from trip"
     timeout: 5000
 - assertVisible: "Tom"
+# Phase 2: "See all" lands on the Payments section of Tom's Person screen
+- assertVisible: "Payments"
+- assertVisible: "Square on .*"
+- assertVisible: "Paid you ¥500, Cash · .*\\. Edit payment"
+- assertVisible: "Paid you ¥1,000, Cash · .*\\. Edit payment"
+- assertNotVisible: "No payments yet."
+# Payments sit above Expenses
+- scrollUntilVisible:
+    element: "Expenses"
+    direction: DOWN
+- assertVisible:
+    text: "Expenses"
+    below: "Payments"
+
+# Mai from People opens at the top and has no payments
+- tapOn: "Back"
+- tapOn: "Expenses, tab, 1 of 3"
+- tapOn: "People: You and .*"
+- extendedWaitUntil:
+    visible: "Mai, .*"
+    timeout: 5000
+- tapOn: "Mai, .*"
+- extendedWaitUntil:
+    visible: "Remove from trip"
+    timeout: 5000
+- assertVisible: "Payments"
+- assertVisible: "No payments yet."

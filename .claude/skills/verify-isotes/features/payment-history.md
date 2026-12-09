@@ -26,7 +26,8 @@ Preconditions:
 - **Tom's row.** Result: detail `Paid ¥0 · share ¥3,000 · sent ¥3,000`, badge `Square on .*`, no `Owing again.*`, tiles `Paid you ¥500, Cash · .*\. Edit payment` twice then `Paid you ¥1,000, …`, and `See all 4 payments`.
 - **You's row.** Result: `Paid ¥9,000 · share ¥3,000 · got ¥3,000`, tiles `Tom paid you ¥500, …`, and no `left ¥.*` text anywhere.
 - **Mai's row.** Result: `No payments yet.`
-- **See all.** Tom's row → `See all 4 payments`. Result: Tom's Person screen (`Remove from trip`).
+- **See all.** Tom's row → `See all 4 payments`. Result: Tom's Person screen (`Remove from trip`) scrolled to `Payments`: the badge `Square on .*`, the tiles, and `Expenses` below `Payments`.
+- **Mai's Person.** Back, `Expenses, tab, 1 of 3`, `People: You and .*`, Mai's row. Result: `Payments` and `No payments yet.`
 - **Proof: stored rows.** `.claude/skills/verify-isotes/scripts/db.sh "SELECT f.name, t.name, p.amount, p.method, p.date FROM payments p JOIN members f ON f.id = p.from_member_id JOIN members t ON t.id = p.to_member_id WHERE p.trip_id = (SELECT id FROM trips WHERE name LIKE 'Flow payment-history %' ORDER BY created_at DESC LIMIT 1) ORDER BY p.created_at"`. Output: four lines `Tom|You|<1000.0, 1000.0, 500.0, 500.0>|cash|<today>`.
 
 ## Gotchas

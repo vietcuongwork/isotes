@@ -67,6 +67,9 @@ export default function BalanceScreen() {
   const handleSeeExpenses = (member: Member) => {
     if (trip) router.push(EXPO_ROUTER.PERSON(trip.id, member.id));
   };
+  const handleSeeAllPayments = (member: Member) => {
+    if (trip) router.push(EXPO_ROUTER.PERSON(trip.id, member.id, "payments"));
+  };
 
   return (
     <SafeAreaView edges={["top", "left", "right"]} className="flex-1 bg-ink-50">
@@ -116,7 +119,7 @@ export default function BalanceScreen() {
               openMemberId={openMemberId}
               onToggle={handleToggle}
               onSeeExpenses={handleSeeExpenses}
-              onSeeAllPayments={handleSeeExpenses}
+              onSeeAllPayments={handleSeeAllPayments}
               folded={folded}
             />
           )}

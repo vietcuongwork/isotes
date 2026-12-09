@@ -1,6 +1,7 @@
 import Avatar from "@/components/Avatar";
 import BackButton from "@/components/BackButton";
 import PersonBottomSheet from "@/components/person/PersonBottomSheet";
+import PersonPaymentsSection from "@/features/people/components/PersonPaymentsSection";
 import Raven from "@/components/Raven";
 import { TripCardState } from "@/domain/tripBalance";
 import { formatExpenseCount } from "@/domain/tripFormat";
@@ -10,8 +11,14 @@ import { cn } from "@/utils/cn";
 import { getInitial } from "@/utils/utils";
 import { router } from "expo-router";
 import { Pencil, UserMinus } from "lucide-react-native";
-import { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { useRef, useState } from "react";
+import {
+  LayoutChangeEvent,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 // get, owe and square badge tones; square is the board's shine pair
@@ -111,9 +118,30 @@ function RemoveFooter(props: {
 }
 
 export default function PersonScreen() {
-  const { person, rows, count, badge, handleRemove, canRemove, hasFooter } =
-    usePersonScreen();
+  const {
+    person,
+    rows,
+    history,
+    scrollToPayments,
+    count,
+    badge,
+    handleRemove,
+    canRemove,
+    hasFooter,
+  } = usePersonScreen();
   const [isEditOpen, setEditOpen] = useState(false);
+  const scrollRef = useRef<ScrollView>(null);
+  const hasScrolledRef = useRef(false);
+
+  // The section's y is known once it lays out; jump there once, for "See all"
+  const handlePaymentsLayout = (event: LayoutChangeEvent) => {
+    if (!scrollToPayments || hasScrolledRef.current) return;
+    hasScrolledRef.current = true;
+    scrollRef.current?.scrollTo({
+      y: event.nativeEvent.layout.y,
+      animated: false,
+    });
+  };
 
   if (!person) return null; // the hook's effect goes back to People
 
@@ -175,9 +203,14 @@ export default function PersonScreen() {
         </View>
 
         <ScrollView
+          ref={scrollRef}
           className="flex-1"
           contentContainerClassName="px-space-5 pb-space-8 pt-space-6"
         >
+          <PersonPaymentsSection
+            history={history}
+            onLayout={handlePaymentsLayout}
+          />
           {rows.length === 0 ? (
             /* Empty */
             <View className="gap-space-2">

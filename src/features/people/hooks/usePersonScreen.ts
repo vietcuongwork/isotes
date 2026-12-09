@@ -7,6 +7,8 @@ import {
 } from "@/features/people/helpers/peopleHelpers";
 import { getExpenseTitle } from "@/domain/expenseTitle";
 import { getOwnerId } from "@/domain/memberHelpers";
+import { getPaymentHistory } from "@/domain/paymentHistory";
+import { getPaymentHistoryView } from "@/domain/paymentHistoryView";
 import useDeletePerson from "@/features/people/hooks/useDeletePerson";
 import { EXPO_ROUTER } from "@/navigation/route";
 import { useExpenseSheetStore } from "@/stores/useExpenseSheetStore";
@@ -19,9 +21,10 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef } from "react";
 
 export default function usePersonScreen() {
-  const { tripId, memberId } = useLocalSearchParams<{
+  const { tripId, memberId, section } = useLocalSearchParams<{
     tripId: string;
     memberId: string;
+    section?: string;
   }>();
   const members = useExpenseSheetStore((s) => s.members);
   const expenses = useExpenseSheetStore((s) => s.expenses);
@@ -62,6 +65,22 @@ export default function usePersonScreen() {
     });
   }, [memberId, expenses, members, currency]);
 
+  const history = useMemo(
+    () =>
+      getPaymentHistoryView({
+        history: getPaymentHistory({
+          expenses,
+          payments,
+          memberId,
+          decimalDigits: currency.decimalDigits,
+        }),
+        members,
+        currency,
+        now: new Date(),
+      }),
+    [expenses, payments, memberId, members, currency],
+  );
+
   const summary = person ? formatPersonSummary(person, currency) : null;
 
   const ownerId = getOwnerId(members);
@@ -85,6 +104,8 @@ export default function usePersonScreen() {
   return {
     person,
     rows,
+    history,
+    scrollToPayments: section === "payments",
     count: summary?.count ?? "",
     badge: summary ? formatNetBadge(summary.net) : null,
     handleRemove,

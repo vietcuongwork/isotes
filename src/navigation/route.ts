@@ -10,9 +10,9 @@ export const EXPO_ROUTER = {
     pathname: "/(screens)/[tripId]/people" as const,
     params: { tripId },
   }),
-  PERSON: (tripId: string, memberId: string) => ({
+  PERSON: (tripId: string, memberId: string, section?: "payments") => ({
     pathname: "/(screens)/[tripId]/person/[memberId]" as const,
-    params: { tripId, memberId },
+    params: { tripId, memberId, ...(section && { section }) },
   }),
   EXPENSE_DETAIL: (tripId: string, expenseId: string) => ({
     pathname: "/(screens)/[tripId]/expense-detail/[expenseId]" as const,
