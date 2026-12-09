@@ -239,3 +239,45 @@ describe("buildShareCard lists", () => {
     expect(rows[1].amountText).toBe("¥0");
   });
 });
+
+describe("buildShareCard one-day layout", () => {
+  const oneDay = (count: number, opts: Parameters<typeof build>[1] = {}) =>
+    build(
+      Array.from({ length: count }, (_, i) =>
+        makeExpense(`e${i}`, TODAY, 1000),
+      ),
+      { subtitle: `Kyoto · Oct 15 · today`, ...opts },
+    );
+
+  it("builds the hero with no bars for several expenses", () => {
+    const card = oneDay(6);
+    expect(card.layout).toBe("oneDay");
+    expect(card.bars).toEqual([]);
+    expect(card.stats).toBeNull();
+    expect(card.hero).toEqual({
+      label: "Spent so far",
+      amountText: "¥6,000",
+      countText: "6 expenses",
+    });
+    expect(card.caption).toBe("Oct 15 · today");
+  });
+
+  it("says 1 expense for a single expense", () => {
+    expect(oneDay(1).hero?.countText).toBe("1 expense");
+  });
+
+  it("is a one-day card when yesterday was the spending day and the range has two columns", () => {
+    const card = build([makeExpense("e", "2026-10-14", 500)], {
+      subtitle: "Kyoto · Oct 14 – today",
+    });
+    expect(card.layout).toBe("oneDay");
+    expect(card.bars).toEqual([]);
+    expect(card.hero?.countText).toBe("1 expense");
+  });
+
+  it("keeps the pose and the lists", () => {
+    const card = oneDay(2);
+    expect(card.pose).toBe("happy");
+    expect(card.activities.rows.length).toBeGreaterThan(0);
+  });
+});

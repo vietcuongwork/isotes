@@ -1,3 +1,4 @@
+import ConfirmDialog from "@/components/ConfirmDialog";
 import ActivityTile from "@/features/insights/components/ActivityTile";
 import DayBarsTile from "@/features/insights/components/DayBarsTile";
 import InsightsEmpty from "@/features/insights/components/InsightsEmpty";
@@ -27,25 +28,26 @@ export default function InsightsScreen() {
   const openDrawer = useTripDrawerStore((state) => state.open);
   const { trip, view, expenses, members } = useInsightsScreen();
   // The hook runs before `trip` loads, so it takes an empty id until then
-  const { ready, building, share } = useShareInsightsImage({
-    tripId: trip?.id ?? "",
-    buildModel: () => {
-      if (!trip || !view || view.kind === "empty") {
-        throw new Error("InsightsScreen: nothing to share yet");
-      }
-      return buildShareCard({
-        view,
-        tripName: trip.name,
-        subtitle: formatInsightsSubtitle({
-          tripName: trip.name,
+  const { ready, building, failed, share, dismissFailure } =
+    useShareInsightsImage({
+      tripId: trip?.id ?? "",
+      buildModel: () => {
+        if (!trip || !view || view.kind === "empty") {
+          throw new Error("InsightsScreen: nothing to share yet");
+        }
+        return buildShareCard({
           view,
-          now: new Date(),
-        }),
-        currency: trip.currency,
-        expenseCount: expenses.length,
-      });
-    },
-  });
+          tripName: trip.name,
+          subtitle: formatInsightsSubtitle({
+            tripName: trip.name,
+            view,
+            now: new Date(),
+          }),
+          currency: trip.currency,
+          expenseCount: expenses.length,
+        });
+      },
+    });
   // StatusBar props merge in mount order, so dark text renders only while
   // this tab is on top, as on Expenses
   const isFocused = useIsFocused();
@@ -186,6 +188,21 @@ export default function InsightsScreen() {
             />
           )}
         </ScrollView>
+      )}
+
+      {failed && (
+        <ConfirmDialog
+          variant="failure"
+          title="Couldn't make the image"
+          body="Something went wrong drawing the card. Your trip is unchanged."
+          cancelLabel="Close"
+          actLabel="Try again"
+          onCancel={dismissFailure}
+          onAct={() => {
+            dismissFailure();
+            share();
+          }}
+        />
       )}
     </SafeAreaView>
   );

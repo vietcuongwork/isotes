@@ -2,7 +2,10 @@ import {
   type ShareCardModel,
   type SharePose,
 } from "@/features/insights/shareCard/helpers/buildShareCard";
-import { truncate } from "@/features/insights/shareCard/helpers/fitText";
+import {
+  fitText,
+  truncate,
+} from "@/features/insights/shareCard/helpers/fitText";
 import { colors } from "@/themes/color";
 import {
   FontWeight,
@@ -31,6 +34,8 @@ const CHART_Y = 192;
 const CHART_HEIGHT = 60;
 const BAR_LABEL_Y = 256;
 const LISTS_Y = 288;
+const ONE_DAY_LISTS_Y = 290;
+const HERO_SIZES = [48, 44, 40, 36, 32, 28];
 const LABEL_HEIGHT = 16;
 const LIST_BAR_GAP = 8;
 const LIST_BAR_HEIGHT = 8;
@@ -218,6 +223,48 @@ function drawStats(
       COLUMN_WIDTH,
     ).paint(canvas, column.x, STATS_Y + LABEL_HEIGHT + 4);
   }
+}
+
+// One-day hero: label, the amount shrunk to fit the content width, the count
+function drawHero(
+  canvas: SkCanvas,
+  fonts: SkTypefaceFontProvider,
+  hero: NonNullable<ShareCardModel["hero"]>,
+) {
+  drawLabel(canvas, fonts, hero.label, PADDING, STATS_Y);
+  const style = (size: number): TextStyleArgs => ({
+    family: "Fraunces-Regular",
+    size,
+    lineHeight: size + 4,
+    color: colors.ink[900],
+    weight: FontWeight.Normal,
+    letterSpacing: -1,
+    tabular: true,
+  });
+  const size = fitText({
+    text: hero.amountText,
+    maxWidth: CONTENT_WIDTH,
+    sizes: HERO_SIZES,
+    measure: (text, fontSize) => measureText(fonts, text, style(fontSize)),
+  });
+  const amountY = STATS_Y + LABEL_HEIGHT + 4;
+  makeParagraph(fonts, hero.amountText, style(size), CONTENT_WIDTH).paint(
+    canvas,
+    PADDING,
+    amountY,
+  );
+  makeParagraph(
+    fonts,
+    hero.countText,
+    {
+      family: "Outfit-Regular",
+      size: 13,
+      lineHeight: 20,
+      color: colors.ink[500],
+      weight: FontWeight.Normal,
+    },
+    CONTENT_WIDTH,
+  ).paint(canvas, PADDING, amountY + size + 4 + 4);
 }
 
 function drawBars(
@@ -436,9 +483,6 @@ function drawPeople(
 
 export function drawShareCard(args: DrawShareCardArgs): Uint8Array {
   const { fonts, ravens, model } = args;
-  if (model.layout !== "days" || !model.stats) {
-    throw new Error("drawShareCard: the one-day layout is not drawn yet");
-  }
 
   const surface = Skia.Surface.MakeOffscreen(
     CARD_WIDTH * SCALE,
@@ -451,15 +495,23 @@ export function drawShareCard(args: DrawShareCardArgs): Uint8Array {
   canvas.clear(Skia.Color(colors.card));
 
   drawHeader(canvas, fonts, ravens, model);
-  drawStats(canvas, fonts, model.stats);
-  drawBars(canvas, fonts, model);
-  drawActivities(canvas, fonts, model.activities, PADDING, LISTS_Y);
+  let listsY = ONE_DAY_LISTS_Y;
+  if (model.layout === "oneDay" && model.hero) {
+    drawHero(canvas, fonts, model.hero);
+  } else if (model.stats) {
+    drawStats(canvas, fonts, model.stats);
+    drawBars(canvas, fonts, model);
+    listsY = LISTS_Y;
+  } else {
+    throw new Error("drawShareCard: the model has neither stats nor a hero");
+  }
+  drawActivities(canvas, fonts, model.activities, PADDING, listsY);
   drawPeople(
     canvas,
     fonts,
     model.people,
     PADDING + COLUMN_WIDTH + COLUMN_GAP,
-    LISTS_Y,
+    listsY,
   );
 
   surface.flush();

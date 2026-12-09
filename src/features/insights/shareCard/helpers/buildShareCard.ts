@@ -107,22 +107,45 @@ export function buildShareCard(args: {
   currency: Currency;
   expenseCount: number;
 }): ShareCardModel {
-  const { view, tripName, subtitle, currency } = args;
-  if (view.kind === "oneDay") throw new Error("buildShareCard: not yet");
-
+  const { view, tripName, subtitle, currency, expenseCount } = args;
   const { series } = view;
-  const max = Math.max(...series.days.map((day) => day.total));
   const format = (amount: number) =>
     formatDisplayAmount(amount, currency.symbol, currency.decimalDigits);
   const prefix = `${tripName} · `;
-
-  return {
-    layout: "days",
+  const shared = {
     title: tripName,
     caption: subtitle.startsWith(prefix)
       ? subtitle.slice(prefix.length)
       : subtitle,
-    pose: series.kind === "ongoing" ? "happy" : "sleeping",
+    pose: (series.kind === "ongoing" ? "happy" : "sleeping") as SharePose,
+    activities: buildActivities(view),
+    people: buildPeople(view, format),
+  };
+
+  // The hero card has no chart, so the bar fields stay empty
+  if (view.kind === "oneDay") {
+    return {
+      ...shared,
+      layout: "oneDay",
+      stats: null,
+      hero: {
+        label: "Spent so far",
+        amountText: format(series.total),
+        countText:
+          expenseCount === 1 ? "1 expense" : `${expenseCount} expenses`,
+      },
+      bars: [],
+      avgRatio: 0,
+      gap: 0,
+      firstLabel: "",
+      lastLabel: "",
+    };
+  }
+
+  const max = Math.max(...series.days.map((day) => day.total));
+  return {
+    ...shared,
+    layout: "days",
     stats: { spent: format(series.total), perDay: format(series.average) },
     hero: null,
     bars: series.days.map((day) => ({
@@ -133,7 +156,5 @@ export function buildShareCard(args: {
     gap: series.days.length > WIDE_GAP_AFTER_DAYS ? 2 : 8,
     firstLabel: formatDateLabel(series.days[0].dateId),
     lastLabel: formatDateLabel(series.days[series.days.length - 1].dateId),
-    activities: buildActivities(view),
-    people: buildPeople(view, format),
   };
 }
