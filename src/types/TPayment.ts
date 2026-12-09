@@ -1,4 +1,5 @@
 import { PaymentRow } from "@/db/schema";
+import { Member } from "@/types/TExpense";
 
 // Money recorded as moved from one member to another, in the trip currency
 export interface TPayment {
@@ -16,3 +17,12 @@ export interface TPayment {
 }
 
 export type PaymentMethod = TPayment["method"];
+
+export type TransferRow = {
+  key: string; // `${from.id}-${to.id}`
+  from: Member;
+  to: Member;
+  sentence: string; // "Mai pays Linh", "Tom pays you", "You pay Linh"
+  amount: string; // "¥4,100"
+  amountValue: number; // 4100, rounded to the currency; the sheet's prefill
+};

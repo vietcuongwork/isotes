@@ -5,19 +5,16 @@ import NoExpensesState from "@/features/balance/components/NoExpensesState";
 import OneMemberCard from "@/features/balance/components/OneMemberCard";
 import PerPersonCard from "@/features/balance/components/PerPersonCard";
 import SettleUpCard from "@/features/balance/components/SettleUpCard";
-import {
-  getOpenMemberId,
-  TransferRow,
-} from "@/features/balance/helpers/getBalanceView";
+import { getOpenMemberId } from "@/features/balance/helpers/getBalanceView";
 import useBalanceScreen from "@/features/balance/hooks/useBalanceScreen";
-import RecordPaymentSheet from "@/features/balance/recordPayment/components/RecordPaymentSheet";
-import { formatPaymentToast } from "@/features/balance/recordPayment/helpers/formatPaymentToast";
-import usePaymentToast from "@/features/balance/recordPayment/hooks/usePaymentToast";
+import RecordPaymentSheet from "@/components/paymentSheet/RecordPaymentSheet";
+import { formatPaymentToast } from "@/features/balance/helpers/formatPaymentToast";
+import usePaymentToast from "@/features/balance/hooks/usePaymentToast";
 import { EXPO_ROUTER } from "@/navigation/route";
 import { useTripDrawerStore } from "@/stores/useTripDrawerStore";
 import { colors } from "@/themes/color";
 import { Member } from "@/types/TExpense";
-import { TPayment } from "@/types/TPayment";
+import { TPayment, TransferRow } from "@/types/TPayment";
 import { useIsFocused, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Menu } from "lucide-react-native";

@@ -17,28 +17,6 @@ interface PaymentDateSheetProps {
   onClose: () => void;
 }
 
-// The payment's child date sheet: Add expense's pills and calendar, any date allowed
-export default function PaymentDateSheet(
-  props: PaymentDateSheetProps,
-): ReactElement {
-  const { visible, date, onSelect, onClose } = props;
-  const safeAreaInsets = useSafeAreaInsets();
-
-  return (
-    <BottomSheet
-      visible={visible}
-      onClose={onClose}
-      title="Date"
-      titleSize="title"
-      showCloseButton
-      closeVariant="done"
-      safeAreaInsets={safeAreaInsets}
-    >
-      <PaymentDateContent date={date} onSelect={onSelect} />
-    </BottomSheet>
-  );
-}
-
 // Its own component so the shown month resets to the selected date on every
 // open: the sheet unmounts its children while hidden
 function PaymentDateContent(props: {
@@ -84,5 +62,27 @@ function PaymentDateContent(props: {
         />
       </View>
     </BottomSheetScrollView>
+  );
+}
+
+// The payment's child date sheet: Add expense's pills and calendar, any date allowed
+export default function PaymentDateSheet(
+  props: PaymentDateSheetProps,
+): ReactElement {
+  const { visible, date, onSelect, onClose } = props;
+  const safeAreaInsets = useSafeAreaInsets();
+
+  return (
+    <BottomSheet
+      visible={visible}
+      onClose={onClose}
+      title="Date"
+      titleSize="title"
+      showCloseButton
+      closeVariant="done"
+      safeAreaInsets={safeAreaInsets}
+    >
+      <PaymentDateContent date={date} onSelect={onSelect} />
+    </BottomSheet>
   );
 }

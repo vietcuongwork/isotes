@@ -6,16 +6,16 @@ import {
   BottomSheetTextInput,
   NumberPadInput,
 } from "@/components/sheet-keyboard";
-import { TransferRow } from "@/features/balance/helpers/getBalanceView";
-import { MemberNet } from "@/features/balance/helpers/settleUp";
-import PaymentDateSheet from "@/features/balance/recordPayment/components/PaymentDateSheet";
-import { RecordPaymentResult } from "@/features/balance/recordPayment/helpers/getRecordPaymentView";
-import useRecordPaymentSheet from "@/features/balance/recordPayment/hooks/useRecordPaymentSheet";
+import { TransferRow, PaymentMethod } from "@/types/TPayment";
+import { PAYMENT_METHODS } from "@/domain/paymentMethods";
+import { MemberNet } from "@/domain/tripBalance";
+import PaymentDateSheet from "@/components/paymentSheet/PaymentDateSheet";
+import { RecordPaymentResult } from "@/domain/getRecordPaymentView";
+import useRecordPaymentSheet from "@/components/paymentSheet/useRecordPaymentSheet";
 import { colors } from "@/themes/color";
 import { fontFamily, tabularNums, textStyle } from "@/themes/typography";
 import { Trip } from "@/types/TCreateTrip";
 import { Member } from "@/types/TExpense";
-import { PaymentMethod } from "@/types/TPayment";
 import { cn } from "@/utils/cn";
 import { MAX_INTEGER_DIGITS } from "@/utils/currency";
 import { formatDateLabel } from "@/utils/date";
@@ -58,6 +58,34 @@ const amountInputStyle = {
   height: amountText.lineHeight,
 };
 
+// Multiline (a UITextView) sets no lineHeight: two lines' height, then it scrolls (A6)
+const body = textStyle("body");
+// NOTE - measured with idb on the simulator: a two-line note at body 16 without
+// lineHeight is 40.33pt tall (48 with the old lineHeight 24), rounded up half a point
+const NOTE_MAX_HEIGHT = 40.5;
+const noteInputStyle = {
+  fontFamily: body.fontFamily,
+  fontSize: body.fontSize,
+  maxHeight: NOTE_MAX_HEIGHT,
+  paddingTop: 0,
+  paddingBottom: 0,
+};
+
+const RESULT_TONES = {
+  square: {
+    fill: "bg-shine-100",
+    text: "text-shine-700",
+    color: colors.shine[700],
+    Icon: Check,
+  },
+  get: {
+    fill: "bg-get-100",
+    text: "text-get-600",
+    color: colors.get[600],
+    Icon: TrendingDown,
+  },
+};
+
 // SettleUpCard's TransferAvatar: 32 pt, the initial in initial-md
 function PairAvatar(props: { member: Member }) {
   const { member } = props;
@@ -98,19 +126,6 @@ function PairTile(props: {
     </View>
   );
 }
-
-// Multiline (a UITextView) keeps the 24 line height; two lines' height, then it scrolls (A6)
-const body = textStyle("body");
-// body's role always sets a line (24); the fallback only satisfies the type
-const noteLine = body.lineHeight ?? 24;
-const noteInputStyle = {
-  fontFamily: body.fontFamily,
-  fontSize: body.fontSize,
-  lineHeight: noteLine,
-  maxHeight: noteLine * 2,
-  paddingTop: 0,
-  paddingBottom: 0,
-};
 
 function NoteField(props: { note: string; onChange: (note: string) => void }) {
   const { note, onChange } = props;
@@ -195,21 +210,6 @@ function OverMessage(props: { message: string }) {
   );
 }
 
-const RESULT_TONES = {
-  square: {
-    fill: "bg-shine-100",
-    text: "text-shine-700",
-    color: colors.shine[700],
-    Icon: Check,
-  },
-  get: {
-    fill: "bg-get-100",
-    text: "text-get-600",
-    color: colors.get[600],
-    Icon: TrendingDown,
-  },
-};
-
 // The tinted line of YourPositionLine: read by VoiceOver as one sentence
 function ResultLine(props: { result: RecordPaymentResult }) {
   const { result } = props;
@@ -242,12 +242,6 @@ function ResultLine(props: { result: RecordPaymentResult }) {
   );
 }
 
-const METHODS: { id: PaymentMethod; label: string }[] = [
-  { id: "cash", label: "Cash" },
-  { id: "bank", label: "Bank" },
-  { id: "other", label: "Other" },
-];
-
 // One required choice, Cash preselected; the selected one in shine
 function HowChoice(props: {
   method: PaymentMethod;
@@ -260,7 +254,7 @@ function HowChoice(props: {
       accessibilityLabel="How"
       className="flex-row gap-space-2"
     >
-      {METHODS.map((option) => {
+      {PAYMENT_METHODS.map((option) => {
         const checked = option.id === method;
         return (
           <Pressable

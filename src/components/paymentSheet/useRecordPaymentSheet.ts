@@ -1,13 +1,18 @@
 import { toDateId } from "@marceloterreiro/flash-calendar";
 import * as Haptics from "expo-haptics";
-import { useRef, useState } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useRef } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { insertPayment } from "@/db/payments";
-import { TransferRow } from "@/features/balance/helpers/getBalanceView";
-import { MemberNet } from "@/features/balance/helpers/settleUp";
-import { clearsTrip } from "@/features/balance/recordPayment/helpers/clearsTrip";
-import { getRecordPaymentView } from "@/features/balance/recordPayment/helpers/getRecordPaymentView";
+import { TransferRow, PaymentMethod, TPayment } from "@/types/TPayment";
+import { MemberNet } from "@/domain/tripBalance";
+import { clearsTrip } from "@/domain/clearsTrip";
+import { getRecordPaymentView } from "@/domain/getRecordPaymentView";
 import { Currency } from "@/types/TCreateTrip";
-import { PaymentMethod, TPayment } from "@/types/TPayment";
+import {
+  getPaymentFormSchema,
+  PaymentFormValues,
+} from "@/components/paymentSheet/paymentFormSchema";
 
 // Local state, not a store: the sheet opens with a full pair and amount and
 // drops everything on close (spec; ADR 0004 covers drafts that outlive a sheet)
@@ -21,14 +26,35 @@ export default function useRecordPaymentSheet(input: {
 }) {
   const { transfer, tripId, currency, nets, onSaved } = input;
 
-  const [amountInput, setAmountInput] = useState(
-    () =>
-      getRecordPaymentView({ transfer, amountInput: "", currency })
-        .initialAmountInput,
-  );
-  const [method, setMethod] = useState<PaymentMethod>("cash");
-  const [note, setNote] = useState("");
-  const [date, setDate] = useState(() => toDateId(new Date()));
+  const { control, setValue, formState } = useForm<PaymentFormValues>({
+    resolver: zodResolver(getPaymentFormSchema(currency.decimalDigits)),
+    mode: "onChange",
+    defaultValues: {
+      amountInput: getRecordPaymentView({
+        transfer,
+        amountInput: "",
+        currency,
+      }).initialAmountInput,
+      method: "cash",
+      note: "",
+      date: toDateId(new Date()),
+      payeeId: transfer.to.id,
+    },
+  });
+  // formState is a proxy: read these during render so the form subscribes
+  const { isDirty, isValid } = formState;
+
+  const amountInput = useWatch({ control, name: "amountInput" });
+  const method = useWatch({ control, name: "method" });
+  const note = useWatch({ control, name: "note" });
+  const date = useWatch({ control, name: "date" });
+
+  const edit = { shouldDirty: true, shouldValidate: true };
+  const setAmountInput = (value: string) =>
+    setValue("amountInput", value, edit);
+  const setMethod = (value: PaymentMethod) => setValue("method", value, edit);
+  const setNote = (value: string) => setValue("note", value, edit);
+  const setDate = (value: string) => setValue("date", value, edit);
 
   // A second tap while the insert is pending would record the payment twice
   const isSavingRef = useRef(false);
@@ -36,7 +62,7 @@ export default function useRecordPaymentSheet(input: {
   const view = getRecordPaymentView({ transfer, amountInput, currency });
 
   const save = async () => {
-    if (isSavingRef.current || !view.canSave) return;
+    if (isSavingRef.current || !(view.canSave && isValid)) return;
     isSavingRef.current = true;
     // From the nets before the insert, so a live re-render can't change the answer
     const cleared = clearsTrip({
@@ -80,6 +106,8 @@ export default function useRecordPaymentSheet(input: {
     setNote,
     date,
     setDate,
+    isDirty,
+    isValid,
     save,
   };
 }

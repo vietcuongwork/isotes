@@ -1,4 +1,4 @@
-import { TransferRow } from "@/features/balance/helpers/getBalanceView";
+import { TransferRow } from "@/types/TPayment";
 import { Currency } from "@/types/TCreateTrip";
 import {
   formatAmountInput,

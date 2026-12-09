@@ -1,6 +1,8 @@
 import { Expense, Split } from "@/types/TExpense";
 import { roundToDecimals } from "@/utils/currency";
 
+export type MemberNet = { memberId: string; net: number };
+
 export type PaymentFlow = {
   fromMemberId: string;
   toMemberId: string;

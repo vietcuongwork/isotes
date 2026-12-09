@@ -1,11 +1,10 @@
 import { act, renderHook } from "@testing-library/react-native";
 import * as Haptics from "expo-haptics";
 import { insertPayment } from "@/db/payments";
-import { TransferRow } from "@/features/balance/helpers/getBalanceView";
-import useRecordPaymentSheet from "@/features/balance/recordPayment/hooks/useRecordPaymentSheet";
+import { TransferRow, TPayment } from "@/types/TPayment";
+import useRecordPaymentSheet from "@/components/paymentSheet/useRecordPaymentSheet";
 import { Currency } from "@/types/TCreateTrip";
 import { Member } from "@/types/TExpense";
-import { TPayment } from "@/types/TPayment";
 
 jest.mock("@/db/payments", () => ({ insertPayment: jest.fn() }));
 // flash-calendar pulls flash-list ESM, which Jest doesn't transform

@@ -1,21 +1,13 @@
 import { sortOwnerFirst } from "@/domain/memberHelpers";
-import { getMemberNetForTrip } from "@/domain/tripBalance";
+import { getMemberNetForTrip, MemberNet } from "@/domain/tripBalance";
 import { formatExpenseCount } from "@/domain/tripFormat";
-import { MemberNet, settleUp } from "@/features/balance/helpers/settleUp";
+import { settleUp } from "@/features/balance/helpers/settleUp";
 import { Currency } from "@/types/TCreateTrip";
 import { Expense, Member } from "@/types/TExpense";
-import { TPayment } from "@/types/TPayment";
+import { TPayment, TransferRow } from "@/types/TPayment";
 import { formatDisplayAmount, roundToDecimals } from "@/utils/currency";
 
 export type NetChip = { tone: "get" | "owe"; text: string };
-export type TransferRow = {
-  key: string; // `${from.id}-${to.id}`
-  from: Member;
-  to: Member;
-  sentence: string; // "Mai pays Linh", "Tom pays you", "You pay Linh"
-  amount: string; // "¥4,100"
-  amountValue: number; // 4100, rounded to the currency; the sheet's prefill
-};
 export const BAR_HALF_WIDTH = 32; // board: 64 wide, the center line at 32
 export const MIN_BAR_WIDTH = 4; // a small nonzero net still shows (planning)
 

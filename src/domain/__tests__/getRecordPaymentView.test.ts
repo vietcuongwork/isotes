@@ -1,5 +1,5 @@
-import { TransferRow } from "@/features/balance/helpers/getBalanceView";
-import { getRecordPaymentView } from "@/features/balance/recordPayment/helpers/getRecordPaymentView";
+import { TransferRow } from "@/types/TPayment";
+import { getRecordPaymentView } from "@/domain/getRecordPaymentView";
 import { Currency } from "@/types/TCreateTrip";
 import { Member } from "@/types/TExpense";
 

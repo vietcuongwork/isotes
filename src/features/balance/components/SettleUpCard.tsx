@@ -1,5 +1,5 @@
 import Avatar from "@/components/Avatar";
-import { TransferRow } from "@/features/balance/helpers/getBalanceView";
+import { TransferRow } from "@/types/TPayment";
 import { colors } from "@/themes/color";
 import { tabularNums } from "@/themes/typography";
 import { Member } from "@/types/TExpense";
