@@ -13,8 +13,10 @@ import usePaymentToast from "@/features/balance/hooks/usePaymentToast";
 import { EXPO_ROUTER } from "@/navigation/route";
 import { useTripDrawerStore } from "@/stores/useTripDrawerStore";
 import { colors } from "@/themes/color";
+import { getPaymentEditMode } from "@/domain/paymentEditMode";
+import { PaymentRowView } from "@/domain/paymentHistoryView";
 import { Member } from "@/types/TExpense";
-import { TPayment, TransferRow } from "@/types/TPayment";
+import { PaymentSheetMode, TPayment } from "@/types/TPayment";
 import { useIsFocused, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Menu } from "lucide-react-native";
@@ -27,12 +29,12 @@ export default function BalanceScreen() {
   const [openId, setOpenId] = useState<string | null>(null);
   // All square folds the per-person card until a tap; local like openId
   const [unfolded, setUnfolded] = useState(false);
-  // The settle-up row whose Mark paid opened the sheet; null while it's closed
-  const [paying, setPaying] = useState<TransferRow | null>(null);
+  // What the payment sheet shows (a settle-up row or a tapped payment); null while it's closed
+  const [sheetMode, setSheetMode] = useState<PaymentSheetMode | null>(null);
   // The raven drops only right after the clearing save; leaving Balance ends it (A5)
   const [celebrate, setCelebrate] = useState(false);
   const openDrawer = useTripDrawerStore((state) => state.open);
-  const { trip, view } = useBalanceScreen();
+  const { trip, members, expenses, payments, view } = useBalanceScreen();
   const paymentToast = usePaymentToast();
   const router = useRouter();
   // StatusBar props merge in mount order, so dark text only while on top
@@ -49,20 +51,31 @@ export default function BalanceScreen() {
 
   const handleToggle = (memberId: string) =>
     setOpenId(memberId === openMemberId ? null : memberId);
-  // The sheet saves before it closes, so paying is still the saved row's transfer
+  // The sheet saves before it closes, so sheetMode is still the saved row's mode
   const handlePaymentSaved = (
     payment: TPayment,
     result: { cleared: boolean },
   ) => {
     if (result.cleared) setCelebrate(true);
-    if (!trip || !paying) return;
+    if (!trip || sheetMode?.kind !== "route") return;
     const message = formatPaymentToast({
-      from: paying.from,
-      to: paying.to,
+      from: sheetMode.transfer.from,
+      to: sheetMode.transfer.to,
       amount: payment.amount,
       currency: trip.currency,
     });
     paymentToast.show(payment, message);
+  };
+  const handleEditPayment = (row: PaymentRowView) => {
+    if (!trip) return;
+    const mode = getPaymentEditMode({
+      payment: row.payment,
+      expenses,
+      payments,
+      members,
+      currency: trip.currency,
+    });
+    if (mode) setSheetMode(mode);
   };
   const handleSeeExpenses = (member: Member) => {
     if (trip) router.push(EXPO_ROUTER.PERSON(trip.id, member.id));
@@ -110,7 +123,12 @@ export default function BalanceScreen() {
             />
           )}
           {view.body.kind === "balances" && (
-            <SettleUpCard transfers={view.transfers} onMarkPaid={setPaying} />
+            <SettleUpCard
+              transfers={view.transfers}
+              onMarkPaid={(transfer) =>
+                setSheetMode({ kind: "route", transfer })
+              }
+            />
           )}
           {(view.body.kind === "allSquare" ||
             view.body.kind === "balances") && (
@@ -120,6 +138,7 @@ export default function BalanceScreen() {
               onToggle={handleToggle}
               onSeeExpenses={handleSeeExpenses}
               onSeeAllPayments={handleSeeAllPayments}
+              onEditPayment={handleEditPayment}
               folded={folded}
             />
           )}
@@ -128,11 +147,12 @@ export default function BalanceScreen() {
 
       {trip && (
         <RecordPaymentSheet
-          visible={paying !== null}
-          transfer={paying}
-          trip={trip}
+          visible={sheetMode !== null}
+          mode={sheetMode}
+          tripId={trip.id}
+          currency={trip.currency}
           nets={view?.nets ?? []}
-          onClose={() => setPaying(null)}
+          onClose={() => setSheetMode(null)}
           onSaved={handlePaymentSaved}
         />
       )}

@@ -15,6 +15,23 @@ export async function insertPayment(
   return transformPaymentRow(row);
 }
 
+export type UpdatePaymentResult =
+  { kind: "updated"; payment: TPayment } | { kind: "not-found" };
+
+export async function updatePayment(
+  paymentId: string,
+  input: Pick<NewPayment, "amount" | "method" | "note" | "date">,
+): Promise<UpdatePaymentResult> {
+  const [row] = await db
+    .update(payments)
+    .set(input)
+    .where(eq(payments.id, paymentId))
+    .returning();
+  return row
+    ? { kind: "updated", payment: transformPaymentRow(row) }
+    : { kind: "not-found" }; // the payment was deleted while the sheet was open
+}
+
 export type DeletePaymentResult = { kind: "deleted" } | { kind: "not-found" };
 
 export async function deletePayment(

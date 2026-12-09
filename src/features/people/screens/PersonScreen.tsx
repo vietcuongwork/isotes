@@ -3,6 +3,10 @@ import BackButton from "@/components/BackButton";
 import PersonBottomSheet from "@/components/person/PersonBottomSheet";
 import PersonPaymentsSection from "@/features/people/components/PersonPaymentsSection";
 import Raven from "@/components/Raven";
+import RecordPaymentSheet from "@/components/paymentSheet/RecordPaymentSheet";
+import { getPaymentEditMode } from "@/domain/paymentEditMode";
+import { PaymentRowView } from "@/domain/paymentHistoryView";
+import { PaymentSheetMode } from "@/types/TPayment";
 import { TripCardState } from "@/domain/tripBalance";
 import { formatExpenseCount } from "@/domain/tripFormat";
 import usePersonScreen from "@/features/people/hooks/usePersonScreen";
@@ -119,6 +123,11 @@ function RemoveFooter(props: {
 
 export default function PersonScreen() {
   const {
+    tripId,
+    members,
+    expenses,
+    payments,
+    currency,
     person,
     rows,
     history,
@@ -130,6 +139,7 @@ export default function PersonScreen() {
     hasFooter,
   } = usePersonScreen();
   const [isEditOpen, setEditOpen] = useState(false);
+  const [sheetMode, setSheetMode] = useState<PaymentSheetMode | null>(null);
   const scrollRef = useRef<ScrollView>(null);
   const hasScrolledRef = useRef(false);
 
@@ -141,6 +151,17 @@ export default function PersonScreen() {
       y: event.nativeEvent.layout.y,
       animated: false,
     });
+  };
+
+  const handleEditPayment = (row: PaymentRowView) => {
+    const mode = getPaymentEditMode({
+      payment: row.payment,
+      expenses,
+      payments,
+      members,
+      currency,
+    });
+    if (mode) setSheetMode(mode);
   };
 
   if (!person) return null; // the hook's effect goes back to People
@@ -210,6 +231,7 @@ export default function PersonScreen() {
           <PersonPaymentsSection
             history={history}
             onLayout={handlePaymentsLayout}
+            onEditPayment={handleEditPayment}
           />
           {rows.length === 0 ? (
             /* Empty */
@@ -240,6 +262,14 @@ export default function PersonScreen() {
           />
         )}
       </SafeAreaView>
+      <RecordPaymentSheet
+        visible={sheetMode !== null}
+        mode={sheetMode}
+        tripId={tripId}
+        currency={currency}
+        nets={[]}
+        onClose={() => setSheetMode(null)}
+      />
       {/* A sibling of the avatar button, not a child: touches in a Modal bubble through React parents */}
       <PersonBottomSheet
         visible={isEditOpen}

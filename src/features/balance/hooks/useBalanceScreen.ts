@@ -57,5 +57,5 @@ export default function useBalanceScreen() {
     console.error("[useBalanceScreen] Trip query failed", error);
   }
 
-  return { trip, members, payments, view };
+  return { trip, members, expenses, payments, view };
 }

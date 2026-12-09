@@ -4,21 +4,23 @@ import { colors } from "@/themes/color";
 import { tabularNums } from "@/themes/typography";
 import { getInitial } from "@/utils/utils";
 import { ChevronRight } from "lucide-react-native";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 interface PaymentHistoryRowProps {
   row: PaymentRowView;
+  onPress: (row: PaymentRowView) => void;
 }
 
-// One payment as an ink-50 tile. Taps come with edit mode.
+// One payment as an ink-50 tile; a tap opens it in the payment sheet
 export default function PaymentHistoryRow(props: PaymentHistoryRowProps) {
-  const { row } = props;
+  const { row, onPress } = props;
   const { payer } = row;
 
   return (
-    <View
-      accessible
+    <Pressable
+      accessibilityRole="button"
       accessibilityLabel={row.label}
+      onPress={() => onPress(row)}
       className="flex-row items-start gap-space-3 rounded-md bg-ink-50 p-space-3"
     >
       <Avatar
@@ -48,6 +50,6 @@ export default function PaymentHistoryRow(props: PaymentHistoryRowProps) {
         )}
       </View>
       <ChevronRight size={20} color={colors.ink[500]} />
-    </View>
+    </Pressable>
   );
 }

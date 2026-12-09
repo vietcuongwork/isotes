@@ -26,3 +26,14 @@ export type TransferRow = {
   amount: string; // "¥4,100"
   amountValue: number; // 4100, rounded to the currency; the sheet's prefill
 };
+
+export type PaymentSheetMode =
+  | { kind: "route"; transfer: TransferRow }
+  | {
+      kind: "edit";
+      payment: TPayment;
+      payer: Member;
+      payee: Member;
+      owedWithout: number; // payer's total owed without this payment, >= 0
+      afterText: string; // "left ¥8,600" | "square" | "gets back ¥400"
+    };

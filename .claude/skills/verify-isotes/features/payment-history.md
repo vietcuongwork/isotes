@@ -30,6 +30,9 @@ Preconditions:
 - **Mai's Person.** Back, `Expenses, tab, 1 of 3`, `People: You and .*`, Mai's row. Result: `Payments` and `No payments yet.`
 - **Proof: stored rows.** `.claude/skills/verify-isotes/scripts/db.sh "SELECT f.name, t.name, p.amount, p.method, p.date FROM payments p JOIN members f ON f.id = p.from_member_id JOIN members t ON t.id = p.to_member_id WHERE p.trip_id = (SELECT id FROM trips WHERE name LIKE 'Flow payment-history %' ORDER BY created_at DESC LIMIT 1) ORDER BY p.created_at"`. Output: four lines `Tom|You|<1000.0, 1000.0, 500.0, 500.0>|cash|<today>`.
 
+- **Edit.** Balance, Tom's row, tap the newest `Paid you ¥500, …` tile. Result: sheet with `Tom paid you, … · square after it`, `Delete payment`, and `Save changes` with `enabled: false` until a change. Set the amount to 400, then `Save changes`: the sheet closes with no `Undo`, Tom's row reads `Tom, owes ¥100, …` and the tile `Paid you ¥400, …`.
+- **Delete.** Tom's row, `See all 4 payments`, tap the ¥400 tile, `Delete payment`: `Delete this payment?`. `Keep it` returns to the sheet; `Delete` removes the tile. `db.sh` then shows three Tom rows (1000, 1000, 500).
+
 ## Gotchas
 
 - The Undo toast after a save sits over the last Per person row for 5 s and swallows a tap there: wait for `notVisible: "Undo"` first.

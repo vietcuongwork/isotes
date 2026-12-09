@@ -1,5 +1,7 @@
-import { TransferRow } from "@/types/TPayment";
+import { PaymentSheetMode, TransferRow } from "@/types/TPayment";
 import { Currency } from "@/types/TCreateTrip";
+import { Member } from "@/types/TExpense";
+import { formatShortDate } from "@/utils/date";
 import {
   formatAmountInput,
   formatDisplayAmount,
@@ -8,9 +10,16 @@ import {
 } from "@/utils/currency";
 
 export type RecordPaymentView = {
+  title: string; // the sheet's header: "Mark as paid" | "Payment"
+  caption: string;
+  primary: string; // the main button: "Mark as paid" | "Save changes"
+  from: Member; // the pair tile's two avatars
+  to: Member;
+  deleteBody: string | null; // edit mode's confirm text
+  fullAmountInput: string; // what the Full amount chip refills
   pair: string; // "Tom pays you" | "You pay Linh" | "Tom pays Mai"
   pairSub: string; // "owes you ¥9,200" | "you owe ¥9,200" | "owes Mai ¥9,200"
-  initialAmountInput: string; // the transfer as the number pad shows it: "9,200"
+  initialAmountInput: string; // the amount the pad opens with: "9,200"
   amount: number; // the typed amount, rounded to the currency
   canSave: boolean;
   isOver: boolean; // above the transfer: red field border, Mark as paid off
@@ -23,12 +32,20 @@ export type RecordPaymentResult =
   | { tone: "square"; text: string } // "After this, Tom is square with you"
   | { tone: "get"; lead: string; amount: string }; // lead + " ¥4,200"
 
+export function getSheetTitle(mode: PaymentSheetMode): string {
+  return mode.kind === "edit" ? "Payment" : "Mark as paid";
+}
+
 export function getRecordPaymentView(input: {
-  transfer: TransferRow;
+  mode: PaymentSheetMode;
   amountInput: string;
   currency: Currency;
+  now?: Date;
 }): RecordPaymentView {
-  const { transfer, amountInput, currency } = input;
+  const { mode, amountInput, currency, now = new Date() } = input;
+  if (mode.kind === "edit")
+    return getEditView(mode, amountInput, currency, now);
+  const { transfer } = mode;
   const { symbol, decimalDigits } = currency;
   const amount = roundToDecimals(parseAmountInput(amountInput), decimalDigits);
   // Both sides rounded before comparing, so dust is never "over" (A4)
@@ -43,14 +60,23 @@ export function getRecordPaymentView(input: {
   const isOver = amount > transferAmount;
   const isFull = amount === transferAmount;
 
+  // toFixed keeps trailing zeros, so €1,234.5 prefills as "1,234.50"
+  const fullAmountInput = formatAmountInput(
+    transfer.amountValue.toFixed(decimalDigits),
+    decimalDigits,
+  );
+
   return {
+    title: getSheetTitle(mode),
+    caption: "isotes doesn’t move money. This records that it happened.",
+    primary: "Mark as paid",
+    from: transfer.from,
+    to: transfer.to,
+    deleteBody: null,
+    fullAmountInput,
     pair: transfer.sentence,
     pairSub: getPairSub(transfer),
-    // toFixed keeps trailing zeros, so €1,234.5 prefills as "1,234.50"
-    initialAmountInput: formatAmountInput(
-      transfer.amountValue.toFixed(decimalDigits),
-      decimalDigits,
-    ),
+    initialAmountInput: fullAmountInput,
     amount,
     canSave: amount > 0 && !isOver,
     isOver,
@@ -65,6 +91,57 @@ export function getRecordPaymentView(input: {
       isFull,
       left: money(transferAmount - amount),
     }),
+  };
+}
+
+function getEditView(
+  mode: Extract<PaymentSheetMode, { kind: "edit" }>,
+  amountInput: string,
+  currency: Currency,
+  now: Date,
+): RecordPaymentView {
+  const { payment, payer, payee, owedWithout, afterText } = mode;
+  const { symbol, decimalDigits } = currency;
+  const money = (value: number) =>
+    formatDisplayAmount(
+      roundToDecimals(value, decimalDigits),
+      symbol,
+      decimalDigits,
+    );
+  const amount = roundToDecimals(parseAmountInput(amountInput), decimalDigits);
+  const limit = roundToDecimals(owedWithout, decimalDigits);
+  const isOver = amount > limit;
+  const fmtInput = (value: number) =>
+    formatAmountInput(value.toFixed(decimalDigits), decimalDigits);
+  const payerName = payer.isOwner ? "you" : payer.name;
+  const payeeName = payee.isOwner ? "you" : payee.name;
+  const cap = (word: string) => word[0].toUpperCase() + word.slice(1);
+  const created = new Date(payment.createdAt);
+  const createdId = [
+    created.getFullYear(),
+    String(created.getMonth() + 1).padStart(2, "0"),
+    String(created.getDate()).padStart(2, "0"),
+  ].join("-");
+
+  return {
+    title: getSheetTitle(mode),
+    caption: `Recorded ${formatShortDate(createdId, now)}. Balances update when you save.`,
+    primary: "Save changes",
+    from: payer,
+    to: payee,
+    deleteBody: `${payer.isOwner ? "Your" : `${payer.name}'s`} ${money(payment.amount)} from ${formatShortDate(payment.date, now)} leaves the trip, and everyone's balances update to match.`,
+    fullAmountInput: fmtInput(limit),
+    pair: `${cap(payerName)} paid ${payeeName}`,
+    pairSub: `${formatShortDate(payment.date, now)} · ${afterText} after it`,
+    initialAmountInput: fmtInput(payment.amount),
+    amount,
+    canSave: amount > 0 && !isOver,
+    isOver,
+    overMessage: isOver
+      ? `That's ${money(amount - limit)} more than ${payerName} ${payer.isOwner ? "owe" : "owes"} in total.`
+      : null,
+    isFull: amount === limit,
+    result: null,
   };
 }
 

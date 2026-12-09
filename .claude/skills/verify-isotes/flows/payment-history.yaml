@@ -249,3 +249,62 @@ name: payment-history
     timeout: 5000
 - assertVisible: "Payments"
 - assertVisible: "No payments yet."
+
+# Phase 3: edit Tom's newest ¥500 payment from Balance (Person, then People, back to the tabs)
+- tapOn: "Back"
+- tapOn: "Back"
+- tapOn: "Balance, tab, 2 of 3"
+- extendedWaitUntil:
+    visible: "Tom, square, expanded"
+    timeout: 5000
+- scrollUntilVisible:
+    element: "See all 4 payments"
+    direction: DOWN
+- tapOn: "Paid you ¥500, Cash · .*\\. Edit payment"
+- extendedWaitUntil:
+    visible: "Tom paid you, .* · square after it"
+    timeout: 5000
+- assertVisible: "Delete payment"
+# Untouched: nothing to save
+- assertVisible:
+    text: "Save changes"
+    enabled: false
+- tapOn:
+    id: "payment-amount"
+- eraseText: 10
+- inputText: "400"
+- tapOn: "Done"
+- tapOn: "Save changes"
+- extendedWaitUntil:
+    notVisible: "Tom paid you, .* · square after it"
+    timeout: 5000
+# An edit shows no Undo toast
+- assertNotVisible: "Undo"
+- assertVisible: "Tom, owes ¥100, .*"
+- assertVisible: "Paid you ¥400, Cash · .*\\. Edit payment"
+
+# Delete the same payment from Tom's Person screen
+- scrollUntilVisible:
+    element: "See all 4 payments"
+    direction: DOWN
+- tapOn: "See all 4 payments"
+- extendedWaitUntil:
+    visible: "Remove from trip"
+    timeout: 5000
+- tapOn: "Paid you ¥400, Cash · .*\\. Edit payment"
+- extendedWaitUntil:
+    visible: "Delete payment"
+    timeout: 5000
+- tapOn: "Delete payment"
+- extendedWaitUntil:
+    visible: "Delete this payment\\?"
+    timeout: 5000
+# Keep it returns to the sheet
+- tapOn: "Keep it"
+- assertVisible: "Delete payment"
+- tapOn: "Delete payment"
+- tapOn: "Delete"
+- extendedWaitUntil:
+    notVisible: "Paid you ¥400, .*"
+    timeout: 5000
+- assertNotVisible: "Delete this payment\\?"

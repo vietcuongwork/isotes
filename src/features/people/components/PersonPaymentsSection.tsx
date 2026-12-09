@@ -1,18 +1,22 @@
 import PaymentHistoryRow from "@/components/paymentHistory/PaymentHistoryRow";
 import SquareBadge from "@/components/paymentHistory/SquareBadge";
-import { PaymentHistoryView } from "@/domain/paymentHistoryView";
+import {
+  PaymentHistoryView,
+  PaymentRowView,
+} from "@/domain/paymentHistoryView";
 import { LayoutChangeEvent, Text, View } from "react-native";
 
 interface PersonPaymentsSectionProps {
   history: PaymentHistoryView;
   onLayout: (event: LayoutChangeEvent) => void;
+  onEditPayment: (row: PaymentRowView) => void;
 }
 
 // Every payment of one person, above their expenses
 export default function PersonPaymentsSection(
   props: PersonPaymentsSectionProps,
 ) {
-  const { history, onLayout } = props;
+  const { history, onLayout, onEditPayment } = props;
 
   return (
     <View onLayout={onLayout} className="pb-space-6">
@@ -27,7 +31,7 @@ export default function PersonPaymentsSection(
           <Text className="text-ink-500 text-caption">No payments yet.</Text>
         ) : (
           history.rows.map((row) => (
-            <PaymentHistoryRow key={row.id} row={row} />
+            <PaymentHistoryRow key={row.id} row={row} onPress={onEditPayment} />
           ))
         )}
       </View>

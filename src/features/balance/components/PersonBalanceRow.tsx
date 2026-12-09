@@ -2,6 +2,7 @@ import Avatar from "@/components/Avatar";
 import PaymentHistoryRow from "@/components/paymentHistory/PaymentHistoryRow";
 import SquareBadge from "@/components/paymentHistory/SquareBadge";
 import BalanceBar from "@/features/balance/components/BalanceBar";
+import { PaymentRowView } from "@/domain/paymentHistoryView";
 import { PersonBalanceRow as Row } from "@/features/balance/helpers/getBalanceView";
 import { colors } from "@/themes/color";
 import { tabularNums } from "@/themes/typography";
@@ -23,6 +24,7 @@ interface PersonBalanceRowProps {
   onToggle: () => void;
   onSeeExpenses: () => void;
   onSeeAllPayments: () => void;
+  onEditPayment: (row: PaymentRowView) => void;
 }
 
 // Copied from PersonRow, not imported: features don't import each other (ADR 0018)
@@ -33,8 +35,15 @@ const TONE_TEXT: Record<Row["tone"], string> = {
 };
 
 export default function PersonBalanceRow(props: PersonBalanceRowProps) {
-  const { row, isFirst, isOpen, onToggle, onSeeExpenses, onSeeAllPayments } =
-    props;
+  const {
+    row,
+    isFirst,
+    isOpen,
+    onToggle,
+    onSeeExpenses,
+    onSeeAllPayments,
+    onEditPayment,
+  } = props;
   const reduceMotion = useReducedMotion();
   const { member, history } = row;
   const Chevron = isOpen ? ChevronUp : ChevronDown;
@@ -112,7 +121,11 @@ export default function PersonBalanceRow(props: PersonBalanceRowProps) {
           {history.preview.length > 0 ? (
             <View className="gap-space-2">
               {history.preview.map((payment) => (
-                <PaymentHistoryRow key={payment.id} row={payment} />
+                <PaymentHistoryRow
+                  key={payment.id}
+                  row={payment}
+                  onPress={onEditPayment}
+                />
               ))}
             </View>
           ) : (

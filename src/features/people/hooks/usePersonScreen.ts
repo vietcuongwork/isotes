@@ -102,6 +102,11 @@ export default function usePersonScreen() {
   }, [person]);
 
   return {
+    tripId,
+    members,
+    expenses,
+    payments,
+    currency,
     person,
     rows,
     history,
