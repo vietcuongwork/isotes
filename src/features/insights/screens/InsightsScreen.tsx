@@ -12,6 +12,7 @@ import { buildDayPreview } from "@/features/insights/helpers/buildDayPreview";
 import { formatDayShareText } from "@/features/insights/helpers/formatDayShareText";
 import { formatInsightsSubtitle } from "@/features/insights/helpers/formatInsightsSubtitle";
 import useInsightsScreen from "@/features/insights/hooks/useInsightsScreen";
+import { useShareInsightsImage } from "@/features/insights/shareCard/hooks/useShareInsightsImage";
 import { EXPO_ROUTER } from "@/navigation/route";
 import { useTripDrawerStore } from "@/stores/useTripDrawerStore";
 import { colors } from "@/themes/color";
@@ -24,6 +25,17 @@ import { SafeAreaView } from "react-native-safe-area-context";
 export default function InsightsScreen() {
   const openDrawer = useTripDrawerStore((state) => state.open);
   const { trip, view, expenses, members } = useInsightsScreen();
+  // The hook runs before `trip` loads, so it takes an empty id until then
+  const { ready, building, share } = useShareInsightsImage({
+    tripId: trip?.id ?? "",
+    buildModel: () => ({
+      title: trip?.name ?? "",
+      pose:
+        view && view.kind !== "empty" && view.series.kind === "ongoing"
+          ? "happy"
+          : "sleeping",
+    }),
+  });
   // StatusBar props merge in mount order, so dark text renders only while
   // this tab is on top, as on Expenses
   const isFocused = useIsFocused();
@@ -83,6 +95,11 @@ export default function InsightsScreen() {
                     now: new Date(),
                   })
                 : trip.name
+            }
+            share={
+              view && view.kind !== "empty" && ready
+                ? { onPress: share, building }
+                : null
             }
           />
           {/* First read only: a refetch keeps the last view on screen */}
