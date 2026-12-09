@@ -1,4 +1,4 @@
-import { act, renderHook } from "@testing-library/react-native";
+import { act, renderHook, waitFor } from "@testing-library/react-native";
 import * as Haptics from "expo-haptics";
 import { deletePayment, insertPayment, updatePayment } from "@/db/payments";
 import { PaymentSheetMode, TransferRow, TPayment } from "@/types/TPayment";
@@ -118,6 +118,22 @@ describe("useRecordPaymentSheet", () => {
 
     expect(mockInsertPayment).not.toHaveBeenCalled();
     expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it("offers Save on a prefilled route once the form validates, and drops it on a blank amount", async () => {
+    const { result } = await renderHook(() =>
+      useRecordPaymentSheet({
+        mode: { kind: "route", transfer: tomPaysYou },
+        tripId: "t1",
+        currency: JPY,
+        nets: lastNets,
+        onClose: jest.fn(),
+      }),
+    );
+
+    await waitFor(() => expect(result.current.canSave).toBe(true));
+    await act(async () => result.current.setAmountInput(""));
+    expect(result.current.canSave).toBe(false);
   });
 
   it("buzzes once with Success on the save that clears the trip", async () => {

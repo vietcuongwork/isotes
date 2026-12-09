@@ -160,6 +160,29 @@ describe("getPaymentHistory", () => {
     expect(after.entries[0].afterNet).toBe(-2_100);
   });
 
+  it("takes the later date when an owing net reaches zero twice", () => {
+    const result = history(
+      [dinner(9_000, "2026-10-09"), dinner(6_000, "2026-10-12", 0, "e2")],
+      [pay("p1", 3_000, "2026-10-10", 1), pay("p2", 2_000, "2026-10-13", 2)],
+    );
+
+    expect(result.squareOn).toBe("2026-10-13");
+    expect(result.owingAgainSince).toBeNull();
+  });
+
+  it("drops the badge when the payment that squared them is deleted", () => {
+    const expenses = [dinner(9_000, "2026-10-09")];
+    const later = pay("p2", 500, "2026-10-11", 2);
+    const before = history(expenses, [
+      pay("p1", 2_500, "2026-10-10", 1),
+      later,
+    ]);
+    const after = history(expenses, [later]);
+
+    expect(before.squareOn).toBe("2026-10-11");
+    expect(after.squareOn).toBeNull();
+  });
+
   it("drops a deleted payment out of the entries and later lines", () => {
     const expenses = [dinner(9_000, "2026-10-09")];
     const result = history(expenses, [pay("p2", 500, "2026-10-11", 2)]);

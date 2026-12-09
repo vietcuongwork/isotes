@@ -74,9 +74,9 @@ export default function useRecordPaymentSheet(input: {
     currency,
     payeeId,
   });
-  // An edit saves only a change; a route saves the prefilled transfer as is
-  const canSave =
-    view.canSave && (mode.kind === "edit" ? isValid && isDirty : true);
+  // One rule for the button and save(); an edit saves only a change, a route
+  // saves the prefilled transfer as is
+  const canSave = view.canSave && isValid && (mode.kind !== "edit" || isDirty);
 
   const saveEdit = async (
     edited: Extract<PaymentSheetMode, { kind: "edit" }>,
@@ -123,8 +123,7 @@ export default function useRecordPaymentSheet(input: {
   };
 
   const save = async () => {
-    if (isSavingRef.current || !(view.canSave && isValid)) return;
-    if (mode.kind === "edit" && !isDirty) return;
+    if (isSavingRef.current || !canSave) return;
     isSavingRef.current = true;
     try {
       if (mode.kind === "edit") await saveEdit(mode);
@@ -160,8 +159,6 @@ export default function useRecordPaymentSheet(input: {
     setDate,
     payeeId,
     setPayeeId,
-    isDirty,
-    isValid,
     save,
     remove,
   };
