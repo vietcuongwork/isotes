@@ -1,6 +1,7 @@
 import {
   formatDayBarLabel,
   formatDayColumnLabel,
+  formatDayPreviewTitle,
 } from "@/features/insights/helpers/formatDayBarLabel";
 
 describe("formatDayBarLabel", () => {
@@ -8,6 +9,12 @@ describe("formatDayBarLabel", () => {
     expect(formatDayBarLabel("2026-10-12", "¥52,300")).toBe(
       "Monday Oct 12, ¥52,300",
     );
+  });
+});
+
+describe("formatDayPreviewTitle", () => {
+  it("is the short weekday, month and day", () => {
+    expect(formatDayPreviewTitle("2026-10-13")).toBe("Tue, Oct 13");
   });
 });
 

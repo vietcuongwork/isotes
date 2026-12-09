@@ -8,6 +8,8 @@ import PeopleSharesTile from "@/features/insights/components/PeopleSharesTile";
 import SpendPairTiles from "@/features/insights/components/SpendPairTiles";
 import SpentSoFarTile from "@/features/insights/components/SpentSoFarTile";
 import TrendPlaceholderTile from "@/features/insights/components/TrendPlaceholderTile";
+import { buildDayPreview } from "@/features/insights/helpers/buildDayPreview";
+import { formatDayShareText } from "@/features/insights/helpers/formatDayShareText";
 import { formatInsightsSubtitle } from "@/features/insights/helpers/formatInsightsSubtitle";
 import useInsightsScreen from "@/features/insights/hooks/useInsightsScreen";
 import { EXPO_ROUTER } from "@/navigation/route";
@@ -16,12 +18,12 @@ import { colors } from "@/themes/color";
 import { router, useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Menu } from "lucide-react-native";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, Share, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function InsightsScreen() {
   const openDrawer = useTripDrawerStore((state) => state.open);
-  const { trip, view } = useInsightsScreen();
+  const { trip, view, expenses, members } = useInsightsScreen();
   // StatusBar props merge in mount order, so dark text renders only while
   // this tab is on top, as on Expenses
   const isFocused = useIsFocused();
@@ -31,6 +33,20 @@ export default function InsightsScreen() {
   const openExpensesAt = (focus: { day: string; expenseId?: string }) => {
     if (!trip) return;
     router.navigate(EXPO_ROUTER.EXPENSE(trip.id, focus));
+  };
+
+  // A dismissal resolves with dismissedAction and changes nothing
+  const shareDay = (dateId: string) => {
+    if (!trip) return;
+    const message = formatDayShareText({
+      tripName: trip.name,
+      dateId,
+      expenses,
+      currency: trip.currency,
+    });
+    Share.share({ message }).catch((error) => {
+      if (__DEV__) console.error("[InsightsScreen] Share failed", error);
+    });
   };
 
   return (
@@ -94,6 +110,16 @@ export default function InsightsScreen() {
                 series={view.series}
                 currency={trip.currency}
                 onPressDay={(day) => openExpensesAt({ day })}
+                getDayPreview={(dateId) =>
+                  buildDayPreview({
+                    dateId,
+                    expenses,
+                    members,
+                    average: view.series.average,
+                    currency: trip.currency,
+                  })
+                }
+                onShareDay={shareDay}
               />
               <SpendPairTiles
                 series={view.series}
