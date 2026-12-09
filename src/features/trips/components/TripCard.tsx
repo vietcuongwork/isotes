@@ -53,9 +53,15 @@ function TripStatusBadge(props: { state: BadgeState; text: string }) {
 
 export default function TripCard(props: TripCardProps) {
   const { data, onPress } = props;
-  const { trip, members, totalAmount, expenseCount, balance } = data;
+  const { trip, members, totalAmount, expenseCount, paymentCount, balance } =
+    data;
   const { code, symbol, decimalDigits } = trip.currency;
-  const state = getTripCardState({ expenseCount, balance, decimalDigits });
+  const state = getTripCardState({
+    expenseCount,
+    paymentCount,
+    balance,
+    decimalDigits,
+  });
   const now = new Date();
   const spent = formatDisplayAmount(totalAmount, symbol, decimalDigits);
   // A trip with nothing logged shows no badge, so it doesn't read as settled

@@ -1,11 +1,13 @@
 import { getExpensesByTripId } from "@/db/expenses";
 import { getMembersByTripId } from "@/db/members";
+import { getPaymentsByTripId } from "@/db/payments";
 import { getTripById } from "@/db/trips";
 import { getDefaultExpenseSplit } from "@/domain/defaultSplit";
 import { getOwnerId } from "@/domain/memberHelpers";
 import {
   transformExpenseRow,
   transformMemberRow,
+  transformPaymentRow,
   transformTripRow,
 } from "@/domain/transforms";
 import { useAddPersonStore } from "@/stores/useAddPersonStore";
@@ -20,6 +22,8 @@ export default function useExpensesScreen() {
   const { data: trip, error } = useLiveQuery(getTripById(tripId));
   const { data: memberRows } = useLiveQuery(getMembersByTripId(tripId));
   const { data: expenseRows } = useLiveQuery(getExpensesByTripId(tripId));
+  // Only the summary tiles read payments; the store has no payments field
+  const { data: paymentRows } = useLiveQuery(getPaymentsByTripId(tripId));
   const setCurrency = useExpenseSheetStore((s) => s.setCurrency);
   const setMembers = useExpenseSheetStore((s) => s.setMembers);
   const setTripName = useExpenseSheetStore((s) => s.setTripName);
@@ -41,6 +45,11 @@ export default function useExpensesScreen() {
   const transformedExpenses = useMemo(
     () => (expenseRows ?? []).map(transformExpenseRow),
     [expenseRows],
+  );
+
+  const transformedPayments = useMemo(
+    () => (paymentRows ?? []).map(transformPaymentRow),
+    [paymentRows],
   );
 
   const transformedMembers = useMemo(
@@ -106,6 +115,7 @@ export default function useExpensesScreen() {
     transformedTrip,
     transformedExpenses,
     transformedMembers,
+    transformedPayments,
     viewerMemberId,
   };
 }

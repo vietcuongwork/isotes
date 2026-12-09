@@ -27,12 +27,19 @@ export function formatExpenseCount(count: number): string {
 export function formatPersonNet(input: {
   net: number;
   expenseCount: number;
+  paymentCount: number;
   decimalDigits: number;
   symbol: string;
   isOwner: boolean;
 }): { tone: TripCardState; amount: string; money: string; word: string } {
-  const { net, expenseCount, decimalDigits, symbol, isOwner } = input;
-  const tone = getTripCardState({ expenseCount, balance: net, decimalDigits });
+  const { net, expenseCount, paymentCount, decimalDigits, symbol, isOwner } =
+    input;
+  const tone = getTripCardState({
+    expenseCount,
+    paymentCount,
+    balance: net,
+    decimalDigits,
+  });
   if (tone === "empty") return { tone, amount: "", money: "", word: "" };
 
   const money = formatDisplayAmount(

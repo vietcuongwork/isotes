@@ -4,12 +4,22 @@ import {
   expenses,
   expenseSplits,
   members,
+  payments,
   trips,
 } from "./schema";
 
 export const tripsRelations = relations(trips, ({ many }) => ({
   members: many(members),
   expenses: many(expenses),
+  payments: many(payments),
+}));
+
+// many(payments) on trips infers its keys from this one()
+export const paymentsRelations = relations(payments, ({ one }) => ({
+  trip: one(trips, {
+    fields: [payments.tripId],
+    references: [trips.id],
+  }),
 }));
 
 export const membersRelations = relations(members, ({ one, many }) => ({

@@ -125,12 +125,19 @@ export function transformTripWithRelationsRow(
   row: TripRow & {
     members: MemberRow[];
     expenses: (ExpenseRow & { splits: ExpenseSplitRow[] })[];
+    payments: PaymentRow[];
   },
-): { trip: Trip; members: Member[]; expenses: Expense[] } {
+): {
+  trip: Trip;
+  members: Member[];
+  expenses: Expense[];
+  payments: TPayment[];
+} {
   return {
     trip: transformTripRow(row),
     members: row.members.map(transformMemberRow),
     expenses: row.expenses.map(transformExpenseRow),
+    payments: row.payments.map(transformPaymentRow),
   };
 }
 

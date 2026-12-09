@@ -13,6 +13,7 @@ A user taps Mark paid on a Balance settle-up row, reads the pair and the prefill
 - `pay-date` the "Date, {dd Mon yyyy}" row opens a child "Date" sheet with Today, Yesterday and a calendar, closed with Done.
 - `pay-save` Mark as paid writes the row (amount, method, date, note) and closes the sheet; Balance redraws.
 - `pay-cancel` the X, labelled "Cancel", closes the sheet and writes nothing.
+- `pay-nets` after payments, the Expenses summary tile, People's rows, Person's badge, the trip switcher and the Trips card all read nets with the payments counted; a person with a payment can't be removed.
 - `pay-toast` after a save Balance shows "{payer} paid {payee} {amount}" ("Tom paid you ¥9,200", the saved amount) with Undo for 5 s, 12 pt above the tab bar. Undo deletes the row and the settle-up row comes back.
 
 ## How to get to it (user POV)
@@ -34,6 +35,7 @@ Preconditions:
 - **Partial, Bank, note, Yesterday.** `Mark paid: Tom pays you, ¥9,200` → title `Mark as paid` above the amount, `id: payment-amount` reading `9,200`, `After this, Tom is square with you` → type 5000 → `After this, Tom still owes you ¥4,200` → Bank → note "Paid back at the station" → `Date, .*` → Yesterday → Done → `Mark as paid` below the amount. Result: `Tom pays you ¥4,200`, still `Settle up · 3 transfers`, and the toast `Tom paid you ¥5,000`.
 - **Full.** `Mark paid: Mai pays you, ¥9,200` → `Mark as paid` with the prefill. Result: `Settle up · 2 transfers`, no `Mai pays you ¥9,200`, and `You get back ¥13,400`.
 - **Over.** `Mark paid: Tom pays you, ¥4,200` → type 10000. Result: `That's ¥5,800 more than Tom owes you.`, no `After this, .*`, and `Mark as paid` with `enabled: false`; Cancel saves nothing.
+- **Nets everywhere.** `Expenses, tab, 1 of 3`. Result: `You get back .*13,400`. → `People: You and 3 others`. Result: `Tom, 1 expense, −¥4,200 owes`, `Mai, 1 expense, ¥0 all square`, `Linh, 1 expense, −¥9,200 owes`. → Tom's row. Result: `Owes ¥4,200` and `Remove from trip` with `enabled: false`. → Back, Back, `Open menu`. Result: `<trip>, JPY · 4 people · 1 expense, You get back ¥13,400`. → `launchApp`, `I've used it before`. Result: the card `<trip>, .*, spent ¥36,800, You get back ¥13,400`. Without payments these read +¥27,600 and −¥9,200.
 - **Proof: stored rows.** Run `.claude/skills/verify-isotes/scripts/db.sh "SELECT f.name, t.name, p.amount, p.method, p.date, p.note FROM payments p JOIN members f ON f.id = p.from_member_id JOIN members t ON t.id = p.to_member_id WHERE p.trip_id = (SELECT id FROM trips WHERE name LIKE 'Flow payments %' ORDER BY created_at DESC LIMIT 1) ORDER BY p.created_at"`. Output: exactly two lines, `Tom|You|5000.0|bank|<yesterday>|Paid back at the station` and `Mai|You|9200.0|cash|<today>|`. Two lines also prove that Cancel and the over state wrote nothing and that Undo deleted Tom's full ¥9,200.
 
 ## Gotchas
@@ -45,4 +47,5 @@ Preconditions:
 - The note is multiline, so Enter adds a newline: tap the pair tile to end editing. Its tree label merges with the placeholder, so tap it by `id: payment-note`.
 - Two "Done" buttons: the number pad's and the date sheet's. Close the pad before opening the date row.
 - Text selectors match a whole label, so a date check uses a regex: `Date, 08 .* 2026`.
+- A left swipe on a People row that can't be removed lands as a tap and opens Person, so Remove's absence is checked on Person's disabled footer, not by swiping.
 - The toast lasts 5 s and `db.sh` can't run inside a flow, so a row count before Undo comes from a run stopped after the save.

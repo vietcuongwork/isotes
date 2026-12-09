@@ -39,9 +39,14 @@ function getPositionText(state: PositionState, amount: string): string {
 
 export default function TripSwitcherItem(props: TripSwitcherItemProps) {
   const { data, isCurrent, onPress } = props;
-  const { trip, members, expenseCount, balance } = data;
+  const { trip, members, expenseCount, paymentCount, balance } = data;
   const { code, symbol, decimalDigits } = trip.currency;
-  const state = getTripCardState({ expenseCount, balance, decimalDigits });
+  const state = getTripCardState({
+    expenseCount,
+    paymentCount,
+    balance,
+    decimalDigits,
+  });
   const meta = formatSwitcherMeta(code, members.length, expenseCount);
   // A trip with nothing logged shows no position, so it doesn't read as settled
   const position =

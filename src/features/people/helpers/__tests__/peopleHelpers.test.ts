@@ -52,6 +52,7 @@ describe("getPersonSummaries", () => {
     const ids = getPersonSummaries(
       [person("mai"), person("you", true), person("linh")],
       [],
+      [],
     ).map((p) => p.id);
     expect(ids).toEqual(["you", "mai", "linh"]);
   });
@@ -64,6 +65,7 @@ describe("getPersonSummaries", () => {
     const mai = getPersonSummaries(
       [person("you", true), person("mai")],
       [taxi],
+      [],
     )[1];
     expect(mai.expenseCount).toBe(1);
   });
@@ -74,7 +76,7 @@ describe("getPersonSummaries", () => {
       split("mai", 10),
     ]);
     expect(
-      getPersonSummaries([person("you", true)], [lunch])[0].expenseCount,
+      getPersonSummaries([person("you", true)], [lunch], [])[0].expenseCount,
     ).toBe(1);
   });
 
@@ -87,6 +89,7 @@ describe("getPersonSummaries", () => {
     const nets = getPersonSummaries(
       [person("you", true), person("mai"), person("linh")],
       [dinner],
+      [],
     ).map((p) => p.net);
     expect(
       roundToDecimals(
@@ -94,6 +97,18 @@ describe("getPersonSummaries", () => {
         2,
       ),
     ).toBe(0);
+  });
+
+  it("gives a member with only a payment its net and paymentCount", () => {
+    const tom = getPersonSummaries(
+      [person("you", true), person("tom")],
+      [],
+      [{ fromMemberId: "tom", toMemberId: "you", amount: 3_000 }],
+    )[1];
+    expect(tom.expenseCount).toBe(0);
+    expect(tom.paymentCount).toBe(1);
+    expect(tom.net).toBe(3_000);
+    expect(canRemovePerson(tom)).toBe(false);
   });
 });
 
@@ -184,11 +199,20 @@ describe("formatPersonSummary", () => {
 
   it("says no expenses yet, with an empty net, for a person with none", () => {
     const summary = formatPersonSummary(
-      { net: 0, expenseCount: 0, isOwner: false },
+      { net: 0, expenseCount: 0, paymentCount: 0, isOwner: false },
       currency,
     );
     expect(summary.count).toBe("No expenses yet");
     expect(summary.net.tone).toBe("empty");
+  });
+
+  it("shows the net of a person with only a payment", () => {
+    const summary = formatPersonSummary(
+      { net: 3_000, expenseCount: 0, paymentCount: 1, isOwner: false },
+      currency,
+    );
+    expect(summary.count).toBe("No expenses yet");
+    expect(summary.net.tone).toBe("get");
   });
 
   it.each([
@@ -196,17 +220,23 @@ describe("formatPersonSummary", () => {
     [2, "2 expenses"],
   ])("counts %p expense(s) as %s", (expenseCount, count) => {
     expect(
-      formatPersonSummary({ net: 100, expenseCount, isOwner: false }, currency)
-        .count,
+      formatPersonSummary(
+        { net: 100, expenseCount, paymentCount: 0, isOwner: false },
+        currency,
+      ).count,
     ).toBe(count);
   });
 
   it.each([true, false])(
     "returns formatPersonNet's net, isOwner %p",
     (isOwner) => {
-      const person = { net: -6200, expenseCount: 2, isOwner };
+      const person = { net: -6200, expenseCount: 2, paymentCount: 0, isOwner };
       expect(formatPersonSummary(person, currency).net).toEqual(
-        formatPersonNet({ ...person, decimalDigits: 0, symbol: "¥" }),
+        formatPersonNet({
+          ...person,
+          decimalDigits: 0,
+          symbol: "¥",
+        }),
       );
     },
   );
@@ -214,10 +244,16 @@ describe("formatPersonSummary", () => {
 
 describe("canRemovePerson", () => {
   it.each([
-    [true, 0, false], // You, even with no expenses
-    [false, 0, true],
-    [false, 1, false], // paid for or in the split of one expense
-  ])("isOwner %p, expenseCount %p", (isOwner, expenseCount, expected) => {
-    expect(canRemovePerson({ isOwner, expenseCount })).toBe(expected);
-  });
+    [true, 0, 0, false], // You, even with no expenses
+    [false, 0, 0, true],
+    [false, 1, 0, false], // paid for or in the split of one expense
+    [false, 0, 1, false], // sent or received one payment
+  ])(
+    "isOwner %p, expenseCount %p, paymentCount %p",
+    (isOwner, expenseCount, paymentCount, expected) => {
+      expect(canRemovePerson({ isOwner, expenseCount, paymentCount })).toBe(
+        expected,
+      );
+    },
+  );
 });

@@ -8,6 +8,9 @@ import { restoreMember } from "@/db/members";
 import { getOwnerId } from "@/domain/memberHelpers";
 import { EXPO_ROUTER } from "@/navigation/route";
 import { useExpenseSheetStore } from "@/stores/useExpenseSheetStore";
+import { getPaymentsByTripId } from "@/db/payments";
+import { transformPaymentRow } from "@/domain/transforms";
+import { useLiveQuery } from "drizzle-orm/expo-sqlite";
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 
@@ -18,16 +21,22 @@ export default function usePeopleScreen() {
   const expenses = useExpenseSheetStore((s) => s.expenses);
   const currency = useExpenseSheetStore((s) => s.currency);
   const [openRowId, setOpenRowId] = useState<string | null>(null);
+  // Payments aren't in the expense sheet store, so this screen reads its own
+  const { data: paymentRows } = useLiveQuery(getPaymentsByTripId(tripId));
+  const payments = useMemo(
+    () => (paymentRows ?? []).map(transformPaymentRow),
+    [paymentRows],
+  );
 
   const deletePerson = useDeletePerson();
   const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(new Set());
   const { removed, dismissToast, takeForUndo } = useUndoToast();
   const summaries = useMemo(
     () =>
-      getPersonSummaries(members, expenses).filter(
+      getPersonSummaries(members, expenses, payments).filter(
         (person) => !hiddenIds.has(person.id),
       ),
-    [members, expenses, hiddenIds],
+    [members, expenses, payments, hiddenIds],
   );
 
   const ownerId = getOwnerId(members);

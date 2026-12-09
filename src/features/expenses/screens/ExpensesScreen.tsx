@@ -66,6 +66,7 @@ export default function ExpensesScreen() {
     transformedTrip: trip,
     transformedExpenses,
     transformedMembers,
+    transformedPayments,
     viewerMemberId,
   } = useExpensesScreen();
   // StatusBar props merge in mount order and Trips stays mounted under this
@@ -169,6 +170,7 @@ export default function ExpensesScreen() {
               <TripSummaryTiles
                 summary={getTripSummary(
                   transformedExpenses,
+                  transformedPayments,
                   viewerMemberId,
                   trip.currency.decimalDigits,
                 )}

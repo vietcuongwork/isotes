@@ -10,7 +10,7 @@ export type PaymentFlow = {
 export function getMemberNetForTrip(
   expenses: Expense[],
   memberId: string,
-  payments: PaymentFlow[] = [],
+  payments: PaymentFlow[],
 ): number {
   const expensesNet = expenses.reduce(
     (total, expense) =>
@@ -36,10 +36,11 @@ export type TripCardState = "get" | "owe" | "square" | "empty";
 
 export function getTripCardState(input: {
   expenseCount: number;
+  paymentCount: number;
   balance: number;
   decimalDigits: number;
 }): TripCardState {
-  if (input.expenseCount === 0) return "empty";
+  if (input.expenseCount === 0 && input.paymentCount === 0) return "empty";
 
   // Amounts are stored as floats, so dust like 0.0000001 must read as square
   const balance = roundToDecimals(input.balance, input.decimalDigits);

@@ -246,3 +246,48 @@ name: payments
     notVisible: "Tom pays you, owes you ¥4,200"
     timeout: 5000
 - assertVisible: "Settle up · 2 transfers"
+
+# Payments in every net. Nets now: You +¥13,400, Tom −¥4,200, Mai ¥0, Linh −¥9,200
+# Expenses summary tile counts payments (without them: +¥27,600)
+- tapOn: "Expenses, tab, 1 of 3"
+- extendedWaitUntil:
+    visible: "You get back .*13,400"
+    timeout: 5000
+
+# People: each row's net counts payments. A swipe on a row that can't be removed lands as a tap, so Remove is checked on Person
+- tapOn: "People: You and 3 others"
+- extendedWaitUntil:
+    visible: "Tom, 1 expense, −¥4,200 owes"
+    timeout: 5000
+- assertVisible: "Mai, 1 expense, ¥0 all square"
+- assertVisible: "Linh, 1 expense, −¥9,200 owes"
+
+# Person: Tom's badge counts the payment, and Remove from trip is disabled
+- tapOn: "Tom, 1 expense, −¥4,200 owes"
+- extendedWaitUntil:
+    visible: "Owes ¥4,200"
+    timeout: 5000
+- assertVisible:
+    text: "Remove from trip"
+    enabled: false
+- tapOn: "Back"
+- extendedWaitUntil:
+    visible: "Tom, 1 expense, −¥4,200 owes"
+    timeout: 5000
+- tapOn: "Back"
+
+# Trip switcher: the current trip's position counts payments
+- tapOn: "Open menu"
+- extendedWaitUntil:
+    visible: "${output.tripName}, JPY · 4 people · 1 expense, You get back ¥13,400"
+    timeout: 5000
+
+# Trips list: the card's badge counts payments (a cold launch is the way back to Welcome)
+- launchApp
+- extendedWaitUntil:
+    visible: "I've used it before"
+    timeout: 60000
+- tapOn: "I've used it before"
+- extendedWaitUntil:
+    visible: "${output.tripName}, .*, spent ¥36,800, You get back ¥13,400"
+    timeout: 5000

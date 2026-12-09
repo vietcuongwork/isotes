@@ -11,4 +11,6 @@ export interface TripSummary {
 export interface TripCardData extends TripSummary {
   trip: Trip;
   members: Member[];
+  // with expenseCount, decides the card's empty state
+  paymentCount: number;
 }

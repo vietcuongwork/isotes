@@ -10,6 +10,9 @@ import { getOwnerId } from "@/domain/memberHelpers";
 import useDeletePerson from "@/features/people/hooks/useDeletePerson";
 import { EXPO_ROUTER } from "@/navigation/route";
 import { useExpenseSheetStore } from "@/stores/useExpenseSheetStore";
+import { getPaymentsByTripId } from "@/db/payments";
+import { transformPaymentRow } from "@/domain/transforms";
+import { useLiveQuery } from "drizzle-orm/expo-sqlite";
 import { formatDisplayAmount } from "@/utils/currency";
 import { formatShortDate } from "@/utils/date";
 import { router, useLocalSearchParams } from "expo-router";
@@ -25,10 +28,19 @@ export default function usePersonScreen() {
   const currency = useExpenseSheetStore((s) => s.currency);
   const deletePerson = useDeletePerson();
   const leavingRef = useRef(false); // the footer sets it before its delete
+  // Payments aren't in the expense sheet store, so this screen reads its own
+  const { data: paymentRows } = useLiveQuery(getPaymentsByTripId(tripId));
+  const payments = useMemo(
+    () => (paymentRows ?? []).map(transformPaymentRow),
+    [paymentRows],
+  );
 
   const person = useMemo(
-    () => getPersonSummaries(members, expenses).find((p) => p.id === memberId),
-    [members, expenses, memberId],
+    () =>
+      getPersonSummaries(members, expenses, payments).find(
+        (p) => p.id === memberId,
+      ),
+    [members, expenses, payments, memberId],
   );
   const rows = useMemo(() => {
     const now = new Date();

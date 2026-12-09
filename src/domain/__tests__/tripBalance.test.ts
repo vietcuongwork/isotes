@@ -35,7 +35,7 @@ describe("getMemberNetForTrip", () => {
       paid: null,
     };
 
-    expect(getMemberNetForTrip([lodging], "you")).toBe(60_000);
+    expect(getMemberNetForTrip([lodging], "you", [])).toBe(60_000);
   });
 
   describe("with payments", () => {
@@ -90,32 +90,68 @@ describe("getMemberNetForTrip", () => {
 describe("getTripCardState", () => {
   it("is empty when nothing is logged, whatever the balance", () => {
     expect(
-      getTripCardState({ expenseCount: 0, balance: 60_000, decimalDigits: 0 }),
+      getTripCardState({
+        expenseCount: 0,
+        paymentCount: 0,
+        balance: 60_000,
+        decimalDigits: 0,
+      }),
     ).toBe("empty");
+  });
+
+  it("is not empty when only a payment is logged", () => {
+    expect(
+      getTripCardState({
+        expenseCount: 0,
+        paymentCount: 1,
+        balance: -3_000,
+        decimalDigits: 0,
+      }),
+    ).toBe("owe");
   });
 
   it("is get when the others owe you", () => {
     expect(
-      getTripCardState({ expenseCount: 1, balance: 60_000, decimalDigits: 0 }),
+      getTripCardState({
+        expenseCount: 1,
+        paymentCount: 0,
+        balance: 60_000,
+        decimalDigits: 0,
+      }),
     ).toBe("get");
   });
 
   it("is owe when you owe the others", () => {
     expect(
-      getTripCardState({ expenseCount: 2, balance: -64.5, decimalDigits: 2 }),
+      getTripCardState({
+        expenseCount: 2,
+        paymentCount: 0,
+        balance: -64.5,
+        decimalDigits: 2,
+      }),
     ).toBe("owe");
   });
 
   it("is square when the balance is zero", () => {
     expect(
-      getTripCardState({ expenseCount: 1, balance: 0, decimalDigits: 0 }),
+      getTripCardState({
+        expenseCount: 1,
+        paymentCount: 0,
+        balance: 0,
+        decimalDigits: 0,
+      }),
     ).toBe("square");
   });
 
   // Amounts are stored as floats, so a settled trip can carry dust
   it("rounds the balance to the currency's decimals first", () => {
     const stateOf = (balance: number, decimalDigits: number) =>
-      getTripCardState({ expenseCount: 3, balance, decimalDigits });
+      getTripCardState({
+        expenseCount: 3,
+        paymentCount: 0,
+        balance,
+        decimalDigits,
+      });
 
     expect(stateOf(0.0000001, 2)).toBe("square");
     expect(stateOf(-0.004, 2)).toBe("square");

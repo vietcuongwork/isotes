@@ -110,7 +110,7 @@ describe("getTripSummary", () => {
       ana: 30_000,
     });
 
-    expect(getTripSummary([lodging], "you", 0)).toEqual({
+    expect(getTripSummary([lodging], [], "you", 0)).toEqual({
       total: 90_000,
       count: 1,
       share: 30_000,
@@ -127,7 +127,7 @@ describe("getTripSummary", () => {
       paid("mai", 0.3, { you: 0.3 }),
     ];
 
-    const summary = getTripSummary(expenses, "you", 2);
+    const summary = getTripSummary(expenses, [], "you", 2);
 
     expect(summary.state).toBe("square");
     expect(summary.balance).toBe(0);
@@ -136,7 +136,7 @@ describe("getTripSummary", () => {
   it("owes your split on what someone else paid", () => {
     const dinner = paid("mai", 129, { you: 64.5, mai: 64.5 });
 
-    expect(getTripSummary([dinner], "you", 2)).toEqual({
+    expect(getTripSummary([dinner], [], "you", 2)).toEqual({
       total: 129,
       count: 1,
       share: 64.5,
@@ -146,7 +146,7 @@ describe("getTripSummary", () => {
   });
 
   it("is empty with zeros when the trip has no expenses", () => {
-    expect(getTripSummary([], "you", 0)).toEqual({
+    expect(getTripSummary([], [], "you", 0)).toEqual({
       total: 0,
       count: 0,
       share: 0,
@@ -155,10 +155,30 @@ describe("getTripSummary", () => {
     });
   });
 
+  it("counts what you paid back in the balance", () => {
+    const dinner = paid("mai", 129, { you: 64.5, mai: 64.5 });
+    const youPaidMai = { fromMemberId: "you", toMemberId: "mai", amount: 64.5 };
+
+    expect(getTripSummary([dinner], [youPaidMai], "you", 2)).toMatchObject({
+      balance: 0,
+      state: "square",
+    });
+  });
+
+  it("is not empty when the trip has only a payment", () => {
+    const maiPaidYou = { fromMemberId: "mai", toMemberId: "you", amount: 30 };
+
+    expect(getTripSummary([], [maiPaidYou], "you", 2)).toMatchObject({
+      count: 0,
+      balance: -30,
+      state: "owe",
+    });
+  });
+
   it("is all square with no share when you're in no split and paid nothing", () => {
     const taxi = paid("mai", 50, { mai: 25, ana: 25 });
 
-    expect(getTripSummary([taxi], "you", 2)).toEqual({
+    expect(getTripSummary([taxi], [], "you", 2)).toEqual({
       total: 50,
       count: 1,
       share: 0,

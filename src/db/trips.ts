@@ -31,6 +31,7 @@ export function getTripsWithRelations() {
     with: {
       members: true,
       expenses: { with: { splits: true } },
+      payments: true,
     },
   });
 }

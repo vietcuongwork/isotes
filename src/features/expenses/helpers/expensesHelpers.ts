@@ -1,6 +1,7 @@
 import {
   getMemberNetForTrip,
   getTripCardState,
+  PaymentFlow,
   TripCardState,
 } from "@/domain/tripBalance";
 import { Expense } from "@/types/TExpense";
@@ -64,6 +65,7 @@ export function formatPeopleLabel(count: number): string {
 // The share is what you were split into, whoever paid
 export function getTripSummary(
   expenses: Expense[],
+  payments: PaymentFlow[],
   viewerMemberId: string,
   decimalDigits: number,
 ): TripHomeSummary {
@@ -77,11 +79,12 @@ export function getTripSummary(
   );
   // Rounded here too, so the amount the tile shows agrees with its state
   const balance = roundToDecimals(
-    getMemberNetForTrip(expenses, viewerMemberId),
+    getMemberNetForTrip(expenses, viewerMemberId, payments),
     decimalDigits,
   );
   const state = getTripCardState({
     expenseCount: expenses.length,
+    paymentCount: payments.length,
     balance,
     decimalDigits,
   });

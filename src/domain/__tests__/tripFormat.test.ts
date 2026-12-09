@@ -53,7 +53,12 @@ describe("formatExpenseCount", () => {
 });
 
 describe("formatPersonNet", () => {
-  const base = { expenseCount: 3, decimalDigits: 0, symbol: "¥" };
+  const base = {
+    expenseCount: 3,
+    paymentCount: 0,
+    decimalDigits: 0,
+    symbol: "¥",
+  };
 
   it.each([
     [12300, true, "get", "+¥12,300", "¥12,300", "you get back"],

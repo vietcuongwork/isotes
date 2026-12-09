@@ -1,11 +1,19 @@
 import { sortOwnerFirst } from "@/domain/memberHelpers";
-import { getMemberNetForTrip, TripCardState } from "@/domain/tripBalance";
+import {
+  getMemberNetForTrip,
+  PaymentFlow,
+  TripCardState,
+} from "@/domain/tripBalance";
 import { formatExpenseCount, formatPersonNet } from "@/domain/tripFormat";
 import { Currency } from "@/types/TCreateTrip";
 import { Expense, Member } from "@/types/TExpense";
 import { capitalize } from "@/utils/utils";
 
-export type PersonSummary = Member & { expenseCount: number; net: number };
+export type PersonSummary = Member & {
+  expenseCount: number;
+  paymentCount: number;
+  net: number;
+};
 export type PersonExpense = Expense & { share: number };
 
 function isInExpense(expense: Expense, memberId: string): boolean {
@@ -33,12 +41,17 @@ export function getPersonExpenses(
 export function getPersonSummaries(
   members: Member[],
   expenses: Expense[],
+  payments: PaymentFlow[],
 ): PersonSummary[] {
   return sortOwnerFirst(members).map((member) => ({
     ...member,
     expenseCount: expenses.filter((expense) => isInExpense(expense, member.id))
       .length,
-    net: getMemberNetForTrip(expenses, member.id),
+    paymentCount: payments.filter(
+      (payment) =>
+        payment.fromMemberId === member.id || payment.toMemberId === member.id,
+    ).length,
+    net: getMemberNetForTrip(expenses, member.id, payments),
   }));
 }
 
@@ -53,16 +66,20 @@ export function formatNetBadge(
 
 // One person's count line and net, for the People row and the Person top
 export function formatPersonSummary(
-  person: Pick<PersonSummary, "net" | "expenseCount" | "isOwner">,
+  person: Pick<
+    PersonSummary,
+    "net" | "expenseCount" | "paymentCount" | "isOwner"
+  >,
   currency: Pick<Currency, "symbol" | "decimalDigits">,
 ): { count: string; net: ReturnType<typeof formatPersonNet> } {
-  const { net, expenseCount, isOwner } = person;
+  const { net, expenseCount, paymentCount, isOwner } = person;
   return {
     count:
       expenseCount === 0 ? "No expenses yet" : formatExpenseCount(expenseCount),
     net: formatPersonNet({
       net,
       expenseCount,
+      paymentCount,
       isOwner,
       decimalDigits: currency.decimalDigits,
       symbol: currency.symbol,
@@ -70,8 +87,11 @@ export function formatPersonSummary(
   };
 }
 
+// A payment row points at the member, so removing them would orphan it
 export function canRemovePerson(
-  summary: Pick<PersonSummary, "isOwner" | "expenseCount">,
+  summary: Pick<PersonSummary, "isOwner" | "expenseCount" | "paymentCount">,
 ): boolean {
-  return !summary.isOwner && summary.expenseCount === 0;
+  return (
+    !summary.isOwner && summary.expenseCount === 0 && summary.paymentCount === 0
+  );
 }
