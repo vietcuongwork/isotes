@@ -307,3 +307,64 @@ describe("getRecordPaymentView, edit mode", () => {
     expect(view("1", 0).isOver).toBe(true);
   });
 });
+
+describe("getRecordPaymentView, free mode", () => {
+  const mai = member("m", "Mai");
+  const mode = (payer: Member, payees: Member[], owedTotal = 3_000) =>
+    ({ kind: "free", payer, payees, owedTotal }) as PaymentSheetMode;
+  const view = (m: PaymentSheetMode, amountInput: string, payeeId?: string) =>
+    getRecordPaymentView({ mode: m, amountInput, currency: JPY, payeeId });
+
+  it("words the sheet for a free payment, payee You by default", () => {
+    const v = view(mode(mai, [you, tom]), "3,000");
+    expect([v.title, v.primary, v.pair, v.pairSub]).toEqual([
+      "Record a payment",
+      "Mark as paid",
+      "Mai pays you",
+      "owes ¥3,000 in total",
+    ]);
+    expect(v.caption).toBe(
+      "isotes doesn’t move money. This records that it happened.",
+    );
+    expect(v.initialAmountInput).toBe("3,000");
+  });
+
+  it("follows the chosen payee", () => {
+    expect(view(mode(mai, [you, tom]), "3,000", "t").pair).toBe("Mai pays Tom");
+  });
+
+  it("words the owner as payer", () => {
+    const v = view(mode(you, [tom, linh], 2_000), "2,000", "l");
+    expect([v.pair, v.pairSub]).toEqual([
+      "You pay Linh",
+      "you owe ¥2,000 in total",
+    ]);
+    expect(view(mode(you, [tom, linh], 2_000), "2,000").result).toEqual({
+      tone: "square",
+      text: "After this, you're square",
+    });
+  });
+
+  it("is over above the total, with the in-total message", () => {
+    const v = view(mode(mai, [you]), "3,500");
+    expect([v.isOver, v.canSave]).toEqual([true, false]);
+    expect(v.overMessage).toBe("That's ¥500 more than Mai owes in total.");
+  });
+
+  it("words the result in total terms", () => {
+    expect(view(mode(mai, [you]), "3,000").result).toEqual({
+      tone: "square",
+      text: "After this, Mai is square",
+    });
+    expect(view(mode(mai, [you]), "1,000").result).toEqual({
+      tone: "get",
+      lead: "After this, Mai still owes",
+      amount: "¥2,000",
+    });
+    expect(view(mode(you, [tom]), "1,000").result).toEqual({
+      tone: "get",
+      lead: "After this, you still owe",
+      amount: "¥2,000",
+    });
+  });
+});

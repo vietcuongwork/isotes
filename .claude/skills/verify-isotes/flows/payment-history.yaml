@@ -308,3 +308,66 @@ name: payment-history
     notVisible: "Paid you ¥400, .*"
     timeout: 5000
 - assertNotVisible: "Delete this payment\\?"
+
+# Phase 4: record a payment from an owing row. Tom owes ¥500 after the delete, Mai ¥3,000
+- tapOn: "Back"
+- extendedWaitUntil:
+    visible: "Tom, owes ¥500, expanded"
+    timeout: 5000
+# Only owing rows offer it: Tom's open row has the button
+- assertVisible: "Record a payment from Tom"
+- scrollUntilVisible:
+    element: "Mai, owes .*"
+    direction: UP
+    visibilityPercentage: 100
+- tapOn: "Mai, owes .*"
+- extendedWaitUntil:
+    visible: "Mai, owes .*, expanded"
+    timeout: 5000
+- scrollUntilVisible:
+    element: "Record a payment from Mai"
+    direction: DOWN
+- tapOn: "Record a payment from Mai"
+# The payee defaults to the member owed the most, and the total is prefilled
+- extendedWaitUntil:
+    visible: "Mai pays you, owes ¥3,000 in total"
+    timeout: 5000
+- assertVisible: "Paid to"
+# The pair line above says You is selected; a radio's checked state isn't in the iOS tree
+- assertVisible:
+    text: "You"
+    below: "Paid to"
+# Another chip changes the pair line; back to You
+- tapOn:
+    text: "Tom"
+    below: "Paid to"
+- assertVisible: "Mai pays Tom, owes ¥3,000 in total"
+- tapOn:
+    text: "You"
+    below: "Paid to"
+- assertVisible: "Mai pays you, owes ¥3,000 in total"
+# Over the total: message and Mark as paid off
+- tapOn:
+    id: "payment-amount"
+- eraseText: 10
+- inputText: "3500"
+- tapOn: "Done"
+- assertVisible: "That's ¥500 more than Mai owes in total."
+- assertVisible:
+    text: "Mark as paid"
+    enabled: false
+- tapOn:
+    id: "payment-amount"
+- eraseText: 10
+- inputText: "3000"
+- tapOn: "Done"
+- assertVisible: "After this, Mai is square"
+- tapOn:
+    text: "Mark as paid"
+    below:
+      id: "payment-amount"
+- extendedWaitUntil:
+    visible: "Mai paid you ¥3,000"
+    timeout: 5000
+- assertVisible: "Undo"
+- assertVisible: "Mai, square, .*"

@@ -1,5 +1,5 @@
 import { ACTIVITIES } from "@/domain/activities";
-import { getPaymentEditMode } from "@/domain/paymentEditMode";
+import { getPaymentEditMode, pickDefaultPayee } from "@/domain/paymentEditMode";
 import { Currency } from "@/types/TCreateTrip";
 import { Expense, Member, Split } from "@/types/TExpense";
 import { TPayment } from "@/types/TPayment";
@@ -92,5 +92,42 @@ describe("getPaymentEditMode", () => {
       currency: JPY,
     });
     expect(mode).toBeNull();
+  });
+});
+
+describe("pickDefaultPayee", () => {
+  const you = member("you", "You", true);
+  const tom = member("tom", "Tom");
+  const mai = member("mai", "Mai");
+  const linh = member("linh", "Linh");
+
+  it("picks the member owed the most", () => {
+    const nets = [
+      { memberId: "you", net: 1_000 },
+      { memberId: "tom", net: 2_000 },
+      { memberId: "mai", net: -3_000 },
+    ];
+    expect(pickDefaultPayee(nets, [you, tom, mai], "mai")).toBe(tom);
+  });
+
+  it("breaks a tie by People order, owner first", () => {
+    const nets = [
+      { memberId: "tom", net: 1_500 },
+      { memberId: "you", net: 1_500 },
+      { memberId: "mai", net: -3_000 },
+    ];
+    expect(pickDefaultPayee(nets, [tom, you, mai], "mai")).toBe(you);
+    const tie = [
+      { memberId: "tom", net: 1_500 },
+      { memberId: "linh", net: 1_500 },
+      { memberId: "mai", net: -3_000 },
+    ];
+    expect(pickDefaultPayee(tie, [tom, linh, mai], "mai")).toBe(tom);
+  });
+
+  it("never picks the payer, and returns undefined when nobody is owed", () => {
+    expect(
+      pickDefaultPayee([{ memberId: "mai", net: 5 }], [you, mai], "mai"),
+    ).toBeUndefined();
   });
 });

@@ -13,6 +13,7 @@ import usePaymentToast from "@/features/balance/hooks/usePaymentToast";
 import { EXPO_ROUTER } from "@/navigation/route";
 import { useTripDrawerStore } from "@/stores/useTripDrawerStore";
 import { colors } from "@/themes/color";
+import { sortOwnerFirst } from "@/domain/memberHelpers";
 import { getPaymentEditMode } from "@/domain/paymentEditMode";
 import { PaymentRowView } from "@/domain/paymentHistoryView";
 import { Member } from "@/types/TExpense";
@@ -51,16 +52,18 @@ export default function BalanceScreen() {
 
   const handleToggle = (memberId: string) =>
     setOpenId(memberId === openMemberId ? null : memberId);
-  // The sheet saves before it closes, so sheetMode is still the saved row's mode
+  // The toast names the payment's own members, whichever mode saved it
   const handlePaymentSaved = (
     payment: TPayment,
     result: { cleared: boolean },
   ) => {
     if (result.cleared) setCelebrate(true);
-    if (!trip || sheetMode?.kind !== "route") return;
+    const from = members.find((m) => m.id === payment.fromMemberId);
+    const to = members.find((m) => m.id === payment.toMemberId);
+    if (!trip || !from || !to) return;
     const message = formatPaymentToast({
-      from: sheetMode.transfer.from,
-      to: sheetMode.transfer.to,
+      from,
+      to,
       amount: payment.amount,
       currency: trip.currency,
     });
@@ -76,6 +79,15 @@ export default function BalanceScreen() {
       currency: trip.currency,
     });
     if (mode) setSheetMode(mode);
+  };
+  const handleRecordPayment = (member: Member) => {
+    const net = view?.nets.find((n) => n.memberId === member.id)?.net ?? 0;
+    setSheetMode({
+      kind: "free",
+      payer: member,
+      payees: sortOwnerFirst(members).filter((m) => m.id !== member.id),
+      owedTotal: Math.max(0, -net),
+    });
   };
   const handleSeeExpenses = (member: Member) => {
     if (trip) router.push(EXPO_ROUTER.PERSON(trip.id, member.id));
@@ -138,6 +150,7 @@ export default function BalanceScreen() {
               onToggle={handleToggle}
               onSeeExpenses={handleSeeExpenses}
               onSeeAllPayments={handleSeeAllPayments}
+              onRecordPayment={handleRecordPayment}
               onEditPayment={handleEditPayment}
               folded={folded}
             />

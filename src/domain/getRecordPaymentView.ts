@@ -10,7 +10,7 @@ import {
 } from "@/utils/currency";
 
 export type RecordPaymentView = {
-  title: string; // the sheet's header: "Mark as paid" | "Payment"
+  title: string; // the sheet's header: "Mark as paid" | "Payment" | "Record a payment"
   caption: string;
   primary: string; // the main button: "Mark as paid" | "Save changes"
   from: Member; // the pair tile's two avatars
@@ -33,7 +33,8 @@ export type RecordPaymentResult =
   | { tone: "get"; lead: string; amount: string }; // lead + " ¥4,200"
 
 export function getSheetTitle(mode: PaymentSheetMode): string {
-  return mode.kind === "edit" ? "Payment" : "Mark as paid";
+  if (mode.kind === "edit") return "Payment";
+  return mode.kind === "free" ? "Record a payment" : "Mark as paid";
 }
 
 export function getRecordPaymentView(input: {
@@ -41,10 +42,13 @@ export function getRecordPaymentView(input: {
   amountInput: string;
   currency: Currency;
   now?: Date;
+  payeeId?: string; // free mode's chosen payee; the first payee when missing
 }): RecordPaymentView {
-  const { mode, amountInput, currency, now = new Date() } = input;
+  const { mode, amountInput, currency, now = new Date(), payeeId } = input;
   if (mode.kind === "edit")
     return getEditView(mode, amountInput, currency, now);
+  if (mode.kind === "free")
+    return getFreeView(mode, amountInput, currency, payeeId);
   const { transfer } = mode;
   const { symbol, decimalDigits } = currency;
   const amount = roundToDecimals(parseAmountInput(amountInput), decimalDigits);
@@ -91,6 +95,69 @@ export function getRecordPaymentView(input: {
       isFull,
       left: money(transferAmount - amount),
     }),
+  };
+}
+
+function getFreeView(
+  mode: Extract<PaymentSheetMode, { kind: "free" }>,
+  amountInput: string,
+  currency: Currency,
+  payeeId: string | undefined,
+): RecordPaymentView {
+  const { payer, payees, owedTotal } = mode;
+  const { symbol, decimalDigits } = currency;
+  const payee = payees.find((m) => m.id === payeeId) ?? payees[0];
+  const money = (value: number) =>
+    formatDisplayAmount(
+      roundToDecimals(value, decimalDigits),
+      symbol,
+      decimalDigits,
+    );
+  const amount = roundToDecimals(parseAmountInput(amountInput), decimalDigits);
+  const total = roundToDecimals(owedTotal, decimalDigits);
+  const isOver = amount > total;
+  const isFull = amount === total;
+  const payerName = payer.isOwner ? "you" : payer.name;
+  const owe = payer.isOwner ? "owe" : "owes";
+  const payeeName = payee.isOwner ? "you" : payee.name;
+  const cap = (word: string) => word[0].toUpperCase() + word.slice(1);
+  const fullAmountInput = formatAmountInput(
+    owedTotal.toFixed(decimalDigits),
+    decimalDigits,
+  );
+  const hasResult = amount > 0 && !isOver;
+
+  let result: RecordPaymentResult | null = null;
+  if (hasResult && isFull) {
+    const is = payer.isOwner ? "you're" : `${payer.name} is`;
+    result = { tone: "square", text: `After this, ${is} square` };
+  } else if (hasResult) {
+    result = {
+      tone: "get",
+      lead: `After this, ${payerName} still ${owe}`,
+      amount: money(total - amount),
+    };
+  }
+
+  return {
+    title: getSheetTitle(mode),
+    caption: "isotes doesn’t move money. This records that it happened.",
+    primary: "Mark as paid",
+    from: payer,
+    to: payee,
+    deleteBody: null,
+    fullAmountInput,
+    pair: `${cap(payerName)} ${payer.isOwner ? "pay" : "pays"} ${payeeName}`,
+    pairSub: `${payer.isOwner ? "you owe" : "owes"} ${money(total)} in total`,
+    initialAmountInput: fullAmountInput,
+    amount,
+    canSave: amount > 0 && !isOver,
+    isOver,
+    overMessage: isOver
+      ? `That's ${money(amount - total)} more than ${payerName} ${owe} in total.`
+      : null,
+    isFull,
+    result,
   };
 }
 

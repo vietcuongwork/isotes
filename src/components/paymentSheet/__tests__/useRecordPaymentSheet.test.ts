@@ -238,3 +238,74 @@ describe("useRecordPaymentSheet, edit mode", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("useRecordPaymentSheet, free mode", () => {
+  const you = tomPaysYou.to;
+  const tom = tomPaysYou.from;
+  const mai = member("m", "Mai");
+  const freeMode: PaymentSheetMode = {
+    kind: "free",
+    payer: mai,
+    payees: [you, tom],
+    owedTotal: 3_000,
+  };
+  // Mai owes 3,000; You is owed 3,000 and Tom is square
+  const nets = [
+    { memberId: "y", net: 3_000 },
+    { memberId: "t", net: 0 },
+    { memberId: "m", net: -3_000 },
+  ];
+  const setup = (onClose = jest.fn(), onSaved = jest.fn()) =>
+    renderHook(() =>
+      useRecordPaymentSheet({
+        mode: freeMode,
+        tripId: "t1",
+        currency: JPY,
+        nets,
+        onSaved,
+        onClose,
+      }),
+    );
+
+  it("opens on the member owed the most, with the total prefilled", async () => {
+    const { result } = await setup();
+    expect(result.current.payeeId).toBe("y");
+    expect(result.current.view.pair).toBe("Mai pays you");
+    expect(result.current.amountInput).toBe("3,000");
+  });
+
+  it("saves with the chosen payee and buzzes when it clears the trip", async () => {
+    const onClose = jest.fn();
+    const onSaved = jest.fn();
+    const { result } = await setup(onClose, onSaved);
+
+    await act(async () => result.current.setPayeeId("y"));
+    await act(() => result.current.save());
+
+    expect(mockInsertPayment).toHaveBeenCalledWith({
+      tripId: "t1",
+      fromMemberId: "m",
+      toMemberId: "y",
+      amount: 3_000,
+      method: "cash",
+      note: null,
+      date: "2026-12-09",
+    });
+    expect(onSaved).toHaveBeenCalledWith(saved, { cleared: true });
+    expect(mockNotification).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("records to another payee and never buzzes when the trip stays open", async () => {
+    const { result } = await setup();
+
+    await act(async () => result.current.setPayeeId("t"));
+    await act(async () => result.current.setAmountInput("1000"));
+    await act(() => result.current.save());
+
+    expect(mockInsertPayment).toHaveBeenCalledWith(
+      expect.objectContaining({ toMemberId: "t", amount: 1_000 }),
+    );
+    expect(mockNotification).not.toHaveBeenCalled();
+  });
+});

@@ -8,7 +8,12 @@ import { colors } from "@/themes/color";
 import { tabularNums } from "@/themes/typography";
 import { cn } from "@/utils/cn";
 import { getInitial } from "@/utils/utils";
-import { ChevronDown, ChevronRight, ChevronUp } from "lucide-react-native";
+import {
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
+  Plus,
+} from "lucide-react-native";
 import { Pressable, Text, View } from "react-native";
 import Animated, {
   FadeIn,
@@ -24,6 +29,7 @@ interface PersonBalanceRowProps {
   onToggle: () => void;
   onSeeExpenses: () => void;
   onSeeAllPayments: () => void;
+  onRecordPayment: () => void;
   onEditPayment: (row: PaymentRowView) => void;
 }
 
@@ -42,6 +48,7 @@ export default function PersonBalanceRow(props: PersonBalanceRowProps) {
     onToggle,
     onSeeExpenses,
     onSeeAllPayments,
+    onRecordPayment,
     onEditPayment,
   } = props;
   const reduceMotion = useReducedMotion();
@@ -136,20 +143,39 @@ export default function PersonBalanceRow(props: PersonBalanceRowProps) {
             </View>
           )}
 
-          {/* The left slot stays empty until Record a payment arrives */}
-          {history.seeAll && (
-            <View className="flex-row items-center justify-end">
-              {/* //NOTE - no token for the 44pt touch target, falling back to h-[44px] */}
-              <Pressable
-                accessibilityRole="link"
-                onPress={onSeeAllPayments}
-                className="h-[44px] flex-row items-center gap-space-1"
-              >
-                <Text className="text-ink-700 text-label">
-                  {history.seeAll}
-                </Text>
-                <ChevronRight size={16} color={colors.ink[700]} />
-              </Pressable>
+          {/* Record a payment on the left (owing rows), See all on the right */}
+          {(row.canRecord || history.seeAll) && (
+            <View className="flex-row items-center">
+              {row.canRecord && (
+                // //NOTE - no token for the 44pt touch target, falling back to h-[44px]
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Record a payment from ${member.isOwner ? "you" : member.name}`}
+                  onPress={onRecordPayment}
+                  className="h-[44px] justify-center"
+                >
+                  {/* //NOTE - no token for the 36pt pill height or the 1.5pt border, falling back to h-[36px] border-[1.5px] */}
+                  <View className="h-[36px] flex-row items-center gap-space-1 rounded-pill border-[1.5px] border-ink-900 px-space-4">
+                    <Plus size={16} color={colors.ink[900]} />
+                    <Text className="text-ink-900 text-label">
+                      Record a payment
+                    </Text>
+                  </View>
+                </Pressable>
+              )}
+              {history.seeAll && (
+                // //NOTE - no token for the 44pt touch target, falling back to h-[44px]
+                <Pressable
+                  accessibilityRole="link"
+                  onPress={onSeeAllPayments}
+                  className="ml-auto h-[44px] flex-row items-center gap-space-1"
+                >
+                  <Text className="text-ink-700 text-label">
+                    {history.seeAll}
+                  </Text>
+                  <ChevronRight size={16} color={colors.ink[700]} />
+                </Pressable>
+              )}
             </View>
           )}
         </Animated.View>

@@ -32,8 +32,11 @@ Preconditions:
 
 - **Edit.** Balance, Tom's row, tap the newest `Paid you ¥500, …` tile. Result: sheet with `Tom paid you, … · square after it`, `Delete payment`, and `Save changes` with `enabled: false` until a change. Set the amount to 400, then `Save changes`: the sheet closes with no `Undo`, Tom's row reads `Tom, owes ¥100, …` and the tile `Paid you ¥400, …`.
 - **Delete.** Tom's row, `See all 4 payments`, tap the ¥400 tile, `Delete payment`: `Delete this payment?`. `Keep it` returns to the sheet; `Delete` removes the tile. `db.sh` then shows three Tom rows (1000, 1000, 500).
+- **Record from a row.** Back to Balance: Tom's open row (owes ¥500) shows `Record a payment from Tom`. Open Mai's row, tap `Record a payment from Mai`. Result: sheet `Mai pays you, owes ¥3,000 in total`, a `Paid to` group with chips You and Tom, amount 3,000. Tom's chip changes the pair to `Mai pays Tom, …`. 3,500 shows `That's ¥500 more than Mai owes in total.` with `Mark as paid` disabled; 3,000 shows `After this, Mai is square`. Saving shows the toast `Mai paid you ¥3,000` with `Undo`, and Mai's row reads `Mai, square, …`. `db.sh` adds `Mai|You|3000.0|cash`.
 
 ## Gotchas
+
+- A radio chip's checked state isn't in the iOS tree, so the flow reads the selected payee from the pair line.
 
 - The Undo toast after a save sits over the last Per person row for 5 s and swallows a tap there: wait for `notVisible: "Undo"` first.
 - An open row near the bottom pushes its tiles under the tab bar. `scrollUntilVisible` stops at once for a half-hidden row, so scroll back up with an explicit `swipe` (`start: 50%, 30%`, `end: 50%, 80%`) before tapping a header above.

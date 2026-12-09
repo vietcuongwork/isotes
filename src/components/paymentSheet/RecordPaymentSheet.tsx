@@ -290,6 +290,61 @@ function HowChoice(props: {
   );
 }
 
+// Free mode: who gets paid. A 3-column grid; each chip pads 4 so the gaps are 8
+function PayeeChips(props: {
+  payees: Member[];
+  payeeId: string;
+  onChange: (payeeId: string) => void;
+}) {
+  const { payees, payeeId, onChange } = props;
+  return (
+    <View className="gap-space-2">
+      <Text className="text-ink-500 text-micro">Paid to</Text>
+      <View
+        accessibilityRole="radiogroup"
+        accessibilityLabel="Paid to"
+        className="-mx-space-1 flex-row flex-wrap"
+      >
+        {payees.map((payee) => {
+          const checked = payee.id === payeeId;
+          return (
+            <View key={payee.id} className="w-1/3 p-space-1">
+              <Pressable
+                onPress={() => onChange(payee.id)}
+                accessibilityRole="radio"
+                accessibilityLabel={payee.name}
+                accessibilityState={{ checked }}
+                // NOTE - no token for the 44pt chip height, falling back to h-[44px]
+                className={cn(
+                  "h-[44px] flex-row items-center justify-center gap-space-2 rounded-md px-space-2",
+                  checked ? "bg-shine-100" : "bg-ink-100",
+                )}
+              >
+                <Avatar
+                  label={getInitial(payee.name)}
+                  color={payee.memberColor}
+                  ringClassName="p-0"
+                  innerViewClassName="h-space-6 w-space-6"
+                  textClassName="text-initial-md"
+                />
+                <Text
+                  className={cn(
+                    "shrink text-label",
+                    checked ? "text-shine-700" : "text-ink-900",
+                  )}
+                  numberOfLines={1}
+                >
+                  {payee.name}
+                </Text>
+              </Pressable>
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 // Its own component so the amount and choices start fresh on every open: the
 // sheet unmounts its children while hidden, but RecordPaymentSheet stays mounted
 function RecordPaymentContent(props: {
@@ -313,6 +368,8 @@ function RecordPaymentContent(props: {
     setNote,
     date,
     setDate,
+    payeeId,
+    setPayeeId,
     canSave,
     save,
     remove,
@@ -352,6 +409,14 @@ function RecordPaymentContent(props: {
             pair={view.pair}
             pairSub={view.pairSub}
           />
+
+          {mode.kind === "free" && (
+            <PayeeChips
+              payees={mode.payees}
+              payeeId={payeeId}
+              onChange={setPayeeId}
+            />
+          )}
 
           {/* Amount */}
           <View className="gap-space-2">

@@ -7,6 +7,7 @@ import { deletePayment, insertPayment, updatePayment } from "@/db/payments";
 import { PaymentMethod, PaymentSheetMode, TPayment } from "@/types/TPayment";
 import { MemberNet } from "@/domain/tripBalance";
 import { clearsTrip } from "@/domain/clearsTrip";
+import { pickDefaultPayee } from "@/domain/paymentEditMode";
 import { getRecordPaymentView } from "@/domain/getRecordPaymentView";
 import { Currency } from "@/types/TCreateTrip";
 import {
@@ -22,11 +23,18 @@ export default function useRecordPaymentSheet(input: {
   currency: Currency;
   /** Every member's net before this payment, for the clearing check */
   nets: MemberNet[];
-  /** Route mode only; edit mode closes without a toast */
+  /** Route and free mode; edit mode closes without a toast */
   onSaved?: (payment: TPayment, result: { cleared: boolean }) => void;
   onClose: () => void;
 }) {
   const { mode, tripId, currency, nets, onSaved, onClose } = input;
+
+  const defaultPayeeId = (): string => {
+    if (mode.kind === "edit") return mode.payee.id;
+    if (mode.kind === "route") return mode.transfer.to.id;
+    const picked = pickDefaultPayee(nets, mode.payees, mode.payer.id);
+    return (picked ?? mode.payees[0]).id;
+  };
 
   const { control, setValue, formState } = useForm<PaymentFormValues>({
     resolver: zodResolver(getPaymentFormSchema(currency.decimalDigits)),
@@ -37,7 +45,7 @@ export default function useRecordPaymentSheet(input: {
       method: mode.kind === "edit" ? mode.payment.method : "cash",
       note: mode.kind === "edit" ? (mode.payment.note ?? "") : "",
       date: mode.kind === "edit" ? mode.payment.date : toDateId(new Date()),
-      payeeId: mode.kind === "edit" ? mode.payee.id : mode.transfer.to.id,
+      payeeId: defaultPayeeId(),
     },
   });
   // formState is a proxy: read these during render so the form subscribes
@@ -47,6 +55,7 @@ export default function useRecordPaymentSheet(input: {
   const method = useWatch({ control, name: "method" });
   const note = useWatch({ control, name: "note" });
   const date = useWatch({ control, name: "date" });
+  const payeeId = useWatch({ control, name: "payeeId" });
 
   const edit = { shouldDirty: true, shouldValidate: true };
   const setAmountInput = (value: string) =>
@@ -54,11 +63,17 @@ export default function useRecordPaymentSheet(input: {
   const setMethod = (value: PaymentMethod) => setValue("method", value, edit);
   const setNote = (value: string) => setValue("note", value, edit);
   const setDate = (value: string) => setValue("date", value, edit);
+  const setPayeeId = (value: string) => setValue("payeeId", value, edit);
 
   // A second tap while the insert is pending would record the payment twice
   const isSavingRef = useRef(false);
 
-  const view = getRecordPaymentView({ mode, amountInput, currency });
+  const view = getRecordPaymentView({
+    mode,
+    amountInput,
+    currency,
+    payeeId,
+  });
   // An edit saves only a change; a route saves the prefilled transfer as is
   const canSave =
     view.canSave && (mode.kind === "edit" ? isValid && isDirty : true);
@@ -76,23 +91,22 @@ export default function useRecordPaymentSheet(input: {
     onClose();
   };
 
-  const saveRoute = async (
-    transfer: Extract<PaymentSheetMode, { kind: "route" }>["transfer"],
-  ) => {
+  // Route and free mode both insert a new payment; they differ only in who pays whom
+  const saveNew = async (fromMemberId: string, toMemberId: string) => {
     // From the nets before the insert, so a live re-render can't change the answer
     const cleared = clearsTrip({
       nets,
       payment: {
-        fromMemberId: transfer.from.id,
-        toMemberId: transfer.to.id,
+        fromMemberId,
+        toMemberId,
         amount: view.amount,
       },
       decimalDigits: currency.decimalDigits,
     });
     const payment = await insertPayment({
       tripId,
-      fromMemberId: transfer.from.id,
-      toMemberId: transfer.to.id,
+      fromMemberId,
+      toMemberId,
       amount: view.amount,
       method,
       note: note.trim() || null,
@@ -114,7 +128,8 @@ export default function useRecordPaymentSheet(input: {
     isSavingRef.current = true;
     try {
       if (mode.kind === "edit") await saveEdit(mode);
-      else await saveRoute(mode.transfer);
+      else if (mode.kind === "free") await saveNew(mode.payer.id, payeeId);
+      else await saveNew(mode.transfer.from.id, mode.transfer.to.id);
     } finally {
       isSavingRef.current = false;
     }
@@ -143,6 +158,8 @@ export default function useRecordPaymentSheet(input: {
     setNote,
     date,
     setDate,
+    payeeId,
+    setPayeeId,
     isDirty,
     isValid,
     save,

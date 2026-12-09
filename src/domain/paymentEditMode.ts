@@ -1,5 +1,6 @@
 import { getPaymentHistory } from "@/domain/paymentHistory";
-import { getMemberNetForTrip } from "@/domain/tripBalance";
+import { sortOwnerFirst } from "@/domain/memberHelpers";
+import { getMemberNetForTrip, MemberNet } from "@/domain/tripBalance";
 import { Currency } from "@/types/TCreateTrip";
 import { Expense, Member } from "@/types/TExpense";
 import { PaymentSheetMode, TPayment } from "@/types/TPayment";
@@ -45,4 +46,23 @@ export function getPaymentEditMode(input: {
         : `gets back ${money(afterNet)}`;
 
   return { kind: "edit", payment, payer, payee, owedWithout, afterText };
+}
+
+// Free mode's default payee: the other member owed the most; a tie goes to People order, owner first
+export function pickDefaultPayee(
+  nets: MemberNet[],
+  members: Member[],
+  payerId: string,
+): Member | undefined {
+  let best: Member | undefined;
+  let bestNet = 0;
+  for (const member of sortOwnerFirst(members)) {
+    if (member.id === payerId) continue;
+    const net = nets.find((n) => n.memberId === member.id)?.net ?? 0;
+    if (net > bestNet) {
+      best = member;
+      bestNet = net;
+    }
+  }
+  return best;
 }

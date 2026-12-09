@@ -30,6 +30,12 @@ export type TransferRow = {
 export type PaymentSheetMode =
   | { kind: "route"; transfer: TransferRow }
   | {
+      kind: "free"; // "Record a payment" on an owing row: the payee is picked in the sheet
+      payer: Member;
+      payees: Member[]; // everyone but the payer, owner first
+      owedTotal: number; // what the payer owes in total, >= 0
+    }
+  | {
       kind: "edit";
       payment: TPayment;
       payer: Member;
