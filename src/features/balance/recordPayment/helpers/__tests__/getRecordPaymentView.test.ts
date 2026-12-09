@@ -128,3 +128,101 @@ describe("getRecordPaymentView", () => {
     expect(canSave("0")).toBe(false);
   });
 });
+
+describe("getRecordPaymentView, over and result line", () => {
+  const view = (t: TransferRow, amountInput: string, currency = JPY) =>
+    getRecordPaymentView({ transfer: t, amountInput, currency });
+  const youPayLinh = transfer(you, linh, "You pay Linh", "¥9,200", 9_200);
+  const tomPaysMai = transfer(tom, mai, "Tom pays Mai", "¥9,200", 9_200);
+
+  it("says how far over the transfer the amount is, and can't save", () => {
+    const over = view(tomPaysYou, "10,000");
+
+    expect(over.isOver).toBe(true);
+    expect(over.overMessage).toBe("That's ¥800 more than Tom owes you.");
+    expect(over.canSave).toBe(false);
+    expect(over.result).toBeNull();
+  });
+
+  it("words the over message for you as the payer and for two others", () => {
+    expect(view(youPayLinh, "10,000").overMessage).toBe(
+      "That's ¥800 more than you owe Linh.",
+    );
+    expect(view(tomPaysMai, "10,000").overMessage).toBe(
+      "That's ¥800 more than Tom owes Mai.",
+    );
+  });
+
+  it("marks the full amount and reads square", () => {
+    const full = view(tomPaysYou, "9,200");
+
+    expect([full.isFull, full.isOver, full.overMessage]).toEqual([
+      true,
+      false,
+      null,
+    ]);
+    expect(full.result).toEqual({
+      tone: "square",
+      text: "After this, Tom is square with you",
+    });
+    expect(view(youPayLinh, "9,200").result).toEqual({
+      tone: "square",
+      text: "After this, you're square with Linh",
+    });
+  });
+
+  it("reads what's left for a partial amount", () => {
+    const partial = view(tomPaysYou, "5,000");
+
+    expect(partial.isFull).toBe(false);
+    expect(partial.result).toEqual({
+      tone: "get",
+      lead: "After this, Tom still owes you",
+      amount: "¥4,200",
+    });
+    expect(view(youPayLinh, "5,000").result).toEqual({
+      tone: "get",
+      lead: "After this, you still owe Linh",
+      amount: "¥4,200",
+    });
+    expect(view(tomPaysMai, "5,000").result).toEqual({
+      tone: "get",
+      lead: "After this, Tom still owes Mai",
+      amount: "¥4,200",
+    });
+  });
+
+  it("has no result line for a blank amount", () => {
+    const blank = view(tomPaysYou, "");
+
+    expect([blank.isFull, blank.isOver, blank.result]).toEqual([
+      false,
+      false,
+      null,
+    ]);
+  });
+
+  it("formats euros with cents", () => {
+    const tomPaysYouEuro = transfer(tom, you, "Tom pays you", "€20.00", 20);
+
+    expect(view(tomPaysYouEuro, "12.50", EUR).result).toEqual({
+      tone: "get",
+      lead: "After this, Tom still owes you",
+      amount: "€7.50",
+    });
+    expect(view(tomPaysYouEuro, "20.75", EUR).overMessage).toBe(
+      "That's €0.75 more than Tom owes you.",
+    );
+  });
+
+  it("compares the rounded amounts, so 0.004 of dust is not over", () => {
+    const tomPaysYouEuro = transfer(tom, you, "Tom pays you", "€20.00", 20);
+    const dust = view(tomPaysYouEuro, "20.004", EUR);
+
+    expect([dust.isOver, dust.isFull, dust.canSave]).toEqual([
+      false,
+      true,
+      true,
+    ]);
+  });
+});

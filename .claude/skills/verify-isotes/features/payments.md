@@ -6,7 +6,12 @@ A user taps Mark paid on a Balance settle-up row, reads the pair and the prefill
 
 - `pay-button` each settle-up row has a "Mark paid: {sentence}, {amount}" button beside its "{sentence} {amount}" element.
 - `pay-sheet` the Mark as paid sheet: title, the subtitle "isotes doesn’t move money. This records that it happened.", the pair tile read as "{pair}, {pairSub}" ("Tom pays you, owes you ¥9,200"), and the amount field (`id: payment-amount`) prefilled with the transfer.
-- `pay-save` Mark as paid writes the row (cash, today) and closes the sheet; Balance redraws.
+- `pay-full` the Full amount chip inside the amount field refills the transfer; the result line reads "After this, {payer} is square with {payee}" at the full amount and "After this, {payer} still owes {payee} {left}" below it.
+- `pay-over` an amount above the transfer shows "That's {over} more than {payer} owes {payee}." (an alert), hides the result line and disables Mark as paid.
+- `pay-how` How: Cash, Bank, Other, a radio group with Cash preselected.
+- `pay-note` the note field (`id: payment-note`), multiline, two lines then it scrolls.
+- `pay-date` the "Date, {dd Mon yyyy}" row opens a child "Date" sheet with Today, Yesterday and a calendar, closed with Done.
+- `pay-save` Mark as paid writes the row (amount, method, date, note) and closes the sheet; Balance redraws.
 - `pay-cancel` the X, labelled "Cancel", closes the sheet and writes nothing.
 
 ## How to get to it (user POV)
@@ -24,11 +29,17 @@ Preconditions:
 - **Trip.** Creates `Flow payments <MM-DD HH:mm>` in JPY, adds Mai, Linh and Tom from the People screen, then "Hotel" ¥36,800 paid by You, split equally between four.
 - **Balance.** Result: `Settle up · 3 transfers`, with `Tom pays you ¥9,200`, `Mai pays you ¥9,200` and `Linh pays you ¥9,200`.
 - **Cancel.** `Mark paid: Mai pays you, ¥9,200` → `Mai pays you, owes you ¥9,200` → `Cancel`. Result: the sheet closes and the card still reads `Settle up · 3 transfers`.
-- **Mark as paid.** `Mark paid: Tom pays you, ¥9,200` → `Tom pays you, owes you ¥9,200` and `id: payment-amount` reading `9,200` → `Mark as paid` below the amount. Result: `Settle up · 2 transfers`, no `Tom pays you ¥9,200`, and `You get back ¥18,400`.
-- **Proof: stored row.** Run `.claude/skills/verify-isotes/scripts/db.sh "SELECT f.name, t.name, p.amount, p.method, p.date FROM payments p JOIN members f ON f.id = p.from_member_id JOIN members t ON t.id = p.to_member_id WHERE p.trip_id = (SELECT id FROM trips WHERE name LIKE 'Flow payments %' ORDER BY created_at DESC LIMIT 1)"`. Output: exactly one line, `Tom|You|9200.0|cash|<today>`. One line also proves Cancel wrote nothing.
+- **Partial, Bank, note, Yesterday.** `Mark paid: Tom pays you, ¥9,200` → title `Mark as paid` above the amount, `id: payment-amount` reading `9,200`, `After this, Tom is square with you` → type 5000 → `After this, Tom still owes you ¥4,200` → Bank → note "Paid back at the station" → `Date, .*` → Yesterday → Done → `Mark as paid` below the amount. Result: `Tom pays you ¥4,200`, still `Settle up · 3 transfers`.
+- **Full.** `Mark paid: Mai pays you, ¥9,200` → `Mark as paid` with the prefill. Result: `Settle up · 2 transfers`, no `Mai pays you ¥9,200`, and `You get back ¥13,400`.
+- **Over.** `Mark paid: Tom pays you, ¥4,200` → type 10000. Result: `That's ¥5,800 more than Tom owes you.`, no `After this, .*`, and `Mark as paid` with `enabled: false`; Cancel saves nothing.
+- **Proof: stored rows.** Run `.claude/skills/verify-isotes/scripts/db.sh "SELECT f.name, t.name, p.amount, p.method, p.date, p.note FROM payments p JOIN members f ON f.id = p.from_member_id JOIN members t ON t.id = p.to_member_id WHERE p.trip_id = (SELECT id FROM trips WHERE name LIKE 'Flow payments %' ORDER BY created_at DESC LIMIT 1) ORDER BY p.created_at"`. Output: exactly two lines, `Tom|You|5000.0|bank|<yesterday>|Paid back at the station` and `Mai|You|9200.0|cash|<today>|`. Two lines also prove Cancel and the over state wrote nothing.
 
 ## Gotchas
 
 - The sheet's title and its button both read "Mark as paid": tap the button with `below: { id: "payment-amount" }`.
 - `assertNotVisible: "Mark paid"` passes even with the buttons on screen, because each button's element label is the whole "Mark paid: {sentence}, {amount}" string and text selectors are full-string regex.
 - The sheet's close button is the X; its VoiceOver label is "Cancel".
+- How's radio state: iOS reports it in the element's value ("radio button, checked"), and Maestro's `checked` stays false. Assert `text: "radio button, checked"` with `leftOf`/`rightOf` the option labels.
+- The note is multiline, so Enter adds a newline: tap the pair tile to end editing. Its tree label merges with the placeholder, so tap it by `id: payment-note`.
+- Two "Done" buttons: the number pad's and the date sheet's. Close the pad before opening the date row.
+- Text selectors match a whole label, so a date check uses a regex: `Date, 08 .* 2026`.
