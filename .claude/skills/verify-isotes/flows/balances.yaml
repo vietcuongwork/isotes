@@ -180,6 +180,10 @@ name: balances
 - assertVisible: "See your expenses"
 - assertVisible: "Paid ¥3,000 · share ¥2,000"
 # Opening Mai closes You; the detail text is the same, so the labels prove which row is open
+# You's open row now holds a "No payments yet." tile, which pushes Mai's row behind the tab bar
+- swipe:
+    start: 50%, 70%
+    end: 50%, 40%
 - tapOn: "Mai, gets back.*"
 - assertVisible: "Mai, gets back ¥1,000, expanded"
 - assertVisible: "You, gets back ¥1,000, collapsed"
