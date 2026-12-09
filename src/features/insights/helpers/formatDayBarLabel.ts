@@ -15,6 +15,15 @@ export function formatDayBarLabel(dateId: string, amountText: string): string {
   return `${weekday} ${monthDay}, ${amountText}`;
 }
 
+// The day preview's title: "Tue, Oct 13"
+export function formatDayPreviewTitle(dateId: string): string {
+  return parseDateId(dateId).toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
+}
+
 // The label under a column: "Mon 12"
 export function formatDayColumnLabel(dateId: string): string {
   const date = parseDateId(dateId);
