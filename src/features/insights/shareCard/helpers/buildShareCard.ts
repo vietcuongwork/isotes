@@ -112,12 +112,13 @@ export function buildShareCard(args: {
   const format = (amount: number) =>
     formatDisplayAmount(amount, currency.symbol, currency.decimalDigits);
   const prefix = `${tripName} · `;
+  const pose: SharePose = series.kind === "ongoing" ? "happy" : "sleeping";
   const shared = {
     title: tripName,
     caption: subtitle.startsWith(prefix)
       ? subtitle.slice(prefix.length)
       : subtitle,
-    pose: (series.kind === "ongoing" ? "happy" : "sleeping") as SharePose,
+    pose,
     activities: buildActivities(view),
     people: buildPeople(view, format),
   };

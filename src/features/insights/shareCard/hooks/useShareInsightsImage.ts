@@ -18,9 +18,6 @@ const FONT_SOURCES = {
   "Outfit-SemiBold": [require("@/assets/fonts/Outfit-SemiBold.ttf")],
 };
 
-// Temporary seam for the second-tap check, removed in the acceptance task
-const DEV_SHARE_DELAY_MS = 0;
-
 interface UseShareInsightsImageArgs {
   tripId: string;
   buildModel: () => ShareCardModel;
@@ -61,12 +58,6 @@ export function useShareInsightsImage(args: UseShareInsightsImageArgs) {
               if (!current.fonts || !current.happy || !current.sleeping) {
                 throw new Error("share assets are not ready");
               }
-              if (__DEV__ && DEV_SHARE_DELAY_MS > 0) {
-                await new Promise((resolve) =>
-                  setTimeout(resolve, DEV_SHARE_DELAY_MS),
-                );
-              }
-              if (__DEV__) console.info("[share] render");
               return drawShareCard({
                 fonts: current.fonts,
                 ravens: { happy: current.happy, sleeping: current.sleeping },
@@ -82,11 +73,15 @@ export function useShareInsightsImage(args: UseShareInsightsImageArgs) {
               file.write(bytes);
               return file.uri;
             },
-            share: (uri) =>
-              Sharing.shareAsync(uri, {
+            share: (uri) => {
+              // shareAsync settles only when the sheet closes, so the disc
+              // drops its spinner as the sheet opens; the guard stays pending
+              setBuilding(false);
+              return Sharing.shareAsync(uri, {
                 UTI: "public.png",
                 mimeType: "image/png",
-              }),
+              });
+            },
             isCancelled: () => cancelled.current,
           });
           if (result === "failed" && !cancelled.current) setFailed(true);

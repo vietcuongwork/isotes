@@ -69,6 +69,14 @@ export interface DrawShareCardArgs {
   model: ShareCardModel;
 }
 
+const TITLE: Omit<TextStyleArgs, "color"> = {
+  family: "Fraunces-Medium",
+  size: 28,
+  lineHeight: 32,
+  weight: FontWeight.Medium,
+  letterSpacing: -0.5,
+};
+
 function fillPaint(color: string) {
   const paint = Skia.Paint();
   paint.setAntiAlias(true);
@@ -119,14 +127,6 @@ function measureText(
 ): number {
   return makeParagraph(fonts, text, style, 10000).getLongestLine();
 }
-
-const TITLE: Omit<TextStyleArgs, "color"> = {
-  family: "Fraunces-Medium",
-  size: 28,
-  lineHeight: 32,
-  weight: FontWeight.Medium,
-  letterSpacing: -0.5,
-};
 
 function drawHeader(
   canvas: SkCanvas,
