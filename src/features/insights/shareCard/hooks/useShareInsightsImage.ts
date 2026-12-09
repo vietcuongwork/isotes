@@ -1,7 +1,5 @@
-import {
-  drawShareCard,
-  type DrawShareCardModel,
-} from "@/features/insights/shareCard/helpers/drawShareCard";
+import { type ShareCardModel } from "@/features/insights/shareCard/helpers/buildShareCard";
+import { drawShareCard } from "@/features/insights/shareCard/helpers/drawShareCard";
 import {
   guardInFlight,
   shareInsightsImage,
@@ -25,7 +23,7 @@ const DEV_SHARE_DELAY_MS = 0;
 
 interface UseShareInsightsImageArgs {
   tripId: string;
-  buildModel: () => DrawShareCardModel;
+  buildModel: () => ShareCardModel;
 }
 
 export function useShareInsightsImage(args: UseShareInsightsImageArgs) {

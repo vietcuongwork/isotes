@@ -12,6 +12,7 @@ import { buildDayPreview } from "@/features/insights/helpers/buildDayPreview";
 import { formatDayShareText } from "@/features/insights/helpers/formatDayShareText";
 import { formatInsightsSubtitle } from "@/features/insights/helpers/formatInsightsSubtitle";
 import useInsightsScreen from "@/features/insights/hooks/useInsightsScreen";
+import { buildShareCard } from "@/features/insights/shareCard/helpers/buildShareCard";
 import { useShareInsightsImage } from "@/features/insights/shareCard/hooks/useShareInsightsImage";
 import { EXPO_ROUTER } from "@/navigation/route";
 import { useTripDrawerStore } from "@/stores/useTripDrawerStore";
@@ -28,13 +29,22 @@ export default function InsightsScreen() {
   // The hook runs before `trip` loads, so it takes an empty id until then
   const { ready, building, share } = useShareInsightsImage({
     tripId: trip?.id ?? "",
-    buildModel: () => ({
-      title: trip?.name ?? "",
-      pose:
-        view && view.kind !== "empty" && view.series.kind === "ongoing"
-          ? "happy"
-          : "sleeping",
-    }),
+    buildModel: () => {
+      if (!trip || !view || view.kind === "empty") {
+        throw new Error("InsightsScreen: nothing to share yet");
+      }
+      return buildShareCard({
+        view,
+        tripName: trip.name,
+        subtitle: formatInsightsSubtitle({
+          tripName: trip.name,
+          view,
+          now: new Date(),
+        }),
+        currency: trip.currency,
+        expenseCount: expenses.length,
+      });
+    },
   });
   // StatusBar props merge in mount order, so dark text renders only while
   // this tab is on top, as on Expenses
