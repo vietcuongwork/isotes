@@ -1,4 +1,9 @@
 import { sortOwnerFirst } from "@/domain/memberHelpers";
+import { getPaymentHistory } from "@/domain/paymentHistory";
+import {
+  getPaymentHistoryView,
+  PaymentHistoryView,
+} from "@/domain/paymentHistoryView";
 import { getMemberNetForTrip, MemberNet } from "@/domain/tripBalance";
 import { formatExpenseCount } from "@/domain/tripFormat";
 import { settleUp } from "@/features/balance/helpers/settleUp";
@@ -18,7 +23,9 @@ export type PersonBalanceRow = {
   word: "gets back" | "owes" | "square";
   barWidth: number; // 0 when square
   label: string; // "Linh, owes ¥1,500" | "You, gets back ¥1,500" | "Mai, square"
-  detail: string; // "Paid ¥3,000 · share ¥1,000"
+  detail: string; // "Paid ¥3,000 · share ¥1,000 · sent ¥500"
+  history: PaymentHistoryView;
+  canRecord: boolean; // tone owe: the open row offers "Record a payment"
 };
 export type BalanceBody =
   | { kind: "oneMember" }
@@ -39,8 +46,9 @@ export function getBalanceView(input: {
   expenses: Expense[];
   currency: Currency;
   payments: TPayment[];
+  now: Date;
 }): BalanceView {
-  const { expenses, currency, payments } = input;
+  const { expenses, currency, payments, now } = input;
   const { symbol, decimalDigits } = currency;
   const money = (amount: number) =>
     formatDisplayAmount(amount, symbol, decimalDigits);
@@ -74,7 +82,15 @@ export function getBalanceView(input: {
     ];
   });
 
-  const people = getPersonRows(members, nets, expenses, decimalDigits, money);
+  const people = getPersonRows({
+    members,
+    nets,
+    expenses,
+    payments,
+    currency,
+    now,
+    money,
+  });
 
   const body = getBody({
     memberCount: members.length,
@@ -115,19 +131,34 @@ export function getOpenMemberId(
 }
 
 // One row per person in People tab order; bars scale to the largest net
-function getPersonRows(
-  members: Member[],
-  nets: { memberId: string; net: number }[],
-  expenses: Expense[],
-  decimalDigits: number,
-  money: (amount: number) => string,
-): PersonBalanceRow[] {
+function getPersonRows(input: {
+  members: Member[];
+  nets: { memberId: string; net: number }[];
+  expenses: Expense[];
+  payments: TPayment[];
+  currency: Currency;
+  now: Date;
+  money: (amount: number) => string;
+}): PersonBalanceRow[] {
+  const { members, nets, expenses, payments, currency, now, money } = input;
+  const { decimalDigits } = currency;
   const rounded = nets.map((n) => roundToDecimals(n.net, decimalDigits));
   const largest = Math.max(0, ...rounded.map(Math.abs));
 
   return members.map((member, i) => {
     const net = rounded[i];
-    const detail = getPaidAndShare(member, expenses, money);
+    const history = getPaymentHistoryView({
+      history: getPaymentHistory({
+        expenses,
+        payments,
+        memberId: member.id,
+        decimalDigits,
+      }),
+      members,
+      currency,
+      now,
+    });
+    const detail = getPaidAndShare(member, expenses, money) + history.sentGot;
     if (net === 0) {
       return {
         member,
@@ -137,6 +168,8 @@ function getPersonRows(
         barWidth: 0,
         label: `${member.name}, square`,
         detail,
+        history,
+        canRecord: false,
       };
     }
     const abs = money(Math.abs(net));
@@ -153,6 +186,8 @@ function getPersonRows(
       barWidth,
       label: `${member.name}, ${word} ${abs}`,
       detail,
+      history,
+      canRecord: net < 0,
     };
   });
 }

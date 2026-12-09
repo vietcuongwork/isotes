@@ -23,6 +23,8 @@ const member = (id: string, name: string, isOwner = false): Member => ({
   createdAt: 0,
 });
 
+const NOW = new Date(2026, 11, 9);
+
 const you = member("y", "You", true);
 const mai = member("m", "Mai");
 const linh = member("l", "Linh");
@@ -67,6 +69,7 @@ describe("getBalanceView", () => {
       expenses: boardExpenses,
       currency: JPY,
       payments: [],
+      now: NOW,
     });
 
     expect(view.transfers.map((t) => [t.key, t.sentence, t.amount])).toEqual([
@@ -84,6 +87,7 @@ describe("getBalanceView", () => {
       expenses: [expense("e1", "l", 2_100, { y: 2_100 })],
       currency: JPY,
       payments: [],
+      now: NOW,
     });
 
     expect(view.transfers.map((t) => t.sentence)).toEqual(["You pay Linh"]);
@@ -96,6 +100,7 @@ describe("getBalanceView", () => {
       expenses: [],
       currency: JPY,
       payments: [],
+      now: NOW,
     });
 
     expect(view.subtitle).toBe("No expenses yet");
@@ -109,6 +114,7 @@ describe("getBalanceView", () => {
       expenses: [expense("e1", "m", 1_000, { m: 1_000 })],
       currency: JPY,
       payments: [],
+      now: NOW,
     });
 
     expect(view.chip).toBeNull();
@@ -120,6 +126,7 @@ describe("getBalanceView", () => {
       expenses: [expense("e1", "y", 3_000, { y: 1_500, m: 1_500 })],
       currency: JPY,
       payments: [],
+      now: NOW,
     });
 
     expect(view.subtitle).toBe("¥3,000 across 1 expense");
@@ -128,7 +135,8 @@ describe("getBalanceView", () => {
 
 describe("getBalanceView people", () => {
   const rows = (members: Member[], expenses: Expense[]) =>
-    getBalanceView({ members, expenses, currency: JPY, payments: [] }).people;
+    getBalanceView({ members, expenses, currency: JPY, payments: [], now: NOW })
+      .people;
 
   it("lists people in People tab order with their words and signs", () => {
     // Nets: You +1,000, Mai 0, Linh −1,000
@@ -191,7 +199,8 @@ describe("getBalanceView people", () => {
 
 describe("getBalanceView paid and share line", () => {
   const rows = (members: Member[], expenses: Expense[]) =>
-    getBalanceView({ members, expenses, currency: JPY, payments: [] }).people;
+    getBalanceView({ members, expenses, currency: JPY, payments: [], now: NOW })
+      .people;
 
   it("sums what each person paid and their share", () => {
     // A ¥3,000 by You, B ¥3,000 by Mai, both split three ways
@@ -226,6 +235,7 @@ describe("getOpenMemberId", () => {
     expenses: [],
     currency: JPY,
     payments: [],
+    now: NOW,
   }).people;
 
   it("keeps the open id while a row has that member", () => {
@@ -243,7 +253,8 @@ describe("getOpenMemberId", () => {
 
 describe("getBalanceView body", () => {
   const body = (members: Member[], expenses: Expense[]) =>
-    getBalanceView({ members, expenses, currency: JPY, payments: [] }).body;
+    getBalanceView({ members, expenses, currency: JPY, payments: [], now: NOW })
+      .body;
 
   it("is oneMember for one person with no expenses", () => {
     expect(body([you], [])).toEqual({ kind: "oneMember" });
@@ -270,6 +281,7 @@ describe("getBalanceView body", () => {
       ],
       currency: JPY,
       payments: [],
+      now: NOW,
     });
 
     expect(view.body).toEqual({
@@ -316,6 +328,7 @@ describe("getBalanceView with payments", () => {
       expenses: lunch,
       currency: JPY,
       payments: [payment("m", "y", 500)],
+      now: NOW,
     });
 
     expect(view.transfers).toEqual([]);
@@ -332,6 +345,7 @@ describe("getBalanceView with payments", () => {
       expenses: lunch,
       currency: JPY,
       payments: [payment("m", "y", 200)],
+      now: NOW,
     });
 
     expect(view.transfers.map((t) => [t.sentence, t.amount])).toEqual([
@@ -345,6 +359,7 @@ describe("getBalanceView with payments", () => {
       expenses: [],
       currency: JPY,
       payments: [payment("m", "y", 500)],
+      now: NOW,
     });
 
     expect(view.body).toEqual({ kind: "balances" });
@@ -359,10 +374,42 @@ describe("getBalanceView with payments", () => {
       expenses: boardExpenses,
       currency: JPY,
       payments: [],
+      now: NOW,
     });
 
     expect(view.transfers.map((t) => t.amountValue)).toEqual([
       9_200, 4_100, 3_100,
     ]);
+  });
+
+  describe("the history on each row", () => {
+    // Dinner ¥9,000 by You, split three ways, then Tom pays You ¥1,000 twice
+    const dinner = expense("d", "y", 9_000, { y: 3_000, t: 3_000, m: 3_000 });
+    const view = getBalanceView({
+      members: [you, tom, mai],
+      expenses: [dinner],
+      currency: JPY,
+      payments: [payment("t", "y", 1_000), payment("t", "y", 1_000)],
+      now: NOW,
+    });
+    const row = (id: string) => view.people.find((p) => p.member.id === id)!;
+
+    it("appends sent and got to the detail line", () => {
+      expect(row("t").detail).toBe("Paid ¥0 · share ¥3,000 · sent ¥2,000");
+      expect(row("y").detail).toBe("Paid ¥9,000 · share ¥3,000 · got ¥2,000");
+      expect(row("m").detail).toBe("Paid ¥0 · share ¥3,000");
+    });
+
+    it("offers Record a payment only on an owing row", () => {
+      expect(row("t").canRecord).toBe(true);
+      expect(row("m").canRecord).toBe(true);
+      expect(row("y").canRecord).toBe(false);
+    });
+
+    it("gives each row its payment history", () => {
+      expect(row("t").history.rows).toHaveLength(2);
+      expect(row("y").history.rows).toHaveLength(2);
+      expect(row("m").history.rows).toHaveLength(0);
+    });
   });
 });

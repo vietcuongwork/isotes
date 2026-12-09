@@ -116,6 +116,7 @@ export default function BalanceScreen() {
               openMemberId={openMemberId}
               onToggle={handleToggle}
               onSeeExpenses={handleSeeExpenses}
+              onSeeAllPayments={handleSeeExpenses}
               folded={folded}
             />
           )}

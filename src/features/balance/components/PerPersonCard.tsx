@@ -13,6 +13,7 @@ interface PerPersonCardProps {
   openMemberId: string | null;
   onToggle: (memberId: string) => void;
   onSeeExpenses: (member: Member) => void;
+  onSeeAllPayments: (member: Member) => void;
   // All square: one folded row until a tap unfolds the full rows
   folded?: { label: string; onUnfold: () => void };
 }
@@ -57,7 +58,14 @@ function FoldedRow(props: {
 }
 
 export default function PerPersonCard(props: PerPersonCardProps) {
-  const { people, openMemberId, onToggle, onSeeExpenses, folded } = props;
+  const {
+    people,
+    openMemberId,
+    onToggle,
+    onSeeExpenses,
+    onSeeAllPayments,
+    folded,
+  } = props;
 
   return (
     <View className="rounded-lg bg-card p-space-4 shadow-card">
@@ -77,6 +85,7 @@ export default function PerPersonCard(props: PerPersonCardProps) {
             isOpen={row.member.id === openMemberId}
             onToggle={() => onToggle(row.member.id)}
             onSeeExpenses={() => onSeeExpenses(row.member)}
+            onSeeAllPayments={() => onSeeAllPayments(row.member)}
           />
         ))
       )}

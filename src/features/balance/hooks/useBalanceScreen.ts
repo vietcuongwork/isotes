@@ -48,6 +48,7 @@ export default function useBalanceScreen() {
         expenses,
         currency: trip.currency,
         payments,
+        now: new Date(),
       }),
     [trip, members, expenses, payments],
   );
