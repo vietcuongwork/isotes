@@ -1,3 +1,4 @@
+import UndoToast from "@/components/UndoToast";
 import AllSquareCard from "@/features/balance/components/AllSquareCard";
 import BalanceHeader from "@/features/balance/components/BalanceHeader";
 import NoExpensesState from "@/features/balance/components/NoExpensesState";
@@ -10,10 +11,13 @@ import {
 } from "@/features/balance/helpers/getBalanceView";
 import useBalanceScreen from "@/features/balance/hooks/useBalanceScreen";
 import RecordPaymentSheet from "@/features/balance/recordPayment/components/RecordPaymentSheet";
+import { formatPaymentToast } from "@/features/balance/recordPayment/helpers/formatPaymentToast";
+import usePaymentToast from "@/features/balance/recordPayment/hooks/usePaymentToast";
 import { EXPO_ROUTER } from "@/navigation/route";
 import { useTripDrawerStore } from "@/stores/useTripDrawerStore";
 import { colors } from "@/themes/color";
 import { Member } from "@/types/TExpense";
+import { TPayment } from "@/types/TPayment";
 import { useIsFocused, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Menu } from "lucide-react-native";
@@ -30,6 +34,7 @@ export default function BalanceScreen() {
   const [paying, setPaying] = useState<TransferRow | null>(null);
   const openDrawer = useTripDrawerStore((state) => state.open);
   const { trip, view } = useBalanceScreen();
+  const paymentToast = usePaymentToast();
   const router = useRouter();
   // StatusBar props merge in mount order, so dark text only while on top
   const isFocused = useIsFocused();
@@ -43,6 +48,17 @@ export default function BalanceScreen() {
 
   const handleToggle = (memberId: string) =>
     setOpenId(memberId === openMemberId ? null : memberId);
+  // The sheet saves before it closes, so paying is still the saved row's transfer
+  const handlePaymentSaved = (payment: TPayment) => {
+    if (!trip || !paying) return;
+    const message = formatPaymentToast({
+      from: paying.from,
+      to: paying.to,
+      amount: payment.amount,
+      currency: trip.currency,
+    });
+    paymentToast.show(payment, message);
+  };
   const handleSeeExpenses = (member: Member) => {
     if (trip) router.push(EXPO_ROUTER.PERSON(trip.id, member.id));
   };
@@ -102,6 +118,17 @@ export default function BalanceScreen() {
           transfer={paying}
           trip={trip}
           onClose={() => setPaying(null)}
+          onSaved={handlePaymentSaved}
+        />
+      )}
+
+      {paymentToast.toast && (
+        <UndoToast
+          key={paymentToast.toast.payment.id}
+          message={paymentToast.toast.message}
+          onUndo={paymentToast.undo}
+          // NOTE - no token for 108 (64 tab bar + 32 bottom offset + 12), the Main board's toast, falling back to bottom-[108px]
+          bottomClassName="bottom-[108px]"
         />
       )}
     </SafeAreaView>

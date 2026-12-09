@@ -110,6 +110,28 @@ name: payments
     timeout: 5000
 - assertVisible: "Settle up · 3 transfers"
 
+# Undo: Tom in full, the toast names the payment, Undo deletes the row and Tom's row comes back
+- tapOn: "Mark paid: Tom pays you, ¥9,200"
+- extendedWaitUntil:
+    visible: "Tom pays you, owes you ¥9,200"
+    timeout: 5000
+- tapOn:
+    text: "Mark as paid"
+    below:
+      id: "payment-amount"
+- extendedWaitUntil:
+    visible: "Tom paid you ¥9,200"
+    timeout: 5000
+# Two transfers left: Balance read the saved row
+- assertVisible: "Settle up · 2 transfers"
+- assertNotVisible: "Tom pays you ¥9,200"
+- tapOn: "Undo"
+- extendedWaitUntil:
+    visible: "Tom pays you ¥9,200"
+    timeout: 5000
+- assertVisible: "Settle up · 3 transfers"
+- assertNotVisible: "Tom paid you ¥9,200"
+
 # Tom's row: the sheet names the pair and prefills 9,200; VoiceOver labels of title, tile and How
 - tapOn: "Mark paid: Tom pays you, ¥9,200"
 - extendedWaitUntil:
@@ -179,6 +201,8 @@ name: payments
     visible: "Tom pays you ¥4,200"
     timeout: 5000
 - assertVisible: "Settle up · 3 transfers"
+# The toast names the partial amount, not the transfer
+- assertVisible: "Tom paid you ¥5,000"
 
 # Mai in full with the prefill: cash, today. Balance redraws with her row gone, no relaunch
 - tapOn: "Mark paid: Mai pays you, ¥9,200"
