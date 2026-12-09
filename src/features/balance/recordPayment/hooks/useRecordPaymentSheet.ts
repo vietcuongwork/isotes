@@ -1,7 +1,10 @@
 import { toDateId } from "@marceloterreiro/flash-calendar";
+import * as Haptics from "expo-haptics";
 import { useRef, useState } from "react";
 import { insertPayment } from "@/db/payments";
 import { TransferRow } from "@/features/balance/helpers/getBalanceView";
+import { MemberNet } from "@/features/balance/helpers/settleUp";
+import { clearsTrip } from "@/features/balance/recordPayment/helpers/clearsTrip";
 import { getRecordPaymentView } from "@/features/balance/recordPayment/helpers/getRecordPaymentView";
 import { Currency } from "@/types/TCreateTrip";
 import { PaymentMethod, TPayment } from "@/types/TPayment";
@@ -12,9 +15,11 @@ export default function useRecordPaymentSheet(input: {
   transfer: TransferRow;
   tripId: string;
   currency: Currency;
-  onSaved: (payment: TPayment) => void;
+  /** Every member's net before this payment, for the clearing check */
+  nets: MemberNet[];
+  onSaved: (payment: TPayment, result: { cleared: boolean }) => void;
 }) {
-  const { transfer, tripId, currency, onSaved } = input;
+  const { transfer, tripId, currency, nets, onSaved } = input;
 
   const [amountInput, setAmountInput] = useState(
     () =>
@@ -33,6 +38,16 @@ export default function useRecordPaymentSheet(input: {
   const save = async () => {
     if (isSavingRef.current || !view.canSave) return;
     isSavingRef.current = true;
+    // From the nets before the insert, so a live re-render can't change the answer
+    const cleared = clearsTrip({
+      nets,
+      payment: {
+        fromMemberId: transfer.from.id,
+        toMemberId: transfer.to.id,
+        amount: view.amount,
+      },
+      decimalDigits: currency.decimalDigits,
+    });
     try {
       const payment = await insertPayment({
         tripId,
@@ -43,7 +58,13 @@ export default function useRecordPaymentSheet(input: {
         note: note.trim() || null,
         date,
       });
-      onSaved(payment);
+      if (cleared) {
+        // Not awaited: the save never waits on the buzz, and a failed one is dropped
+        void Haptics.notificationAsync(
+          Haptics.NotificationFeedbackType.Success,
+        ).catch(() => {});
+      }
+      onSaved(payment, { cleared });
     } finally {
       isSavingRef.current = false;
     }

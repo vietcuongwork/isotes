@@ -1,4 +1,5 @@
 import { act, renderHook } from "@testing-library/react-native";
+import * as Haptics from "expo-haptics";
 import { insertPayment } from "@/db/payments";
 import { TransferRow } from "@/features/balance/helpers/getBalanceView";
 import useRecordPaymentSheet from "@/features/balance/recordPayment/hooks/useRecordPaymentSheet";
@@ -11,7 +12,12 @@ jest.mock("@/db/payments", () => ({ insertPayment: jest.fn() }));
 jest.mock("@marceloterreiro/flash-calendar", () => ({
   toDateId: () => "2026-12-09",
 }));
+jest.mock("expo-haptics", () => ({
+  notificationAsync: jest.fn(() => Promise.resolve()),
+  NotificationFeedbackType: { Success: "success" },
+}));
 const mockInsertPayment = jest.mocked(insertPayment);
+const mockNotification = jest.mocked(Haptics.notificationAsync);
 
 const JPY: Currency = {
   name: "Japanese Yen",
@@ -47,7 +53,14 @@ const saved: TPayment = {
   createdAt: 0,
 };
 
+// Tom owes You 9,200 and nobody else is open, so paying it in full clears the trip
+const lastNets = [
+  { memberId: "y", net: 9_200 },
+  { memberId: "t", net: -9_200 },
+];
+
 beforeEach(() => {
+  mockNotification.mockClear();
   mockInsertPayment.mockReset();
   mockInsertPayment.mockResolvedValue(saved);
 });
@@ -60,6 +73,7 @@ describe("useRecordPaymentSheet", () => {
         transfer: tomPaysYou,
         tripId: "t1",
         currency: JPY,
+        nets: lastNets,
         onSaved,
       }),
     );
@@ -76,7 +90,7 @@ describe("useRecordPaymentSheet", () => {
       note: null,
       date: "2026-12-09",
     });
-    expect(onSaved).toHaveBeenCalledWith(saved);
+    expect(onSaved).toHaveBeenCalledWith(saved, { cleared: true });
   });
 
   it("saves nothing while the amount is blank", async () => {
@@ -86,6 +100,7 @@ describe("useRecordPaymentSheet", () => {
         transfer: tomPaysYou,
         tripId: "t1",
         currency: JPY,
+        nets: lastNets,
         onSaved,
       }),
     );
@@ -96,5 +111,44 @@ describe("useRecordPaymentSheet", () => {
 
     expect(mockInsertPayment).not.toHaveBeenCalled();
     expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it("buzzes once with Success on the save that clears the trip", async () => {
+    const onSaved = jest.fn();
+    const { result } = await renderHook(() =>
+      useRecordPaymentSheet({
+        transfer: tomPaysYou,
+        tripId: "t1",
+        currency: JPY,
+        nets: lastNets,
+        onSaved,
+      }),
+    );
+
+    await act(() => result.current.save());
+
+    expect(mockNotification).toHaveBeenCalledTimes(1);
+    expect(mockNotification).toHaveBeenCalledWith(
+      Haptics.NotificationFeedbackType.Success,
+    );
+  });
+
+  it("never buzzes on a partial payment", async () => {
+    const onSaved = jest.fn();
+    const { result } = await renderHook(() =>
+      useRecordPaymentSheet({
+        transfer: tomPaysYou,
+        tripId: "t1",
+        currency: JPY,
+        nets: lastNets,
+        onSaved,
+      }),
+    );
+
+    await act(async () => result.current.setAmountInput("5000"));
+    await act(() => result.current.save());
+
+    expect(mockNotification).not.toHaveBeenCalled();
+    expect(onSaved).toHaveBeenCalledWith(saved, { cleared: false });
   });
 });

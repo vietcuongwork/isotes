@@ -1,7 +1,7 @@
 import { sortOwnerFirst } from "@/domain/memberHelpers";
 import { getMemberNetForTrip } from "@/domain/tripBalance";
 import { formatExpenseCount } from "@/domain/tripFormat";
-import { settleUp } from "@/features/balance/helpers/settleUp";
+import { MemberNet, settleUp } from "@/features/balance/helpers/settleUp";
 import { Currency } from "@/types/TCreateTrip";
 import { Expense, Member } from "@/types/TExpense";
 import { TPayment } from "@/types/TPayment";
@@ -39,6 +39,7 @@ export type BalanceView = {
   transfers: TransferRow[];
   people: PersonBalanceRow[];
   body: BalanceBody;
+  nets: MemberNet[]; // unrounded, People tab order; the payment sheet's clearing check
 };
 
 export function getBalanceView(input: {
@@ -90,7 +91,7 @@ export function getBalanceView(input: {
     people,
   });
 
-  return { subtitle, chip, transfers, people, body };
+  return { subtitle, chip, transfers, people, body, nets };
 }
 
 // Which state the screen draws below the header

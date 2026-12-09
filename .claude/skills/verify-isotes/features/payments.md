@@ -14,6 +14,7 @@ A user taps Mark paid on a Balance settle-up row, reads the pair and the prefill
 - `pay-save` Mark as paid writes the row (amount, method, date, note) and closes the sheet; Balance redraws.
 - `pay-cancel` the X, labelled "Cancel", closes the sheet and writes nothing.
 - `pay-nets` after payments, the Expenses summary tile, People's rows, Person's badge, the trip switcher and the Trips card all read nets with the payments counted; a person with a payment can't be removed.
+- `pay-clear` the save that settles the last row turns the card into All square with "{n} payments recorded. Nothing left to settle." and wraps the raven in `id: coin-raven-celebrate` while it drops in; after leaving Balance and coming back the raven is still and the wrapper is gone. The Happy raven stands in for the coin pose until `raven-coin.webp` exists.
 - `pay-toast` after a save Balance shows "{payer} paid {payee} {amount}" ("Tom paid you ¥9,200", the saved amount) with Undo for 5 s, 12 pt above the tab bar. Undo deletes the row and the settle-up row comes back.
 
 ## How to get to it (user POV)
@@ -36,7 +37,8 @@ Preconditions:
 - **Full.** `Mark paid: Mai pays you, ¥9,200` → `Mark as paid` with the prefill. Result: `Settle up · 2 transfers`, no `Mai pays you ¥9,200`, and `You get back ¥13,400`.
 - **Over.** `Mark paid: Tom pays you, ¥4,200` → type 10000. Result: `That's ¥5,800 more than Tom owes you.`, no `After this, .*`, and `Mark as paid` with `enabled: false`; Cancel saves nothing.
 - **Nets everywhere.** `Expenses, tab, 1 of 3`. Result: `You get back .*13,400`. → `People: You and 3 others`. Result: `Tom, 1 expense, −¥4,200 owes`, `Mai, 1 expense, ¥0 all square`, `Linh, 1 expense, −¥9,200 owes`. → Tom's row. Result: `Owes ¥4,200` and `Remove from trip` with `enabled: false`. → Back, Back, `Open menu`. Result: `<trip>, JPY · 4 people · 1 expense, You get back ¥13,400`. → `launchApp`, `I've used it before`. Result: the card `<trip>, .*, spent ¥36,800, You get back ¥13,400`. Without payments these read +¥27,600 and −¥9,200.
-- **Proof: stored rows.** Run `.claude/skills/verify-isotes/scripts/db.sh "SELECT f.name, t.name, p.amount, p.method, p.date, p.note FROM payments p JOIN members f ON f.id = p.from_member_id JOIN members t ON t.id = p.to_member_id WHERE p.trip_id = (SELECT id FROM trips WHERE name LIKE 'Flow payments %' ORDER BY created_at DESC LIMIT 1) ORDER BY p.created_at"`. Output: exactly two lines, `Tom|You|5000.0|bank|<yesterday>|Paid back at the station` and `Mai|You|9200.0|cash|<today>|`. Two lines also prove that Cancel and the over state wrote nothing and that Undo deleted Tom's full ¥9,200.
+- **Clear.** Tap the trip card → `Balance, tab, 2 of 3` → `Mark paid: Tom pays you, ¥4,200` → `Mark as paid`. Result: `Settle up · 1 transfer`, no `id: coin-raven-celebrate`. → `Mark paid: Linh pays you, ¥9,200` → `Mark as paid`. Result: `All square`, `4 payments recorded. Nothing left to settle.` and `id: coin-raven-celebrate`. → `Expenses, tab, 1 of 3`, back to Balance. Result: the same two lines and no `id: coin-raven-celebrate`.
+- **Proof: stored rows.** Run `.claude/skills/verify-isotes/scripts/db.sh "SELECT f.name, t.name, p.amount, p.method, p.date, p.note FROM payments p JOIN members f ON f.id = p.from_member_id JOIN members t ON t.id = p.to_member_id WHERE p.trip_id = (SELECT id FROM trips WHERE name LIKE 'Flow payments %' ORDER BY created_at DESC LIMIT 1) ORDER BY p.created_at"`. Output: exactly four lines, `Tom|You|5000.0|bank|<yesterday>|Paid back at the station`, `Mai|You|9200.0|cash|<today>|`, `Tom|You|4200.0|cash|<today>|` and `Linh|You|9200.0|cash|<today>|`. Four lines also prove that Cancel and the over state wrote nothing and that Undo deleted Tom's full ¥9,200.
 
 ## Gotchas
 
@@ -49,3 +51,4 @@ Preconditions:
 - Text selectors match a whole label, so a date check uses a regex: `Date, 08 .* 2026`.
 - A left swipe on a People row that can't be removed lands as a tap and opens Person, so Remove's absence is checked on Person's disabled footer, not by swiping.
 - The toast lasts 5 s and `db.sh` can't run inside a flow, so a row count before Undo comes from a run stopped after the save.
+- Reduce Motion can be set headless (`xcrun simctl spawn <udid> defaults write com.apple.Accessibility ReduceMotionEnabled -bool true`, then a relaunch), but Reanimated then shows a dev-mode "Reduced motion setting is enabled" warning toast that swallows the flow's next tap. Check the still raven under Reduce Motion by hand, and set the value back to `false` afterwards.

@@ -7,6 +7,7 @@ import {
   NumberPadInput,
 } from "@/components/sheet-keyboard";
 import { TransferRow } from "@/features/balance/helpers/getBalanceView";
+import { MemberNet } from "@/features/balance/helpers/settleUp";
 import PaymentDateSheet from "@/features/balance/recordPayment/components/PaymentDateSheet";
 import { RecordPaymentResult } from "@/features/balance/recordPayment/helpers/getRecordPaymentView";
 import useRecordPaymentSheet from "@/features/balance/recordPayment/hooks/useRecordPaymentSheet";
@@ -14,7 +15,7 @@ import { colors } from "@/themes/color";
 import { fontFamily, tabularNums, textStyle } from "@/themes/typography";
 import { Trip } from "@/types/TCreateTrip";
 import { Member } from "@/types/TExpense";
-import { PaymentMethod, TPayment } from "@/types/TPayment";
+import { PaymentMethod } from "@/types/TPayment";
 import { cn } from "@/utils/cn";
 import { MAX_INTEGER_DIGITS } from "@/utils/currency";
 import { formatDateLabel } from "@/utils/date";
@@ -32,13 +33,19 @@ import { ReactElement, useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+type PaymentSavedHandler = Parameters<
+  typeof useRecordPaymentSheet
+>[0]["onSaved"];
+
 interface RecordPaymentSheetProps {
   visible: boolean;
   // null once the opener clears it; the sheet keeps the last one while it slides out
   transfer: TransferRow | null;
   trip: Trip;
+  /** Every member's net now, so the save can tell if it clears the trip */
+  nets: MemberNet[];
   onClose: () => void;
-  onSaved?: (payment: TPayment) => void;
+  onSaved?: PaymentSavedHandler;
 }
 
 // No lineHeight on a single-line TextInput: iOS draws the text low
@@ -287,10 +294,11 @@ function HowChoice(props: {
 function RecordPaymentContent(props: {
   transfer: TransferRow;
   trip: Trip;
+  nets: MemberNet[];
   onPadChange: (isUp: boolean) => void;
-  onSaved: (payment: TPayment) => void;
+  onSaved: PaymentSavedHandler;
 }): ReactElement {
-  const { transfer, trip, onPadChange, onSaved } = props;
+  const { transfer, trip, nets, onPadChange, onSaved } = props;
 
   const {
     view,
@@ -307,6 +315,7 @@ function RecordPaymentContent(props: {
     transfer,
     tripId: trip.id,
     currency: trip.currency,
+    nets,
     onSaved,
   });
   const [isDateOpen, setDateOpen] = useState(false);
@@ -402,7 +411,7 @@ function RecordPaymentContent(props: {
 export default function RecordPaymentSheet(
   props: RecordPaymentSheetProps,
 ): ReactElement {
-  const { visible, transfer, trip, onClose, onSaved } = props;
+  const { visible, transfer, trip, nets, onClose, onSaved } = props;
 
   const [shownTransfer, setShownTransfer] = useState(transfer);
   // A tap outside does nothing while the pad is up (spec, Sheet closing)
@@ -412,8 +421,8 @@ export default function RecordPaymentSheet(
   // Keep the last transfer through the close animation (state from props)
   if (transfer && transfer !== shownTransfer) setShownTransfer(transfer);
 
-  const handleSaved = (payment: TPayment) => {
-    onSaved?.(payment);
+  const handleSaved: PaymentSavedHandler = (payment, result) => {
+    onSaved?.(payment, result);
     onClose();
   };
 
@@ -432,6 +441,7 @@ export default function RecordPaymentSheet(
         <RecordPaymentContent
           transfer={shownTransfer}
           trip={trip}
+          nets={nets}
           onPadChange={setIsPadUp}
           onSaved={handleSaved}
         />

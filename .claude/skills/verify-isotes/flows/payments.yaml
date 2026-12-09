@@ -291,3 +291,58 @@ name: payments
 - extendedWaitUntil:
     visible: "${output.tripName}, .*, spent ¥36,800, You get back ¥13,400"
     timeout: 5000
+
+# Clearing the trip: pay every remaining row. Four payments in all (Tom ¥5,000 and ¥4,200, Mai and Linh ¥9,200)
+- tapOn: "${output.tripName}, .*, spent ¥36,800, You get back ¥13,400"
+- extendedWaitUntil:
+    visible:
+      text: "Expenses, tab, 1 of 3"
+      selected: true
+    timeout: 5000
+- tapOn: "Balance, tab, 2 of 3"
+- extendedWaitUntil:
+    visible: "Settle up · 2 transfers"
+    timeout: 5000
+- tapOn: "Mark paid: Tom pays you, ¥4,200"
+- extendedWaitUntil:
+    visible: "Tom pays you, owes you ¥4,200"
+    timeout: 5000
+- tapOn:
+    text: "Mark as paid"
+    below:
+      id: "payment-amount"
+- extendedWaitUntil:
+    visible: "Settle up · 1 transfer"
+    timeout: 5000
+# Tom's payment leaves Linh open, so it isn't the clearing save
+- assertNotVisible:
+    id: "coin-raven-celebrate"
+- tapOn: "Mark paid: Linh pays you, ¥9,200"
+- extendedWaitUntil:
+    visible: "Linh pays you, owes you ¥9,200"
+    timeout: 5000
+- tapOn:
+    text: "Mark as paid"
+    below:
+      id: "payment-amount"
+- extendedWaitUntil:
+    visible: "All square"
+    timeout: 5000
+- assertVisible: "4 payments recorded. Nothing left to settle."
+- assertVisible:
+    id: "coin-raven-celebrate"
+
+# A revisit shows the raven still: no celebrate wrapper after leaving Balance
+- tapOn: "Expenses, tab, 1 of 3"
+- extendedWaitUntil:
+    visible:
+      text: "Expenses, tab, 1 of 3"
+      selected: true
+    timeout: 5000
+- tapOn: "Balance, tab, 2 of 3"
+- extendedWaitUntil:
+    visible: "All square"
+    timeout: 5000
+- assertVisible: "4 payments recorded. Nothing left to settle."
+- assertNotVisible:
+    id: "coin-raven-celebrate"

@@ -32,12 +32,16 @@ export default function BalanceScreen() {
   const [unfolded, setUnfolded] = useState(false);
   // The settle-up row whose Mark paid opened the sheet; null while it's closed
   const [paying, setPaying] = useState<TransferRow | null>(null);
+  // The raven drops only right after the clearing save; leaving Balance ends it (A5)
+  const [celebrate, setCelebrate] = useState(false);
   const openDrawer = useTripDrawerStore((state) => state.open);
   const { trip, view } = useBalanceScreen();
   const paymentToast = usePaymentToast();
   const router = useRouter();
   // StatusBar props merge in mount order, so dark text only while on top
   const isFocused = useIsFocused();
+  // Reset during render on blur (state from props), so a revisit shows the still raven
+  if (!isFocused && celebrate) setCelebrate(false);
 
   // A removed member's row can't stay open
   const openMemberId = view ? getOpenMemberId(view.people, openId) : null;
@@ -49,7 +53,11 @@ export default function BalanceScreen() {
   const handleToggle = (memberId: string) =>
     setOpenId(memberId === openMemberId ? null : memberId);
   // The sheet saves before it closes, so paying is still the saved row's transfer
-  const handlePaymentSaved = (payment: TPayment) => {
+  const handlePaymentSaved = (
+    payment: TPayment,
+    result: { cleared: boolean },
+  ) => {
+    if (result.cleared) setCelebrate(true);
     if (!trip || !paying) return;
     const message = formatPaymentToast({
       from: paying.from,
@@ -95,7 +103,12 @@ export default function BalanceScreen() {
           />
           {view.body.kind === "oneMember" && <OneMemberCard tripId={trip.id} />}
           {view.body.kind === "noExpenses" && <NoExpensesState />}
-          {view.body.kind === "allSquare" && <AllSquareCard />}
+          {view.body.kind === "allSquare" && (
+            <AllSquareCard
+              paymentCount={view.body.paymentCount}
+              celebrate={celebrate}
+            />
+          )}
           {view.body.kind === "balances" && (
             <SettleUpCard transfers={view.transfers} onMarkPaid={setPaying} />
           )}
@@ -117,6 +130,7 @@ export default function BalanceScreen() {
           visible={paying !== null}
           transfer={paying}
           trip={trip}
+          nets={view?.nets ?? []}
           onClose={() => setPaying(null)}
           onSaved={handlePaymentSaved}
         />
