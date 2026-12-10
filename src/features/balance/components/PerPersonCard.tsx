@@ -18,6 +18,7 @@ interface PerPersonCardProps {
   onRecordPayment: (member: Member) => void;
   onEditPayment: (row: PaymentRowView) => void;
   onAddQr: (member: Member) => void;
+  onOpenQr: (member: Member) => void;
   // All square: one folded row until a tap unfolds the full rows
   folded?: { label: string; onUnfold: () => void };
 }
@@ -71,6 +72,7 @@ export default function PerPersonCard(props: PerPersonCardProps) {
     onRecordPayment,
     onEditPayment,
     onAddQr,
+    onOpenQr,
     folded,
   } = props;
 
@@ -96,7 +98,7 @@ export default function PerPersonCard(props: PerPersonCardProps) {
             onRecordPayment={() => onRecordPayment(row.member)}
             onEditPayment={onEditPayment}
             onAddQr={() => onAddQr(row.member)}
-            onOpenQr={() => {}} // the full-size view comes in T18
+            onOpenQr={() => onOpenQr(row.member)}
           />
         ))
       )}

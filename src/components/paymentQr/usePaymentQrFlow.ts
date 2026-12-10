@@ -7,6 +7,7 @@ import { Member } from "@/types/TExpense";
 
 type Step =
   | { kind: "idle" }
+  | { kind: "view"; member: Member }
   | {
       kind: "preview";
       member: Member;
@@ -42,6 +43,10 @@ export default function usePaymentQrFlow() {
     step,
     visible,
     add: (member: Member) => void pick(member, "add"),
+    open: (member: Member) => {
+      setStep({ kind: "view", member });
+      setVisible(true);
+    },
     chooseAnother: () => {
       if (step.kind !== "preview") return;
       const { member, mode } = step;

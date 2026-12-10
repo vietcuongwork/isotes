@@ -1,4 +1,5 @@
 import PaymentQrPreviewSheet from "@/components/paymentQr/PaymentQrPreviewSheet";
+import PaymentQrView from "@/components/paymentQr/PaymentQrView";
 import usePaymentQrFlow from "@/components/paymentQr/usePaymentQrFlow";
 import UndoToast from "@/components/UndoToast";
 import AllSquareCard from "@/features/balance/components/AllSquareCard";
@@ -156,6 +157,7 @@ export default function BalanceScreen() {
               onRecordPayment={handleRecordPayment}
               onEditPayment={handleEditPayment}
               onAddQr={qr.add}
+              onOpenQr={qr.open}
               folded={folded}
             />
           )}
@@ -182,6 +184,17 @@ export default function BalanceScreen() {
           mode={qr.step.mode}
           onSave={qr.save}
           onChooseAnother={qr.chooseAnother}
+          onClose={qr.close}
+          onAfterClose={qr.handleAfterClose}
+        />
+      )}
+
+      {qr.step.kind === "view" && (
+        <PaymentQrView
+          visible={qr.visible}
+          member={qr.step.member}
+          onReplace={() => {}} // wired in T21
+          onRemove={() => {}} // wired in T22
           onClose={qr.close}
           onAfterClose={qr.handleAfterClose}
         />
