@@ -165,6 +165,10 @@ name: payment-history
     timeout: 5000
 - assertVisible: "Paid ¥0 · share ¥3,000 · sent ¥3,000"
 - assertVisible: "See Tom's expenses"
+# The open row's payment QR link pushes the badge below the fold
+- scrollUntilVisible:
+    element: "Square on .*"
+    direction: DOWN
 - assertVisible: "Square on .*"
 - assertNotVisible: "Owing again.*"
 # The tiles sit below the fold on a short screen: scroll to them
