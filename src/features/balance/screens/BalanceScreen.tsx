@@ -193,8 +193,8 @@ export default function BalanceScreen() {
         <PaymentQrView
           visible={qr.visible}
           member={qr.step.member}
-          onReplace={() => {}} // wired in T21
-          onRemove={() => {}} // wired in T22
+          onReplace={qr.replace}
+          onRemove={qr.remove}
           onClose={qr.close}
           onAfterClose={qr.handleAfterClose}
         />
@@ -206,6 +206,17 @@ export default function BalanceScreen() {
           message={paymentToast.toast.message}
           onUndo={paymentToast.undo}
           // NOTE - no token for 108 (64 tab bar + 32 bottom offset + 12), the Main board's toast, falling back to bottom-[108px]
+          bottomClassName="bottom-[108px]"
+        />
+      )}
+
+      {/* Draws over the payment toast when both are pending */}
+      {qr.toast && (
+        <UndoToast
+          key={qr.toast.memberId}
+          message={qr.toast.message}
+          onUndo={qr.undo}
+          // NOTE - no token for 108, the payment toast's offset above, falling back to bottom-[108px]
           bottomClassName="bottom-[108px]"
         />
       )}

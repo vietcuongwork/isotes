@@ -1,7 +1,9 @@
 import { useRef, useState } from "react";
 
+import { qrCopy } from "@/components/paymentQr/helpers/qrCopy";
 import { readQrFromPhoto } from "@/components/paymentQr/helpers/readQrFromPhoto";
 import { ScanResult } from "@/components/paymentQr/helpers/scanResult";
+import useQrRemoveToast from "@/components/paymentQr/useQrRemoveToast";
 import { setMemberPaymentQr } from "@/db/members";
 import { Member } from "@/types/TExpense";
 
@@ -21,6 +23,7 @@ export default function usePaymentQrFlow() {
   const [visible, setVisible] = useState(false);
   // run once the open sheet has gone, so the picker never presents over it
   const afterCloseRef = useRef<(() => void) | null>(null);
+  const removeToast = useQrRemoveToast();
 
   const pick = async (member: Member, mode: "add" | "replace") => {
     const result = await readQrFromPhoto();
@@ -47,6 +50,21 @@ export default function usePaymentQrFlow() {
       setStep({ kind: "view", member });
       setVisible(true);
     },
+    replace: () => {
+      if (step.kind !== "view") return;
+      const { member } = step;
+      closeThen(() => void pick(member, "replace"));
+    },
+    remove: async () => {
+      if (step.kind !== "view" || step.member.paymentQr === null) return;
+      const { id, paymentQr } = step.member;
+      const message = qrCopy(step.member).removed;
+      closeThen(null);
+      await setMemberPaymentQr({ id, text: null });
+      removeToast.show({ memberId: id, text: paymentQr, message });
+    },
+    toast: removeToast.toast,
+    undo: removeToast.undo,
     chooseAnother: () => {
       if (step.kind !== "preview") return;
       const { member, mode } = step;
