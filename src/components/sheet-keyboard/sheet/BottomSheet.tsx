@@ -56,6 +56,8 @@ export interface BottomSheetProps {
   onClose: () => void;
   children: ReactNode;
   title?: string;
+  /** What VoiceOver reads for the title row when it should say more than `title`. */
+  titleAccessibilityLabel?: string;
   /**
    * Snap mode: the heights the sheet rests at (px, or '%' of the window height). Drag the
    * handle between them; dragging below the lowest closes. Omit for dynamic mode: the sheet
@@ -107,6 +109,7 @@ export function BottomSheet({
   onClose,
   children,
   title,
+  titleAccessibilityLabel,
   snapPoints,
   initialSnap = 0,
   onSnapChange,
@@ -232,6 +235,7 @@ export function BottomSheet({
       <KeyboardHost safeAreaInsets={safeAreaInsets}>
         <SheetLayout
           title={title}
+          titleAccessibilityLabel={titleAccessibilityLabel}
           showCloseButton={showCloseButton}
           closeAccessibilityLabel={closeAccessibilityLabel}
           closeVariant={closeVariant}
@@ -258,6 +262,7 @@ export function BottomSheet({
 
 interface SheetLayoutProps {
   title?: string;
+  titleAccessibilityLabel?: string;
   showCloseButton: boolean;
   closeAccessibilityLabel: string;
   closeVariant: CloseVariant;
@@ -280,6 +285,7 @@ interface SheetLayoutProps {
 
 function SheetLayout({
   title,
+  titleAccessibilityLabel,
   showCloseButton,
   closeAccessibilityLabel,
   closeVariant,
@@ -617,11 +623,12 @@ function SheetLayout({
               accessible
               accessibilityRole={adjustable ? "adjustable" : "button"}
               accessibilityLabel={
-                title
+                titleAccessibilityLabel ??
+                (title
                   ? titleAccent
                     ? `${title} ${titleAccent}`
                     : title
-                  : "Sheet"
+                  : "Sheet")
               }
               accessibilityHint={
                 adjustable

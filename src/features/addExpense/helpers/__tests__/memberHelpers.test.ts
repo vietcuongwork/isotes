@@ -7,6 +7,7 @@ const member = (id: string, name: string): Member => ({
   name,
   isOwner: false,
   memberColor: "sky",
+  paymentQr: null,
   createdAt: 0,
 });
 

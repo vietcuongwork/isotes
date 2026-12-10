@@ -20,6 +20,7 @@ const member = (id: string, name: string, isOwner = false): Member => ({
   name,
   isOwner,
   memberColor: "sand",
+  paymentQr: null,
   createdAt: 0,
 });
 

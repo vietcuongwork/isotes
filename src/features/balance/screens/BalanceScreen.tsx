@@ -1,3 +1,5 @@
+import PaymentQrPreviewSheet from "@/components/paymentQr/PaymentQrPreviewSheet";
+import usePaymentQrFlow from "@/components/paymentQr/usePaymentQrFlow";
 import UndoToast from "@/components/UndoToast";
 import AllSquareCard from "@/features/balance/components/AllSquareCard";
 import BalanceHeader from "@/features/balance/components/BalanceHeader";
@@ -37,6 +39,7 @@ export default function BalanceScreen() {
   const openDrawer = useTripDrawerStore((state) => state.open);
   const { trip, members, expenses, payments, view } = useBalanceScreen();
   const paymentToast = usePaymentToast();
+  const qr = usePaymentQrFlow();
   const router = useRouter();
   // StatusBar props merge in mount order, so dark text only while on top
   const isFocused = useIsFocused();
@@ -152,6 +155,7 @@ export default function BalanceScreen() {
               onSeeAllPayments={handleSeeAllPayments}
               onRecordPayment={handleRecordPayment}
               onEditPayment={handleEditPayment}
+              onAddQr={qr.add}
               folded={folded}
             />
           )}
@@ -167,6 +171,19 @@ export default function BalanceScreen() {
           nets={view?.nets ?? []}
           onClose={() => setSheetMode(null)}
           onSaved={handlePaymentSaved}
+        />
+      )}
+
+      {qr.step.kind === "preview" && (
+        <PaymentQrPreviewSheet
+          visible={qr.visible}
+          member={qr.step.member}
+          result={qr.step.result}
+          mode={qr.step.mode}
+          onSave={qr.save}
+          onChooseAnother={qr.chooseAnother}
+          onClose={qr.close}
+          onAfterClose={qr.handleAfterClose}
         />
       )}
 

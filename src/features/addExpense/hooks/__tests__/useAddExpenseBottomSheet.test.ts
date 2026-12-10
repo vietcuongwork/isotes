@@ -25,6 +25,7 @@ const you: Member = {
   name: "You",
   isOwner: true,
   memberColor: "sand",
+  paymentQr: null,
   createdAt: 0,
 };
 

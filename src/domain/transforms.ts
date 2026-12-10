@@ -36,6 +36,7 @@ export const transformMemberRow = (row: MemberRow): Member => {
     name: row.name,
     isOwner: row.isOwner,
     memberColor: row.memberColor,
+    paymentQr: row.paymentQr,
     createdAt: row.createdAt,
   };
 };

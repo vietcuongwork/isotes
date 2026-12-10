@@ -22,6 +22,26 @@ async function dragHandle(dy: number, ms: number) {
   await fireEvent(handle, "responderRelease", ev(500 + dy, ms));
 }
 
+describe("titleAccessibilityLabel", () => {
+  it("is what VoiceOver reads, while the title stays on screen", async () => {
+    await render(
+      <BottomSheet
+        visible
+        onClose={() => {}}
+        title="Linh's QR"
+        titleAccessibilityLabel="Payment QR for Linh"
+        safeAreaInsets={INSETS}
+      >
+        <Text>Body</Text>
+      </BottomSheet>,
+    );
+    expect(screen.getByTestId("sheet-handle").props.accessibilityLabel).toBe(
+      "Payment QR for Linh",
+    );
+    expect(screen.getByText("Linh's QR")).toBeTruthy();
+  });
+});
+
 describe("showCloseButton", () => {
   it("renders an X beside the title that closes the sheet", async () => {
     const onClose = jest.fn();

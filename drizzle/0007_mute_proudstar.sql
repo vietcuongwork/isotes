@@ -1,0 +1,1 @@
+ALTER TABLE `members` ADD `payment_qr` text;
