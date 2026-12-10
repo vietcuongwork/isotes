@@ -1,7 +1,12 @@
 import Avatar from "@/components/Avatar";
 import BackButton from "@/components/BackButton";
 import PersonBottomSheet from "@/components/person/PersonBottomSheet";
+import PersonPaymentsSection from "@/features/people/components/PersonPaymentsSection";
 import Raven from "@/components/Raven";
+import RecordPaymentSheet from "@/components/paymentSheet/RecordPaymentSheet";
+import { getPaymentEditMode } from "@/domain/paymentEditMode";
+import { PaymentRowView } from "@/domain/paymentHistoryView";
+import { PaymentSheetMode } from "@/types/TPayment";
 import { TripCardState } from "@/domain/tripBalance";
 import { formatExpenseCount } from "@/domain/tripFormat";
 import usePersonScreen from "@/features/people/hooks/usePersonScreen";
@@ -10,8 +15,14 @@ import { cn } from "@/utils/cn";
 import { getInitial } from "@/utils/utils";
 import { router } from "expo-router";
 import { Pencil, UserMinus } from "lucide-react-native";
-import { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { useRef, useState } from "react";
+import {
+  LayoutChangeEvent,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 // get, owe and square badge tones; square is the board's shine pair
@@ -111,9 +122,47 @@ function RemoveFooter(props: {
 }
 
 export default function PersonScreen() {
-  const { person, rows, count, badge, handleRemove, canRemove, hasFooter } =
-    usePersonScreen();
+  const {
+    tripId,
+    members,
+    expenses,
+    payments,
+    currency,
+    person,
+    rows,
+    history,
+    scrollToPayments,
+    count,
+    badge,
+    handleRemove,
+    canRemove,
+    hasFooter,
+  } = usePersonScreen();
   const [isEditOpen, setEditOpen] = useState(false);
+  const [sheetMode, setSheetMode] = useState<PaymentSheetMode | null>(null);
+  const scrollRef = useRef<ScrollView>(null);
+  const hasScrolledRef = useRef(false);
+
+  // The section's y is known once it lays out; jump there once, for "See all"
+  const handlePaymentsLayout = (event: LayoutChangeEvent) => {
+    if (!scrollToPayments || hasScrolledRef.current) return;
+    hasScrolledRef.current = true;
+    scrollRef.current?.scrollTo({
+      y: event.nativeEvent.layout.y,
+      animated: false,
+    });
+  };
+
+  const handleEditPayment = (row: PaymentRowView) => {
+    const mode = getPaymentEditMode({
+      payment: row.payment,
+      expenses,
+      payments,
+      members,
+      currency,
+    });
+    if (mode) setSheetMode(mode);
+  };
 
   if (!person) return null; // the hook's effect goes back to People
 
@@ -175,9 +224,15 @@ export default function PersonScreen() {
         </View>
 
         <ScrollView
+          ref={scrollRef}
           className="flex-1"
           contentContainerClassName="px-space-5 pb-space-8 pt-space-6"
         >
+          <PersonPaymentsSection
+            history={history}
+            onLayout={handlePaymentsLayout}
+            onEditPayment={handleEditPayment}
+          />
           {rows.length === 0 ? (
             /* Empty */
             <View className="gap-space-2">
@@ -207,6 +262,14 @@ export default function PersonScreen() {
           />
         )}
       </SafeAreaView>
+      <RecordPaymentSheet
+        visible={sheetMode !== null}
+        mode={sheetMode}
+        tripId={tripId}
+        currency={currency}
+        nets={[]}
+        onClose={() => setSheetMode(null)}
+      />
       {/* A sibling of the avatar button, not a child: touches in a Modal bubble through React parents */}
       <PersonBottomSheet
         visible={isEditOpen}

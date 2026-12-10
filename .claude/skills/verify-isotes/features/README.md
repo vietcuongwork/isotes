@@ -42,3 +42,4 @@ Each feature file starts with an H1 title and one paragraph on the user-visible 
 - [Trips](./trips.md): open Trips from Welcome, a query that matches nothing and its message, and the clear button listing every trip again; read-only.
 - [Balances](./balances.md): a JPY trip with two expenses, the Balance header and settle-up rows, then an edit on Expenses read back on Balance with no relaunch.
 - [Payments](./payments.md): Mark paid on a JPY trip's settle-up row, Cancel writing nothing, and Mark as paid saving one `payments` row while Balance redraws with no relaunch.
+- [Payment history](./payment-history.md): a JPY trip where Tom pays four partials, then the open Balance rows' payment tiles, "Square on" badge, "No payments yet." and See all.

@@ -1,5 +1,6 @@
 import Avatar from "@/components/Avatar";
 import PersonBalanceRow from "@/features/balance/components/PersonBalanceRow";
+import { PaymentRowView } from "@/domain/paymentHistoryView";
 import { PersonBalanceRow as Row } from "@/features/balance/helpers/getBalanceView";
 import { colors } from "@/themes/color";
 import { Member } from "@/types/TExpense";
@@ -13,6 +14,9 @@ interface PerPersonCardProps {
   openMemberId: string | null;
   onToggle: (memberId: string) => void;
   onSeeExpenses: (member: Member) => void;
+  onSeeAllPayments: (member: Member) => void;
+  onRecordPayment: (member: Member) => void;
+  onEditPayment: (row: PaymentRowView) => void;
   // All square: one folded row until a tap unfolds the full rows
   folded?: { label: string; onUnfold: () => void };
 }
@@ -57,7 +61,16 @@ function FoldedRow(props: {
 }
 
 export default function PerPersonCard(props: PerPersonCardProps) {
-  const { people, openMemberId, onToggle, onSeeExpenses, folded } = props;
+  const {
+    people,
+    openMemberId,
+    onToggle,
+    onSeeExpenses,
+    onSeeAllPayments,
+    onRecordPayment,
+    onEditPayment,
+    folded,
+  } = props;
 
   return (
     <View className="rounded-lg bg-card p-space-4 shadow-card">
@@ -77,6 +90,9 @@ export default function PerPersonCard(props: PerPersonCardProps) {
             isOpen={row.member.id === openMemberId}
             onToggle={() => onToggle(row.member.id)}
             onSeeExpenses={() => onSeeExpenses(row.member)}
+            onSeeAllPayments={() => onSeeAllPayments(row.member)}
+            onRecordPayment={() => onRecordPayment(row.member)}
+            onEditPayment={onEditPayment}
           />
         ))
       )}

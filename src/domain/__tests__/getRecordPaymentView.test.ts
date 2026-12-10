@@ -1,5 +1,5 @@
-import { TransferRow } from "@/features/balance/helpers/getBalanceView";
-import { getRecordPaymentView } from "@/features/balance/recordPayment/helpers/getRecordPaymentView";
+import { PaymentSheetMode, TransferRow } from "@/types/TPayment";
+import { getRecordPaymentView } from "@/domain/getRecordPaymentView";
 import { Currency } from "@/types/TCreateTrip";
 import { Member } from "@/types/TExpense";
 
@@ -49,7 +49,7 @@ const tomPaysYou = transfer(tom, you, "Tom pays you", "¥9,200", 9_200);
 describe("getRecordPaymentView", () => {
   it("names the pair when the payee is you", () => {
     const view = getRecordPaymentView({
-      transfer: tomPaysYou,
+      mode: { kind: "route", transfer: tomPaysYou },
       amountInput: "9,200",
       currency: JPY,
     });
@@ -62,7 +62,10 @@ describe("getRecordPaymentView", () => {
 
   it("names the pair when the payer is you", () => {
     const view = getRecordPaymentView({
-      transfer: transfer(you, linh, "You pay Linh", "¥9,200", 9_200),
+      mode: {
+        kind: "route",
+        transfer: transfer(you, linh, "You pay Linh", "¥9,200", 9_200),
+      },
       amountInput: "9,200",
       currency: JPY,
     });
@@ -75,7 +78,10 @@ describe("getRecordPaymentView", () => {
 
   it("names both people when you're in neither side", () => {
     const view = getRecordPaymentView({
-      transfer: transfer(tom, mai, "Tom pays Mai", "¥9,200", 9_200),
+      mode: {
+        kind: "route",
+        transfer: transfer(tom, mai, "Tom pays Mai", "¥9,200", 9_200),
+      },
       amountInput: "9,200",
       currency: JPY,
     });
@@ -88,12 +94,15 @@ describe("getRecordPaymentView", () => {
 
   it("prefills the transfer in the input's own format", () => {
     const yen = getRecordPaymentView({
-      transfer: tomPaysYou,
+      mode: { kind: "route", transfer: tomPaysYou },
       amountInput: "",
       currency: JPY,
     });
     const euro = getRecordPaymentView({
-      transfer: transfer(tom, you, "Tom pays you", "€1,234.50", 1_234.5),
+      mode: {
+        kind: "route",
+        transfer: transfer(tom, you, "Tom pays you", "€1,234.50", 1_234.5),
+      },
       amountInput: "",
       currency: EUR,
     });
@@ -104,12 +113,15 @@ describe("getRecordPaymentView", () => {
 
   it("parses the typed amount and rounds it to the currency", () => {
     const yen = getRecordPaymentView({
-      transfer: tomPaysYou,
+      mode: { kind: "route", transfer: tomPaysYou },
       amountInput: "4,100",
       currency: JPY,
     });
     const euro = getRecordPaymentView({
-      transfer: transfer(tom, you, "Tom pays you", "€20.00", 20),
+      mode: {
+        kind: "route",
+        transfer: transfer(tom, you, "Tom pays you", "€20.00", 20),
+      },
       amountInput: "12.345",
       currency: EUR,
     });
@@ -120,8 +132,11 @@ describe("getRecordPaymentView", () => {
 
   it("can save a positive amount, not a blank or zero one", () => {
     const canSave = (amountInput: string) =>
-      getRecordPaymentView({ transfer: tomPaysYou, amountInput, currency: JPY })
-        .canSave;
+      getRecordPaymentView({
+        mode: { kind: "route", transfer: tomPaysYou },
+        amountInput,
+        currency: JPY,
+      }).canSave;
 
     expect(canSave("9,200")).toBe(true);
     expect(canSave("")).toBe(false);
@@ -131,7 +146,11 @@ describe("getRecordPaymentView", () => {
 
 describe("getRecordPaymentView, over and result line", () => {
   const view = (t: TransferRow, amountInput: string, currency = JPY) =>
-    getRecordPaymentView({ transfer: t, amountInput, currency });
+    getRecordPaymentView({
+      mode: { kind: "route", transfer: t },
+      amountInput,
+      currency,
+    });
   const youPayLinh = transfer(you, linh, "You pay Linh", "¥9,200", 9_200);
   const tomPaysMai = transfer(tom, mai, "Tom pays Mai", "¥9,200", 9_200);
 
@@ -224,5 +243,128 @@ describe("getRecordPaymentView, over and result line", () => {
       true,
       true,
     ]);
+  });
+});
+
+describe("getRecordPaymentView, edit mode", () => {
+  const payment = {
+    id: "p1",
+    tripId: "t1",
+    fromMemberId: "t",
+    toMemberId: "y",
+    amount: 500,
+    method: "cash" as const,
+    note: null,
+    date: "2026-12-09",
+    createdAt: new Date(2026, 11, 9).getTime(),
+  };
+  const mode = (owedWithout: number): PaymentSheetMode => ({
+    kind: "edit",
+    payment,
+    payer: tom,
+    payee: you,
+    owedWithout,
+    afterText: "square",
+  });
+  const now = new Date(2026, 11, 9);
+  const view = (amountInput: string, owedWithout = 500) =>
+    getRecordPaymentView({
+      mode: mode(owedWithout),
+      amountInput,
+      currency: JPY,
+      now,
+    });
+
+  it("words the sheet for an edit", () => {
+    const v = view("500");
+    expect([v.title, v.primary, v.pair, v.pairSub]).toEqual([
+      "Payment",
+      "Save changes",
+      "Tom paid you",
+      "Dec 9 · square after it",
+    ]);
+    expect(v.caption).toBe("Recorded Dec 9. Balances update when you save.");
+    expect(v.result).toBeNull();
+  });
+
+  it("is over at the limit plus 1, with the in-total message", () => {
+    const v = view("501");
+    expect(v.isOver).toBe(true);
+    expect(v.canSave).toBe(false);
+    expect(v.overMessage).toBe("That's ¥1 more than Tom owes in total.");
+  });
+
+  it("Full amount equals owedWithout, and an unchanged amount saves", () => {
+    const v = view("500");
+    expect([v.fullAmountInput, v.isFull, v.canSave]).toEqual([
+      "500",
+      true,
+      true,
+    ]);
+  });
+
+  it("owedWithout 0 makes any amount over", () => {
+    expect(view("1", 0).isOver).toBe(true);
+  });
+});
+
+describe("getRecordPaymentView, free mode", () => {
+  const mai = member("m", "Mai");
+  const mode = (payer: Member, payees: Member[], owedTotal = 3_000) =>
+    ({ kind: "free", payer, payees, owedTotal }) as PaymentSheetMode;
+  const view = (m: PaymentSheetMode, amountInput: string, payeeId?: string) =>
+    getRecordPaymentView({ mode: m, amountInput, currency: JPY, payeeId });
+
+  it("words the sheet for a free payment, payee You by default", () => {
+    const v = view(mode(mai, [you, tom]), "3,000");
+    expect([v.title, v.primary, v.pair, v.pairSub]).toEqual([
+      "Record a payment",
+      "Mark as paid",
+      "Mai pays you",
+      "owes ¥3,000 in total",
+    ]);
+    expect(v.caption).toBe(
+      "isotes doesn’t move money. This records that it happened.",
+    );
+    expect(v.initialAmountInput).toBe("3,000");
+  });
+
+  it("follows the chosen payee", () => {
+    expect(view(mode(mai, [you, tom]), "3,000", "t").pair).toBe("Mai pays Tom");
+  });
+
+  it("words the owner as payer", () => {
+    const v = view(mode(you, [tom, linh], 2_000), "2,000", "l");
+    expect([v.pair, v.pairSub]).toEqual([
+      "You pay Linh",
+      "you owe ¥2,000 in total",
+    ]);
+    expect(view(mode(you, [tom, linh], 2_000), "2,000").result).toEqual({
+      tone: "square",
+      text: "After this, you're square",
+    });
+  });
+
+  it("is over above the total, with the in-total message", () => {
+    const v = view(mode(mai, [you]), "3,500");
+    expect([v.isOver, v.canSave]).toEqual([true, false]);
+    expect(v.overMessage).toBe("That's ¥500 more than Mai owes in total.");
+  });
+
+  it("words the result in total terms", () => {
+    expect(view(mode(mai, [you]), "3,000").result).toEqual({
+      tone: "square",
+      text: "After this, Mai is square",
+    });
+    expect(view(mode(mai, [you]), "1,000").result).toEqual({
+      tone: "get",
+      lead: "After this, Mai still owes",
+      amount: "¥2,000",
+    });
+    expect(view(mode(you, [tom]), "1,000").result).toEqual({
+      tone: "get",
+      lead: "After this, you still owe",
+      amount: "¥2,000",
+    });
   });
 });

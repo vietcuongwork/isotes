@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react-native";
 import { deletePayment } from "@/db/payments";
-import usePaymentToast from "@/features/balance/recordPayment/hooks/usePaymentToast";
+import usePaymentToast from "@/features/balance/hooks/usePaymentToast";
 import { TPayment } from "@/types/TPayment";
 
 jest.mock("@/db/payments", () => ({ deletePayment: jest.fn() }));

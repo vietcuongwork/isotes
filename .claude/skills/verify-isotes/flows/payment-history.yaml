@@ -1,0 +1,373 @@
+# Run and tree-read commands: ../SKILL.md "Drive" (one driver per session).
+# Recipe and proof: ../features/payment-history.md
+appId: com.anonymous.isotes
+name: payment-history
+---
+# Cold start: only a relaunch leaves a trip screen for the start screen.
+- launchApp
+# The first bundle after a Metro restart takes up to 60 s; launchApp returns on a blank page.
+- extendedWaitUntil:
+    visible: "Start your first trip"
+    timeout: 60000
+- evalScript: ${const p = (n) => String(n).padStart(2, '0'); const d = new Date(); output.tripName = 'Flow payment-history ' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes())}
+
+# The flow's own trip, in JPY (no decimals)
+- tapOn: "Start your first trip"
+- tapOn: "Kyoto in spring"
+- inputText: ${output.tripName}
+- pressKey: Enter
+- pressKey: Enter
+- tapOn: "Search currencies"
+- inputText: "jpy"
+- tapOn: "Japanese Yen, JPY, ¥"
+- assertVisible: "Currency, Japanese Yen, JPY"
+- tapOn: "Create trip"
+- extendedWaitUntil:
+    visible:
+      text: "Expenses, tab, 1 of 3"
+      selected: true
+    timeout: 5000
+
+# One person: Balance asks for people; "Add people" opens the People screen
+- tapOn: "Balance, tab, 2 of 3"
+- extendedWaitUntil:
+    visible: "Just you so far"
+    timeout: 5000
+- tapOn: "Add people"
+- extendedWaitUntil:
+    visible: ".* people"
+    timeout: 5000
+
+# Mai, Linh and Tom, added from the People screen
+- tapOn: "Add person"
+- tapOn: "Their name"
+- inputText: "Mai"
+- pressKey: Enter
+- tapOn: "Add to trip"
+- extendedWaitUntil:
+    visible: "Mai, No expenses yet"
+    timeout: 5000
+- tapOn: "Add person"
+- tapOn: "Their name"
+- inputText: "Tom"
+- pressKey: Enter
+- tapOn: "Add to trip"
+- extendedWaitUntil:
+    visible: "Tom, No expenses yet"
+    timeout: 5000
+- tapOn: "Back"
+- extendedWaitUntil:
+    visible: "Nothing to settle yet"
+    timeout: 5000
+- tapOn: "Expenses, tab, 1 of 3"
+
+# "Dinner", ¥9,000 paid by You, equally between three: Tom and Mai each owe you ¥3,000
+- tapOn: "Add expense"
+- tapOn: "0"
+- extendedWaitUntil:
+    visible:
+      id: "number-pad"
+    timeout: 3000
+- inputText: "9000"
+- tapOn: "Done"
+- assertVisible: "9,000"
+- tapOn: "What was it for\\?"
+- inputText: "Dinner"
+- pressKey: Enter
+- tapOn: "Equally"
+- assertVisible: "¥3,000 each · 3 people"
+- tapOn: "Save expense"
+- extendedWaitUntil:
+    visible: "Dinner, You paid, ¥9,000.*"
+    timeout: 5000
+
+- tapOn: "Balance, tab, 2 of 3"
+- extendedWaitUntil:
+    visible: "Settle up · 2 transfers"
+    timeout: 5000
+
+# Four partial payments from Tom, all dated today: ¥1,000, ¥1,000, ¥500, ¥500
+- tapOn: "Mark paid: Tom pays you, ¥3,000"
+- extendedWaitUntil:
+    visible: "Tom pays you, owes you ¥3,000"
+    timeout: 5000
+- tapOn:
+    id: "payment-amount"
+- eraseText: 10
+- inputText: "1000"
+- tapOn: "Done"
+- tapOn:
+    text: "Mark as paid"
+    below:
+      id: "payment-amount"
+- extendedWaitUntil:
+    notVisible: "Tom pays you, owes you ¥3,000"
+    timeout: 5000
+- tapOn: "Mark paid: Tom pays you, ¥2,000"
+- extendedWaitUntil:
+    visible: "Tom pays you, owes you ¥2,000"
+    timeout: 5000
+- tapOn:
+    id: "payment-amount"
+- eraseText: 10
+- inputText: "1000"
+- tapOn: "Done"
+- tapOn:
+    text: "Mark as paid"
+    below:
+      id: "payment-amount"
+- extendedWaitUntil:
+    notVisible: "Tom pays you, owes you ¥2,000"
+    timeout: 5000
+- tapOn: "Mark paid: Tom pays you, ¥1,000"
+- extendedWaitUntil:
+    visible: "Tom pays you, owes you ¥1,000"
+    timeout: 5000
+- tapOn:
+    id: "payment-amount"
+- eraseText: 10
+- inputText: "500"
+- tapOn: "Done"
+- tapOn:
+    text: "Mark as paid"
+    below:
+      id: "payment-amount"
+- extendedWaitUntil:
+    notVisible: "Tom pays you, owes you ¥1,000"
+    timeout: 5000
+- tapOn: "Mark paid: Tom pays you, ¥500"
+- extendedWaitUntil:
+    visible: "Tom pays you, owes you ¥500"
+    timeout: 5000
+- tapOn:
+    id: "payment-amount"
+- eraseText: 10
+- inputText: "500"
+- tapOn: "Done"
+- tapOn:
+    text: "Mark as paid"
+    below:
+      id: "payment-amount"
+- extendedWaitUntil:
+    notVisible: "Tom pays you, owes you ¥500"
+    timeout: 5000
+# Tom is square now; his row is open to read the history
+- extendedWaitUntil:
+    visible: "Tom, square, collapsed"
+    timeout: 5000
+# The Undo toast sits over Tom's row for 5 s and swallows the tap
+- extendedWaitUntil:
+    notVisible: "Undo"
+    timeout: 10000
+- tapOn: "Tom, square, collapsed"
+- extendedWaitUntil:
+    visible: "Tom, square, expanded"
+    timeout: 5000
+- assertVisible: "Paid ¥0 · share ¥3,000 · sent ¥3,000"
+- assertVisible: "See Tom's expenses"
+- assertVisible: "Square on .*"
+- assertNotVisible: "Owing again.*"
+# The tiles sit below the fold on a short screen: scroll to them
+- scrollUntilVisible:
+    element: "See all 4 payments"
+    direction: DOWN
+# Newest first: the two ¥500 tiles, then ¥1,000; the fourth payment is behind See all
+- assertVisible: "Paid you ¥500, Cash · .*\\. Edit payment"
+- assertVisible: "Paid you ¥1,000, Cash · .*\\. Edit payment"
+- assertNotVisible: "No payments yet."
+
+# You: Tom's payments as received, no after line
+# scrollUntilVisible counts a half-hidden row as visible, so drag the page down
+- swipe:
+    start: 50%, 30%
+    end: 50%, 80%
+- tapOn: "You, gets back .*"
+- extendedWaitUntil:
+    visible: "You, gets back .*, expanded"
+    timeout: 5000
+- assertVisible: "Paid ¥9,000 · share ¥3,000 · got ¥3,000"
+- scrollUntilVisible:
+    element: "See all 4 payments"
+    direction: DOWN
+- assertVisible: "Tom paid you ¥500, Cash · .*\\. Edit payment"
+- assertNotVisible: "left ¥.*"
+
+# Mai: nothing recorded
+- scrollUntilVisible:
+    element: "Mai, owes .*"
+    direction: UP
+    visibilityPercentage: 100
+- tapOn: "Mai, owes .*"
+- extendedWaitUntil:
+    visible: "Mai, owes .*, expanded"
+    timeout: 5000
+- scrollUntilVisible:
+    element: "No payments yet."
+    direction: DOWN
+
+# See all opens the person's screen: Tom's row again, last in the list
+- scrollUntilVisible:
+    element: "Tom, square, collapsed"
+    direction: DOWN
+    visibilityPercentage: 100
+- tapOn: "Tom, square, collapsed"
+- extendedWaitUntil:
+    visible: "Tom, square, expanded"
+    timeout: 5000
+- scrollUntilVisible:
+    element: "See all 4 payments"
+    direction: DOWN
+- tapOn: "See all 4 payments"
+- extendedWaitUntil:
+    visible: "Remove from trip"
+    timeout: 5000
+- assertVisible: "Tom"
+# Phase 2: "See all" lands on the Payments section of Tom's Person screen
+- assertVisible: "Payments"
+- assertVisible: "Square on .*"
+- assertVisible: "Paid you ¥500, Cash · .*\\. Edit payment"
+- assertVisible: "Paid you ¥1,000, Cash · .*\\. Edit payment"
+- assertNotVisible: "No payments yet."
+# Payments sit above Expenses
+- scrollUntilVisible:
+    element: "Expenses"
+    direction: DOWN
+- assertVisible:
+    text: "Expenses"
+    below: "Payments"
+
+# Mai from People opens at the top and has no payments
+- tapOn: "Back"
+- tapOn: "Expenses, tab, 1 of 3"
+- tapOn: "People: You and .*"
+- extendedWaitUntil:
+    visible: "Mai, .*"
+    timeout: 5000
+- tapOn: "Mai, .*"
+- extendedWaitUntil:
+    visible: "Remove from trip"
+    timeout: 5000
+- assertVisible: "Payments"
+- assertVisible: "No payments yet."
+
+# Phase 3: edit Tom's newest ¥500 payment from Balance (Person, then People, back to the tabs)
+- tapOn: "Back"
+- tapOn: "Back"
+- tapOn: "Balance, tab, 2 of 3"
+- extendedWaitUntil:
+    visible: "Tom, square, expanded"
+    timeout: 5000
+- scrollUntilVisible:
+    element: "See all 4 payments"
+    direction: DOWN
+- tapOn: "Paid you ¥500, Cash · .*\\. Edit payment"
+- extendedWaitUntil:
+    visible: "Tom paid you, .* · square after it"
+    timeout: 5000
+- assertVisible: "Delete payment"
+# Untouched: nothing to save
+- assertVisible:
+    text: "Save changes"
+    enabled: false
+- tapOn:
+    id: "payment-amount"
+- eraseText: 10
+- inputText: "400"
+- tapOn: "Done"
+- tapOn: "Save changes"
+- extendedWaitUntil:
+    notVisible: "Tom paid you, .* · square after it"
+    timeout: 5000
+# An edit shows no Undo toast
+- assertNotVisible: "Undo"
+- assertVisible: "Tom, owes ¥100, .*"
+- assertVisible: "Paid you ¥400, Cash · .*\\. Edit payment"
+
+# Delete the same payment from Tom's Person screen
+- scrollUntilVisible:
+    element: "See all 4 payments"
+    direction: DOWN
+- tapOn: "See all 4 payments"
+- extendedWaitUntil:
+    visible: "Remove from trip"
+    timeout: 5000
+- tapOn: "Paid you ¥400, Cash · .*\\. Edit payment"
+- extendedWaitUntil:
+    visible: "Delete payment"
+    timeout: 5000
+- tapOn: "Delete payment"
+- extendedWaitUntil:
+    visible: "Delete this payment\\?"
+    timeout: 5000
+# Keep it returns to the sheet
+- tapOn: "Keep it"
+- assertVisible: "Delete payment"
+- tapOn: "Delete payment"
+- tapOn: "Delete"
+- extendedWaitUntil:
+    notVisible: "Paid you ¥400, .*"
+    timeout: 5000
+- assertNotVisible: "Delete this payment\\?"
+
+# Phase 4: record a payment from an owing row. Tom owes ¥500 after the delete, Mai ¥3,000
+- tapOn: "Back"
+- extendedWaitUntil:
+    visible: "Tom, owes ¥500, expanded"
+    timeout: 5000
+# Only owing rows offer it: Tom's open row has the button
+- assertVisible: "Record a payment from Tom"
+- scrollUntilVisible:
+    element: "Mai, owes .*"
+    direction: UP
+    visibilityPercentage: 100
+- tapOn: "Mai, owes .*"
+- extendedWaitUntil:
+    visible: "Mai, owes .*, expanded"
+    timeout: 5000
+- scrollUntilVisible:
+    element: "Record a payment from Mai"
+    direction: DOWN
+- tapOn: "Record a payment from Mai"
+# The payee defaults to the member owed the most, and the total is prefilled
+- extendedWaitUntil:
+    visible: "Mai pays you, owes ¥3,000 in total"
+    timeout: 5000
+- assertVisible: "Paid to"
+# The pair line above says You is selected; a radio's checked state isn't in the iOS tree
+- assertVisible:
+    text: "You"
+    below: "Paid to"
+# Another chip changes the pair line; back to You
+- tapOn:
+    text: "Tom"
+    below: "Paid to"
+- assertVisible: "Mai pays Tom, owes ¥3,000 in total"
+- tapOn:
+    text: "You"
+    below: "Paid to"
+- assertVisible: "Mai pays you, owes ¥3,000 in total"
+# Over the total: message and Mark as paid off
+- tapOn:
+    id: "payment-amount"
+- eraseText: 10
+- inputText: "3500"
+- tapOn: "Done"
+- assertVisible: "That's ¥500 more than Mai owes in total."
+- assertVisible:
+    text: "Mark as paid"
+    enabled: false
+- tapOn:
+    id: "payment-amount"
+- eraseText: 10
+- inputText: "3000"
+- tapOn: "Done"
+- assertVisible: "After this, Mai is square"
+- tapOn:
+    text: "Mark as paid"
+    below:
+      id: "payment-amount"
+- extendedWaitUntil:
+    visible: "Mai paid you ¥3,000"
+    timeout: 5000
+- assertVisible: "Undo"
+- assertVisible: "Mai, square, .*"

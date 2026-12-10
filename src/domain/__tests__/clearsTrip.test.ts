@@ -1,4 +1,4 @@
-import { clearsTrip } from "@/features/balance/recordPayment/helpers/clearsTrip";
+import { clearsTrip } from "@/domain/clearsTrip";
 
 // You +13,400, Tom −4,200, Linh −9,200 (yen, no decimals)
 const nets = [

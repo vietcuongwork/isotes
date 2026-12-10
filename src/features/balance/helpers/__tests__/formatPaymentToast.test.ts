@@ -1,4 +1,4 @@
-import { formatPaymentToast } from "@/features/balance/recordPayment/helpers/formatPaymentToast";
+import { formatPaymentToast } from "@/features/balance/helpers/formatPaymentToast";
 import { Currency } from "@/types/TCreateTrip";
 import { Member } from "@/types/TExpense";
 

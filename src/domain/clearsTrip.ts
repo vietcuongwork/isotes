@@ -1,4 +1,4 @@
-import { MemberNet } from "@/features/balance/helpers/settleUp";
+import { MemberNet } from "@/domain/tripBalance";
 import { roundToDecimals } from "@/utils/currency";
 
 type PaymentMove = { fromMemberId: string; toMemberId: string; amount: number };

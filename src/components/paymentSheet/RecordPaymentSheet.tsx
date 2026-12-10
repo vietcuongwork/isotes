@@ -1,4 +1,5 @@
 import Avatar from "@/components/Avatar";
+import ConfirmDialog from "@/components/ConfirmDialog";
 import PrimaryButton from "@/components/PrimaryButton";
 import {
   BottomSheet,
@@ -6,16 +7,19 @@ import {
   BottomSheetTextInput,
   NumberPadInput,
 } from "@/components/sheet-keyboard";
-import { TransferRow } from "@/features/balance/helpers/getBalanceView";
-import { MemberNet } from "@/features/balance/helpers/settleUp";
-import PaymentDateSheet from "@/features/balance/recordPayment/components/PaymentDateSheet";
-import { RecordPaymentResult } from "@/features/balance/recordPayment/helpers/getRecordPaymentView";
-import useRecordPaymentSheet from "@/features/balance/recordPayment/hooks/useRecordPaymentSheet";
+import { PaymentMethod, PaymentSheetMode } from "@/types/TPayment";
+import { PAYMENT_METHODS } from "@/domain/paymentMethods";
+import { MemberNet } from "@/domain/tripBalance";
+import PaymentDateSheet from "@/components/paymentSheet/PaymentDateSheet";
+import {
+  getSheetTitle,
+  RecordPaymentResult,
+} from "@/domain/getRecordPaymentView";
+import useRecordPaymentSheet from "@/components/paymentSheet/useRecordPaymentSheet";
 import { colors } from "@/themes/color";
 import { fontFamily, tabularNums, textStyle } from "@/themes/typography";
-import { Trip } from "@/types/TCreateTrip";
+import { Currency } from "@/types/TCreateTrip";
 import { Member } from "@/types/TExpense";
-import { PaymentMethod } from "@/types/TPayment";
 import { cn } from "@/utils/cn";
 import { MAX_INTEGER_DIGITS } from "@/utils/currency";
 import { formatDateLabel } from "@/utils/date";
@@ -27,6 +31,7 @@ import {
   ChevronDown,
   CircleAlert,
   TextAlignStart,
+  Trash2,
   TrendingDown,
 } from "lucide-react-native";
 import { ReactElement, useEffect, useState } from "react";
@@ -40,8 +45,9 @@ type PaymentSavedHandler = Parameters<
 interface RecordPaymentSheetProps {
   visible: boolean;
   // null once the opener clears it; the sheet keeps the last one while it slides out
-  transfer: TransferRow | null;
-  trip: Trip;
+  mode: PaymentSheetMode | null;
+  tripId: string;
+  currency: Currency;
   /** Every member's net now, so the save can tell if it clears the trip */
   nets: MemberNet[];
   onClose: () => void;
@@ -56,6 +62,34 @@ const amountInputStyle = {
   fontSize: amountText.fontSize,
   fontVariant: amountText.fontVariant,
   height: amountText.lineHeight,
+};
+
+// Multiline (a UITextView) sets no lineHeight: two lines' height, then it scrolls (A6)
+const body = textStyle("body");
+// NOTE - measured with idb on the simulator: a two-line note at body 16 without
+// lineHeight is 40.33pt tall (48 with the old lineHeight 24), rounded up half a point
+const NOTE_MAX_HEIGHT = 40.5;
+const noteInputStyle = {
+  fontFamily: body.fontFamily,
+  fontSize: body.fontSize,
+  maxHeight: NOTE_MAX_HEIGHT,
+  paddingTop: 0,
+  paddingBottom: 0,
+};
+
+const RESULT_TONES = {
+  square: {
+    fill: "bg-shine-100",
+    text: "text-shine-700",
+    color: colors.shine[700],
+    Icon: Check,
+  },
+  get: {
+    fill: "bg-get-100",
+    text: "text-get-600",
+    color: colors.get[600],
+    Icon: TrendingDown,
+  },
 };
 
 // SettleUpCard's TransferAvatar: 32 pt, the initial in initial-md
@@ -73,11 +107,12 @@ function PairAvatar(props: { member: Member }) {
 }
 
 function PairTile(props: {
-  transfer: TransferRow;
+  from: Member;
+  to: Member;
   pair: string;
   pairSub: string;
 }) {
-  const { transfer, pair, pairSub } = props;
+  const { from, to, pair, pairSub } = props;
   return (
     <View
       accessible
@@ -85,9 +120,9 @@ function PairTile(props: {
       className="flex-row items-center gap-space-3 rounded-md bg-ink-50 p-space-3"
     >
       <View className="flex-row items-center gap-space-1">
-        <PairAvatar member={transfer.from} />
+        <PairAvatar member={from} />
         <ArrowRight size={16} color={colors.ink[500]} strokeWidth={1.75} />
-        <PairAvatar member={transfer.to} />
+        <PairAvatar member={to} />
       </View>
       <View className="min-w-0 flex-1">
         <Text className="text-ink-900 text-body">{pair}</Text>
@@ -98,19 +133,6 @@ function PairTile(props: {
     </View>
   );
 }
-
-// Multiline (a UITextView) keeps the 24 line height; two lines' height, then it scrolls (A6)
-const body = textStyle("body");
-// body's role always sets a line (24); the fallback only satisfies the type
-const noteLine = body.lineHeight ?? 24;
-const noteInputStyle = {
-  fontFamily: body.fontFamily,
-  fontSize: body.fontSize,
-  lineHeight: noteLine,
-  maxHeight: noteLine * 2,
-  paddingTop: 0,
-  paddingBottom: 0,
-};
 
 function NoteField(props: { note: string; onChange: (note: string) => void }) {
   const { note, onChange } = props;
@@ -195,21 +217,6 @@ function OverMessage(props: { message: string }) {
   );
 }
 
-const RESULT_TONES = {
-  square: {
-    fill: "bg-shine-100",
-    text: "text-shine-700",
-    color: colors.shine[700],
-    Icon: Check,
-  },
-  get: {
-    fill: "bg-get-100",
-    text: "text-get-600",
-    color: colors.get[600],
-    Icon: TrendingDown,
-  },
-};
-
 // The tinted line of YourPositionLine: read by VoiceOver as one sentence
 function ResultLine(props: { result: RecordPaymentResult }) {
   const { result } = props;
@@ -242,12 +249,6 @@ function ResultLine(props: { result: RecordPaymentResult }) {
   );
 }
 
-const METHODS: { id: PaymentMethod; label: string }[] = [
-  { id: "cash", label: "Cash" },
-  { id: "bank", label: "Bank" },
-  { id: "other", label: "Other" },
-];
-
 // One required choice, Cash preselected; the selected one in shine
 function HowChoice(props: {
   method: PaymentMethod;
@@ -260,7 +261,7 @@ function HowChoice(props: {
       accessibilityLabel="How"
       className="flex-row gap-space-2"
     >
-      {METHODS.map((option) => {
+      {PAYMENT_METHODS.map((option) => {
         const checked = option.id === method;
         return (
           <Pressable
@@ -289,16 +290,73 @@ function HowChoice(props: {
   );
 }
 
+// Free mode: who gets paid. A 3-column grid; each chip pads 4 so the gaps are 8
+function PayeeChips(props: {
+  payees: Member[];
+  payeeId: string;
+  onChange: (payeeId: string) => void;
+}) {
+  const { payees, payeeId, onChange } = props;
+  return (
+    <View className="gap-space-2">
+      <Text className="text-ink-500 text-micro">Paid to</Text>
+      <View
+        accessibilityRole="radiogroup"
+        accessibilityLabel="Paid to"
+        className="-mx-space-1 flex-row flex-wrap"
+      >
+        {payees.map((payee) => {
+          const checked = payee.id === payeeId;
+          return (
+            <View key={payee.id} className="w-1/3 p-space-1">
+              <Pressable
+                onPress={() => onChange(payee.id)}
+                accessibilityRole="radio"
+                accessibilityLabel={payee.name}
+                accessibilityState={{ checked }}
+                // NOTE - no token for the 44pt chip height, falling back to h-[44px]
+                className={cn(
+                  "h-[44px] flex-row items-center justify-center gap-space-2 rounded-md px-space-2",
+                  checked ? "bg-shine-100" : "bg-ink-100",
+                )}
+              >
+                <Avatar
+                  label={getInitial(payee.name)}
+                  color={payee.memberColor}
+                  ringClassName="p-0"
+                  innerViewClassName="h-space-6 w-space-6"
+                  textClassName="text-initial-md"
+                />
+                <Text
+                  className={cn(
+                    "shrink text-label",
+                    checked ? "text-shine-700" : "text-ink-900",
+                  )}
+                  numberOfLines={1}
+                >
+                  {payee.name}
+                </Text>
+              </Pressable>
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 // Its own component so the amount and choices start fresh on every open: the
 // sheet unmounts its children while hidden, but RecordPaymentSheet stays mounted
 function RecordPaymentContent(props: {
-  transfer: TransferRow;
-  trip: Trip;
+  mode: PaymentSheetMode;
+  tripId: string;
+  currency: Currency;
   nets: MemberNet[];
   onPadChange: (isUp: boolean) => void;
-  onSaved: PaymentSavedHandler;
+  onSaved?: PaymentSavedHandler;
+  onClose: () => void;
 }): ReactElement {
-  const { transfer, trip, nets, onPadChange, onSaved } = props;
+  const { mode, tripId, currency, nets, onPadChange, onSaved, onClose } = props;
 
   const {
     view,
@@ -310,15 +368,31 @@ function RecordPaymentContent(props: {
     setNote,
     date,
     setDate,
+    payeeId,
+    setPayeeId,
+    canSave,
     save,
+    remove,
   } = useRecordPaymentSheet({
-    transfer,
-    tripId: trip.id,
-    currency: trip.currency,
+    mode,
+    tripId,
+    currency,
     nets,
     onSaved,
+    onClose,
   });
   const [isDateOpen, setDateOpen] = useState(false);
+  const [isDeleteOpen, setDeleteOpen] = useState(false);
+  const [isDeleting, setDeleting] = useState(false);
+
+  const handleDelete = async () => {
+    setDeleting(true);
+    try {
+      await remove();
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   // Unmounting with the pad up sends no blur, so let the backdrop work again
   useEffect(() => () => onPadChange(false), [onPadChange]);
@@ -327,15 +401,22 @@ function RecordPaymentContent(props: {
     <>
       <BottomSheetScrollView>
         <View className="gap-space-6 px-space-5 pb-space-8">
-          <Text className="text-ink-500 text-caption">
-            isotes doesn’t move money. This records that it happened.
-          </Text>
+          <Text className="text-ink-500 text-caption">{view.caption}</Text>
 
           <PairTile
-            transfer={transfer}
+            from={view.from}
+            to={view.to}
             pair={view.pair}
             pairSub={view.pairSub}
           />
+
+          {mode.kind === "free" && (
+            <PayeeChips
+              payees={mode.payees}
+              payeeId={payeeId}
+              onChange={setPayeeId}
+            />
+          )}
 
           {/* Amount */}
           <View className="gap-space-2">
@@ -348,7 +429,7 @@ function RecordPaymentContent(props: {
               )}
             >
               <Text className="text-ink-500 text-amount-lg">
-                {trip.currency.symbol}
+                {currency.symbol}
               </Text>
               <NumberPadInput
                 testID="payment-amount"
@@ -361,14 +442,14 @@ function RecordPaymentContent(props: {
                 value={amountInput}
                 onChangeText={setAmountInput}
                 grouping
-                maxDecimals={trip.currency.decimalDigits}
+                maxDecimals={currency.decimalDigits}
                 maxIntegerDigits={MAX_INTEGER_DIGITS}
                 onFocus={() => onPadChange(true)}
                 onBlur={() => onPadChange(false)}
               />
               <FullAmountChip
                 isFull={view.isFull}
-                onPress={() => setAmountInput(view.initialAmountInput)}
+                onPress={() => setAmountInput(view.fullAmountInput)}
               />
             </View>
             {view.overMessage && <OverMessage message={view.overMessage} />}
@@ -390,12 +471,38 @@ function RecordPaymentContent(props: {
           {view.result && <ResultLine result={view.result} />}
 
           <PrimaryButton
-            label="Mark as paid"
+            label={view.primary}
             onPress={save}
-            disabled={!view.canSave}
+            disabled={!canSave}
           />
+
+          {/* Delete, edit mode only */}
+          {mode.kind === "edit" && (
+            // NOTE - no token for the 44pt link height, falling back to h-[44px]
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Delete payment"
+              onPress={() => setDeleteOpen(true)}
+              className="h-[44px] flex-row items-center justify-center gap-space-2"
+            >
+              <Trash2 size={20} strokeWidth={1.75} color={colors.owe[600]} />
+              <Text className="text-owe-600 text-label">Delete payment</Text>
+            </Pressable>
+          )}
         </View>
       </BottomSheetScrollView>
+
+      {isDeleteOpen && view.deleteBody && (
+        <ConfirmDialog
+          title="Delete this payment?"
+          body={view.deleteBody}
+          cancelLabel="Keep it"
+          actLabel="Delete"
+          onCancel={() => setDeleteOpen(false)}
+          onAct={handleDelete}
+          actDisabled={isDeleting}
+        />
+      )}
 
       {/* Child sheet: a sibling of the scroll view, not inside its content */}
       <PaymentDateSheet
@@ -411,39 +518,36 @@ function RecordPaymentContent(props: {
 export default function RecordPaymentSheet(
   props: RecordPaymentSheetProps,
 ): ReactElement {
-  const { visible, transfer, trip, nets, onClose, onSaved } = props;
+  const { visible, mode, tripId, currency, nets, onClose, onSaved } = props;
 
-  const [shownTransfer, setShownTransfer] = useState(transfer);
+  const [shownMode, setShownMode] = useState(mode);
   // A tap outside does nothing while the pad is up (spec, Sheet closing)
   const [isPadUp, setIsPadUp] = useState(false);
   const safeAreaInsets = useSafeAreaInsets();
 
-  // Keep the last transfer through the close animation (state from props)
-  if (transfer && transfer !== shownTransfer) setShownTransfer(transfer);
-
-  const handleSaved: PaymentSavedHandler = (payment, result) => {
-    onSaved?.(payment, result);
-    onClose();
-  };
+  // Keep the last mode through the close animation (state from props)
+  if (mode && mode !== shownMode) setShownMode(mode);
 
   return (
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title="Mark as paid"
+      title={shownMode ? getSheetTitle(shownMode) : "Mark as paid"}
       titleSize="title"
       showCloseButton
       closeAccessibilityLabel="Cancel"
       closeOnBackdropPress={!isPadUp}
       safeAreaInsets={safeAreaInsets}
     >
-      {shownTransfer && (
+      {shownMode && (
         <RecordPaymentContent
-          transfer={shownTransfer}
-          trip={trip}
+          mode={shownMode}
+          tripId={tripId}
+          currency={currency}
           nets={nets}
           onPadChange={setIsPadUp}
-          onSaved={handleSaved}
+          onSaved={onSaved}
+          onClose={onClose}
         />
       )}
     </BottomSheet>

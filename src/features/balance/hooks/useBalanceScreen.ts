@@ -48,6 +48,7 @@ export default function useBalanceScreen() {
         expenses,
         currency: trip.currency,
         payments,
+        now: new Date(),
       }),
     [trip, members, expenses, payments],
   );
@@ -56,5 +57,5 @@ export default function useBalanceScreen() {
     console.error("[useBalanceScreen] Trip query failed", error);
   }
 
-  return { trip, members, payments, view };
+  return { trip, members, expenses, payments, view };
 }

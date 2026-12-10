@@ -1,11 +1,19 @@
 import Avatar from "@/components/Avatar";
+import PaymentHistoryRow from "@/components/paymentHistory/PaymentHistoryRow";
+import SquareBadge from "@/components/paymentHistory/SquareBadge";
 import BalanceBar from "@/features/balance/components/BalanceBar";
+import { PaymentRowView } from "@/domain/paymentHistoryView";
 import { PersonBalanceRow as Row } from "@/features/balance/helpers/getBalanceView";
 import { colors } from "@/themes/color";
 import { tabularNums } from "@/themes/typography";
 import { cn } from "@/utils/cn";
 import { getInitial } from "@/utils/utils";
-import { ChevronDown, ChevronRight, ChevronUp } from "lucide-react-native";
+import {
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
+  Plus,
+} from "lucide-react-native";
 import { Pressable, Text, View } from "react-native";
 import Animated, {
   FadeIn,
@@ -20,6 +28,9 @@ interface PersonBalanceRowProps {
   isOpen: boolean;
   onToggle: () => void;
   onSeeExpenses: () => void;
+  onSeeAllPayments: () => void;
+  onRecordPayment: () => void;
+  onEditPayment: (row: PaymentRowView) => void;
 }
 
 // Copied from PersonRow, not imported: features don't import each other (ADR 0018)
@@ -30,9 +41,18 @@ const TONE_TEXT: Record<Row["tone"], string> = {
 };
 
 export default function PersonBalanceRow(props: PersonBalanceRowProps) {
-  const { row, isFirst, isOpen, onToggle, onSeeExpenses } = props;
+  const {
+    row,
+    isFirst,
+    isOpen,
+    onToggle,
+    onSeeExpenses,
+    onSeeAllPayments,
+    onRecordPayment,
+    onEditPayment,
+  } = props;
   const reduceMotion = useReducedMotion();
-  const { member } = row;
+  const { member, history } = row;
   const Chevron = isOpen ? ChevronUp : ChevronDown;
   const linkText = member.isOwner
     ? "See your expenses"
@@ -80,7 +100,7 @@ export default function PersonBalanceRow(props: PersonBalanceRowProps) {
         <Chevron size={20} color={colors.ink[500]} />
       </Pressable>
 
-      {/* Open: paid and share, and the link to their Person screen */}
+      {/* Open: paid and share, the Person link, and the payment history */}
       {isOpen && (
         <Animated.View
           entering={FadeIn}
@@ -99,6 +119,65 @@ export default function PersonBalanceRow(props: PersonBalanceRowProps) {
             <Text className="text-ink-700 text-label">{linkText}</Text>
             <ChevronRight size={16} color={colors.ink[700]} />
           </Pressable>
+
+          {history.badge && (
+            <SquareBadge text={history.badge.text} sub={history.badge.sub} />
+          )}
+
+          {/* Newest payments, at most 3 */}
+          {history.preview.length > 0 ? (
+            <View className="gap-space-2">
+              {history.preview.map((payment) => (
+                <PaymentHistoryRow
+                  key={payment.id}
+                  row={payment}
+                  onPress={onEditPayment}
+                />
+              ))}
+            </View>
+          ) : (
+            <View className="rounded-md bg-ink-50 p-space-3">
+              <Text className="text-ink-500 text-caption">
+                No payments yet.
+              </Text>
+            </View>
+          )}
+
+          {/* Record a payment on the left (owing rows), See all on the right */}
+          {(row.canRecord || history.seeAll) && (
+            <View className="flex-row items-center">
+              {row.canRecord && (
+                // //NOTE - no token for the 44pt touch target, falling back to h-[44px]
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Record a payment from ${member.isOwner ? "you" : member.name}`}
+                  onPress={onRecordPayment}
+                  className="h-[44px] justify-center"
+                >
+                  {/* //NOTE - no token for the 36pt pill height or the 1.5pt border, falling back to h-[36px] border-[1.5px] */}
+                  <View className="h-[36px] flex-row items-center gap-space-1 rounded-pill border-[1.5px] border-ink-900 px-space-4">
+                    <Plus size={16} color={colors.ink[900]} />
+                    <Text className="text-ink-900 text-label">
+                      Record a payment
+                    </Text>
+                  </View>
+                </Pressable>
+              )}
+              {history.seeAll && (
+                // //NOTE - no token for the 44pt touch target, falling back to h-[44px]
+                <Pressable
+                  accessibilityRole="link"
+                  onPress={onSeeAllPayments}
+                  className="ml-auto h-[44px] flex-row items-center gap-space-1"
+                >
+                  <Text className="text-ink-700 text-label">
+                    {history.seeAll}
+                  </Text>
+                  <ChevronRight size={16} color={colors.ink[700]} />
+                </Pressable>
+              )}
+            </View>
+          )}
         </Animated.View>
       )}
     </Animated.View>
