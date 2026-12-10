@@ -1,4 +1,5 @@
 import BackButton from "@/components/BackButton";
+import ActivityExpensesEmpty from "@/features/expenses/components/ActivityExpensesEmpty";
 import ExpenseDayCard from "@/features/expenses/components/ExpenseDayCard";
 import { ActivityExpensesView } from "@/features/expenses/helpers/buildActivityExpensesView";
 import useActivityExpensesScreen from "@/features/expenses/hooks/useActivityExpensesScreen";
@@ -57,6 +58,14 @@ export default function ActivityExpensesScreen() {
             />
           )}
           ListHeaderComponent={<ActivityExpensesHeader view={view} />}
+          ListEmptyComponent={
+            view.kind === "empty" ? (
+              <ActivityExpensesEmpty
+                heading={view.heading}
+                caption={view.caption}
+              />
+            ) : null
+          }
           ItemSeparatorComponent={DaySeparator}
           contentContainerClassName="px-space-5 pb-space-8 pt-space-6"
           showsVerticalScrollIndicator={false}
