@@ -35,6 +35,7 @@ export default function PaymentQrTile(props: PaymentQrTileProps) {
       )}
     >
       {/* Thumbnail */}
+      {/* NOTE - no token for the QR's white ground, falling back to numberPad.key */}
       <View className="h-space-12 w-space-12 items-center justify-center rounded-sm bg-numberPad-key">
         <PaymentQrCode text={text} size={40} />
       </View>

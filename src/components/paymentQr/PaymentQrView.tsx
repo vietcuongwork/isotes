@@ -39,6 +39,7 @@ function ViewBody(
         Scan it with a banking app. isotes doesn&apos;t move money.
       </Text>
       {member.paymentQr && (
+        // NOTE - no token for the QR's white ground, falling back to numberPad.key
         <View className="self-center rounded-lg border border-ink-200 bg-numberPad-key p-space-4">
           {/* NOTE - no token for the board's 248 code, falling back to size 248 */}
           <PaymentQrCode text={member.paymentQr} size={248} />

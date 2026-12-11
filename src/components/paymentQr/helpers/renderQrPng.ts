@@ -13,6 +13,7 @@ export function renderQrPng(text: string): Uint8Array {
   if (!surface) throw new Error("renderQrPng: MakeOffscreen returned null");
 
   const canvas = surface.getCanvas();
+  // NOTE - no token for the QR's white ground, falling back to numberPad.key
   canvas.clear(Skia.Color(colors.numberPad.key));
   const paint = Skia.Paint();
   paint.setColor(Skia.Color(colors.ink[900]));

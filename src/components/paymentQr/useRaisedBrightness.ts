@@ -8,6 +8,8 @@ export default function useRaisedBrightness() {
   useEffect(() => {
     let previous: number | null = null;
     let active = true;
+    // The view opens from a tap, so the app starts in the foreground
+    let foreground = true;
     const raise = () => void Brightness.setBrightnessAsync(1);
     const restore = () => {
       if (previous !== null) void Brightness.setBrightnessAsync(previous);
@@ -15,11 +17,17 @@ export default function useRaisedBrightness() {
     void Brightness.getBrightnessAsync().then((level) => {
       if (!active) return;
       previous = level;
-      raise();
+      if (foreground) raise(); // else the return to active raises it
     });
     const sub = AppState.addEventListener("change", (state) => {
-      if (state === "background") restore();
-      if (state === "active" && previous !== null) raise();
+      if (state === "background") {
+        foreground = false;
+        restore();
+      }
+      if (state === "active") {
+        foreground = true;
+        if (previous !== null) raise();
+      }
     });
     return () => {
       active = false;

@@ -73,4 +73,17 @@ describe("useRaisedBrightness", () => {
 
     expect(mockSet).not.toHaveBeenCalled();
   });
+
+  it("waits for the app to return when it goes to the background before the level is read", async () => {
+    let resolve: (level: number) => void = () => {};
+    mockGet.mockReturnValue(new Promise<number>((done) => (resolve = done)));
+    await renderHook(() => useRaisedBrightness());
+
+    await act(async () => changeAppState("background"));
+    await act(async () => resolve(0.4));
+    expect(mockSet).not.toHaveBeenCalled();
+
+    await act(async () => changeAppState("active"));
+    expect(mockSet.mock.calls).toEqual([[1]]);
+  });
 });

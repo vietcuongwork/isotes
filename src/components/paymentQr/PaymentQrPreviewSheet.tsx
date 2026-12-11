@@ -39,6 +39,7 @@ function FoundBody(props: {
   return (
     <>
       <Text className="text-ink-500 text-caption">{caption}</Text>
+      {/* NOTE - no token for the QR's white ground, falling back to numberPad.key */}
       <View className="self-center rounded-lg border border-ink-200 bg-numberPad-key p-space-4">
         {/* NOTE - no token for the board's 216 code, falling back to size 216 */}
         <PaymentQrCode text={text} size={216} />

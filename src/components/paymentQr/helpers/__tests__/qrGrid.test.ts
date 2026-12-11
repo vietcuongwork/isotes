@@ -32,4 +32,12 @@ describe("qrGrid", () => {
       ),
     );
   });
+
+  it("drops to level L for text too long for level M", () => {
+    const long = "x".repeat(2400); // over M's 2331 bytes, under L's 2953
+
+    expect(qrGrid(long)).toHaveLength(
+      create(long, { errorCorrectionLevel: "L" }).modules.size,
+    );
+  });
 });
