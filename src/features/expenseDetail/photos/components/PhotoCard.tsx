@@ -45,6 +45,8 @@ export default function PhotoCard({
           <Image
             source={{ uri: photoUri(fileName) }}
             contentFit="cover"
+            // A file on the phone needs no cache, and a cached copy would hide a deleted file
+            cachePolicy="none"
             onError={() => setFailed(true)}
             style={{ width: "100%", height: "100%" }}
           />

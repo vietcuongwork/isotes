@@ -92,6 +92,7 @@ export default function ExpenseDetailScreen() {
                   editCount={revisionCounts.get(item.id) ?? 0}
                   onOpenHistory={() => setIsHistoryOpen(true)}
                   photos={photosByExpense.get(item.id) ?? NO_PHOTOS}
+                  pageHeight={pageHeight}
                 />
               </View>
             )}

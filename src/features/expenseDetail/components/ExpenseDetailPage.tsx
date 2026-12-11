@@ -9,6 +9,10 @@ import {
 } from "@/features/expenseDetail/helpers/expenseDetailHelpers";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import PhotosSection from "@/features/expenseDetail/photos/components/PhotosSection";
+import {
+  getFanScale,
+  getPhotoSlots,
+} from "@/features/expenseDetail/photos/helpers/photoLayout";
 import usePhotoAdd from "@/features/expenseDetail/photos/hooks/usePhotoAdd";
 import { colors } from "@/themes/color";
 import { motion } from "@/themes/motion";
@@ -21,7 +25,7 @@ import { formatDisplayAmount } from "@/utils/currency";
 import { formatWeekdayDate } from "@/utils/date";
 import { getInitial } from "@/utils/utils";
 import { ChevronRight } from "lucide-react-native";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
   Easing,
@@ -42,6 +46,8 @@ interface ExpenseDetailPageProps {
   editCount?: number;
   onOpenHistory?: () => void;
   photos: ExpensePhoto[];
+  // The page's height, to fit the photo fan in what the content leaves
+  pageHeight: number;
 }
 
 const POSITION_CLASSES: Record<
@@ -98,8 +104,15 @@ export default function ExpenseDetailPage(props: ExpenseDetailPageProps) {
     editCount = 0,
     onOpenHistory,
     photos,
+    pageHeight,
   } = props;
-  const photoAdd = usePhotoAdd(expense.id);
+  const photoAdd = usePhotoAdd(expense.id, getPhotoSlots(photos.length).free);
+  // Height of everything above the photos block, from onLayout
+  const [aboveHeight, setAboveHeight] = useState(0);
+  const fanScale = getFanScale(pageHeight - aboveHeight);
+  if (__DEV__ && fanScale === null && aboveHeight > 0) {
+    console.warn("[photos] fan does not fit");
+  }
   const markOpacity = useSharedValue(1);
   const markStyle = useAnimatedStyle(() => ({ opacity: markOpacity.get() }));
   const { Icon } = expense.activity;
@@ -253,13 +266,18 @@ export default function ExpenseDetailPage(props: ExpenseDetailPageProps) {
 
       <PositionLine position={position} currency={currency} />
 
-      <PhotosSection
-        photos={photos}
-        pendingIds={photoAdd.pendingIds}
-        onAdd={photoAdd.add}
-        // The preview opens in Phase 3
-        onOpen={() => {}}
-      />
+      {/* The wrapper's top edge is the room the content above leaves */}
+      <View onLayout={(e) => setAboveHeight(e.nativeEvent.layout.y)}>
+        <PhotosSection
+          photos={photos}
+          // 0.75 is the floor; a fan that needs less is parked (plan decision Q3)
+          scale={fanScale ?? 0.75}
+          pendingIds={photoAdd.pendingIds}
+          onAdd={photoAdd.add}
+          // The preview opens in Phase 3
+          onOpen={() => {}}
+        />
+      </View>
 
       {photoAdd.failed && (
         <ConfirmDialog

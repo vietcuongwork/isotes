@@ -81,7 +81,7 @@ name: expense-photos
 - tapOn: "Cancel"
 - assertVisible: "Add a photo"
 
-# Choose from library, pick receipt-1.jpg (cell at 50%,44% of the grid, T3)
+# Choose from library, pick receipt-1.jpg (cell at 50%,44%, T3); the multi-select picker needs Done (90%,16%)
 - tapOn: "Add a photo"
 - tapOn: "Choose from library"
 - extendedWaitUntil:
@@ -89,12 +89,33 @@ name: expense-photos
     timeout: 10000
 - tapOn:
     point: "50%,44%"
+- tapOn:
+    point: "90%,16%"
 # The card replaces the dashed block
 - extendedWaitUntil:
     visible: "Photo 1 of 1, opens it"
     timeout: 15000
-- assertNotVisible: "Add a photo"
 - takeScreenshot: card
+
+# Phase 2: the chip adds two more at once, receipt-2.jpg (16%,44%) then receipt-3.jpg (84%,29%)
+- assertVisible: "(?i)photos · 1 of 3"
+- tapOn: "Add a photo"
+- tapOn: "Choose from library"
+- extendedWaitUntil:
+    visible: "Photos"
+    timeout: 10000
+- tapOn:
+    point: "16%,44%"
+- tapOn:
+    point: "84%,29%"
+- tapOn:
+    point: "90%,16%"
+- extendedWaitUntil:
+    visible: "Photo 3 of 3, opens it"
+    timeout: 15000
+- assertVisible: "(?i)photos · 3 of 3"
+- assertNotVisible: "Add a photo"
+- takeScreenshot: fan
 
 # Relaunch (a cold start lands on Welcome): reopen the trip, the expense, and the photo is still there (criterion 12)
 - stopApp
@@ -109,5 +130,5 @@ name: expense-photos
     timeout: 10000
 - tapOn: "Receipt test, You paid, ¥24,800.*"
 - extendedWaitUntil:
-    visible: "Photo 1 of 1, opens it"
+    visible: "Photo 1 of 3, opens it"
     timeout: 10000
