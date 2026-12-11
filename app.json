@@ -51,14 +51,15 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "isotes reads payment QR codes with your camera.",
+          "cameraPermission": "isotes uses your camera to scan payment QR codes and photograph receipts.",
           "recordAudioAndroid": false
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "isotes reads a payment QR from a photo you pick."
+          "photosPermission": "isotes uses your photos to read payment QR codes and attach receipts.",
+          "cameraPermission": "isotes uses your camera to scan payment QR codes and photograph receipts."
         }
       ]
     ],
