@@ -1,4 +1,6 @@
 import Avatar from "@/components/Avatar";
+import PaymentQrAddRow from "@/components/paymentQr/PaymentQrAddRow";
+import PaymentQrTile from "@/components/paymentQr/PaymentQrTile";
 import PaymentHistoryRow from "@/components/paymentHistory/PaymentHistoryRow";
 import SquareBadge from "@/components/paymentHistory/SquareBadge";
 import BalanceBar from "@/features/balance/components/BalanceBar";
@@ -31,6 +33,8 @@ interface PersonBalanceRowProps {
   onSeeAllPayments: () => void;
   onRecordPayment: () => void;
   onEditPayment: (row: PaymentRowView) => void;
+  onAddQr: () => void;
+  onOpenQr: () => void;
 }
 
 // Copied from PersonRow, not imported: features don't import each other (ADR 0018)
@@ -50,6 +54,8 @@ export default function PersonBalanceRow(props: PersonBalanceRowProps) {
     onSeeAllPayments,
     onRecordPayment,
     onEditPayment,
+    onAddQr,
+    onOpenQr,
   } = props;
   const reduceMotion = useReducedMotion();
   const { member, history } = row;
@@ -110,6 +116,16 @@ export default function PersonBalanceRow(props: PersonBalanceRowProps) {
           <Text className="text-ink-500 text-caption" style={tabularNums}>
             {row.detail}
           </Text>
+          {member.paymentQr ? (
+            <PaymentQrTile
+              variant="link"
+              member={member}
+              text={member.paymentQr}
+              onPress={onOpenQr}
+            />
+          ) : (
+            <PaymentQrAddRow variant="link" member={member} onPress={onAddQr} />
+          )}
           {/* //NOTE - no token for the 44pt touch target, falling back to h-[44px] */}
           <Pressable
             accessibilityRole="link"

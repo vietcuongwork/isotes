@@ -1,6 +1,7 @@
 import {
   transformExpenseRevisionRow,
   transformExpenseRow,
+  transformMemberRow,
   transformPaymentRow,
 } from "../transforms";
 
@@ -173,5 +174,25 @@ describe("transformPaymentRow", () => {
 
   it("keeps a missing note as null", () => {
     expect(transformPaymentRow({ ...paymentRow, note: null }).note).toBeNull();
+  });
+});
+
+describe("transformMemberRow", () => {
+  const memberRow = {
+    id: "m-a",
+    tripId: "t1",
+    name: "Ana",
+    isOwner: false,
+    memberColor: "sand" as const,
+    createdAt: 1000,
+  };
+
+  it("carries the payment QR text, or null", () => {
+    expect(
+      transformMemberRow({ ...memberRow, paymentQr: "abc" }).paymentQr,
+    ).toBe("abc");
+    expect(
+      transformMemberRow({ ...memberRow, paymentQr: null }).paymentQr,
+    ).toBeNull();
   });
 });

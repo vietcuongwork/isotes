@@ -10,6 +10,7 @@ const members: Member[] = ["you", "ana", "ben"].map((id, i) => ({
   name: id,
   isOwner: id === "you",
   memberColor: "sand",
+  paymentQr: null,
   createdAt: i,
 }));
 

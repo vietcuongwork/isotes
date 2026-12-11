@@ -27,6 +27,7 @@ export interface Member {
   name: string;
   isOwner: boolean;
   memberColor: MemberColor;
+  paymentQr: string | null;
   createdAt: number;
 }
 

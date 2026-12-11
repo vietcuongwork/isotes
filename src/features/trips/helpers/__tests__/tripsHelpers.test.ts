@@ -18,6 +18,7 @@ describe("getTripCardData", () => {
     name: id,
     isOwner,
     memberColor: "sand",
+    paymentQr: null,
     createdAt: 0,
   });
   // Mai paid ¥6,000 for both, so you owe her ¥3,000

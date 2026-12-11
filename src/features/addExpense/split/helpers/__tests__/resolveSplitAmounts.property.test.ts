@@ -13,6 +13,7 @@ const toMember = (i: number): Member => ({
   name: `Member ${i}`,
   isOwner: i === 0,
   memberColor: "sand",
+  paymentQr: null,
   createdAt: 0,
 });
 

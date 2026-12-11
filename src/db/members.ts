@@ -45,6 +45,21 @@ export async function updateMember(
   }
 }
 
+export type SetMemberPaymentQrResult =
+  { kind: "updated" } | { kind: "not-found" };
+
+// text null clears it; the remove Undo writes the old text back
+export async function setMemberPaymentQr(args: {
+  id: string;
+  text: string | null;
+}): Promise<SetMemberPaymentQrResult> {
+  const { changes } = await db
+    .update(members)
+    .set({ paymentQr: args.text })
+    .where(eq(members.id, args.id));
+  return changes === 0 ? { kind: "not-found" } : { kind: "updated" };
+}
+
 export type DeleteMemberResult =
   { kind: "removed"; member: Member } | { kind: "not-found" };
 

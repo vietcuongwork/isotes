@@ -16,6 +16,7 @@ const person = (id: string, isOwner = false): Member => ({
   name: id,
   isOwner,
   memberColor: "sand",
+  paymentQr: null,
   createdAt: 100,
 });
 const split = (memberId: string, individualAmount: number): Split => ({
