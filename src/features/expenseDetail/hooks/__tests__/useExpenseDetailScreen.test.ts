@@ -14,6 +14,7 @@ jest.mock("expo-router", () => ({
   useLocalSearchParams: jest.fn(),
 }));
 jest.mock("@/db/expenses", () => ({ deleteExpense: jest.fn() }));
+jest.mock("@/db/expensePhotos", () => ({ getPhotosByTripId: jest.fn() }));
 jest.mock("@/db/expenseRevisions", () => ({
   getRevisionCountsByTripId: jest.fn(),
 }));

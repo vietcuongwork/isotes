@@ -1,5 +1,6 @@
 import {
   transformExpenseRevisionRow,
+  transformExpensePhotoRow,
   transformExpenseRow,
   transformMemberRow,
   transformPaymentRow,
@@ -194,5 +195,19 @@ describe("transformMemberRow", () => {
     expect(
       transformMemberRow({ ...memberRow, paymentQr: null }).paymentQr,
     ).toBeNull();
+  });
+});
+
+describe("transformExpensePhotoRow", () => {
+  it("keeps the four app fields and drops createdAt", () => {
+    expect(
+      transformExpensePhotoRow({
+        id: "p1",
+        expenseId: "e1",
+        position: 2,
+        fileName: "p1.jpg",
+        createdAt: 1700000000,
+      }),
+    ).toEqual({ id: "p1", expenseId: "e1", position: 2, fileName: "p1.jpg" });
   });
 });

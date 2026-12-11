@@ -9,11 +9,15 @@ import PagerPill from "@/features/expenseDetail/components/PagerPill";
 import SplitSheet from "@/features/expenseDetail/components/SplitSheet";
 import useExpenseDetailScreen from "@/features/expenseDetail/hooks/useExpenseDetailScreen";
 import { colors } from "@/themes/color";
+import { ExpensePhoto } from "@/types/TExpensePhoto";
 import { formatDisplayAmount } from "@/utils/currency";
 import { router } from "expo-router";
 import { Trash2 } from "lucide-react-native";
 import { FlatList, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+
+// A stable empty list, so a page without photos keeps the same prop between renders
+const NO_PHOTOS: ExpensePhoto[] = [];
 
 export default function ExpenseDetailScreen() {
   const {
@@ -30,6 +34,7 @@ export default function ExpenseDetailScreen() {
     listStartIndex,
     justEditedId,
     revisionCounts,
+    photosByExpense,
     isHistoryOpen,
     setIsHistoryOpen,
     isSplitOpen,
@@ -86,6 +91,7 @@ export default function ExpenseDetailScreen() {
                   onOpenSplit={() => setIsSplitOpen(true)}
                   editCount={revisionCounts.get(item.id) ?? 0}
                   onOpenHistory={() => setIsHistoryOpen(true)}
+                  photos={photosByExpense.get(item.id) ?? NO_PHOTOS}
                 />
               </View>
             )}

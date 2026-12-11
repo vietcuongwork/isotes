@@ -1,7 +1,9 @@
+import { getPhotosByTripId } from "@/db/expensePhotos";
 import { getRevisionCountsByTripId } from "@/db/expenseRevisions";
 import { deleteExpense } from "@/db/expenses";
 import { getDraftFromExpense } from "@/domain/expenseDraft";
 import { getOwnerId } from "@/domain/memberHelpers";
+import { transformExpensePhotoRow } from "@/domain/transforms";
 import {
   getIndexAfterDelete,
   getPagerState,
@@ -9,6 +11,7 @@ import {
 } from "@/features/expenseDetail/helpers/expenseDetailHelpers";
 import { useExpenseSheetStore } from "@/stores/useExpenseSheetStore";
 import { motion } from "@/themes/motion";
+import { ExpensePhoto } from "@/types/TExpensePhoto";
 import { useLiveQuery } from "drizzle-orm/expo-sqlite";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -52,6 +55,17 @@ export default function useExpenseDetailScreen() {
     () => new Map(countRows.map((row) => [row.expenseId, row.count])),
     [countRows],
   );
+
+  // One live query per concern, so a photo write doesn't re-run the revision counts (ADR 0005)
+  const { data: photoRows } = useLiveQuery(getPhotosByTripId(tripId), [tripId]);
+  const photosByExpense = useMemo(() => {
+    const map = new Map<string, ExpensePhoto[]>();
+    for (const row of photoRows) {
+      const photo = transformExpensePhotoRow(row);
+      map.set(photo.expenseId, [...(map.get(photo.expenseId) ?? []), photo]);
+    }
+    return map;
+  }, [photoRows]);
 
   const ownerId = getOwnerId(members);
   const current = expenses.findIndex((e) => e.id === shownId);
@@ -166,6 +180,7 @@ export default function useExpenseDetailScreen() {
     listStartIndex,
     justEditedId,
     revisionCounts,
+    photosByExpense,
     isHistoryOpen,
     setIsHistoryOpen,
     isSplitOpen,

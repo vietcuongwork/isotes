@@ -1,0 +1,113 @@
+# Run and tree-read commands: ../SKILL.md "Drive" (one driver per session).
+appId: com.anonymous.isotes
+name: expense-photos
+---
+# Cold start: only a relaunch leaves a trip screen for the start screen.
+- launchApp
+# The first bundle after a Metro restart takes up to 60 s; launchApp returns on a blank page.
+- extendedWaitUntil:
+    visible: "Start your first trip"
+    timeout: 60000
+- evalScript: ${const p = (n) => String(n).padStart(2, '0'); const d = new Date(); output.tripName = 'Flow expense-photos ' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes())}
+
+# Create the flow's own trip, in JPY
+- tapOn: "Start your first trip"
+- tapOn: "Kyoto in spring"
+- inputText: ${output.tripName}
+# Return: name → note → opens the currency sheet, which drops the keyboard.
+# (hideKeyboard's tap outside lands on the currency button instead.)
+- pressKey: Enter
+- pressKey: Enter
+# Search finds JPY by its code; a row tap picks it and closes the sheet
+- tapOn: "Search currencies"
+- inputText: "jpy"
+- tapOn: "Japanese Yen, JPY, ¥"
+- assertVisible: "Currency, Japanese Yen, JPY"
+- tapOn: "Create trip"
+
+# Lands on the new trip's expense tab
+- extendedWaitUntil:
+    visible:
+      text: "Expenses, tab, 1 of 3"
+      selected: true
+    timeout: 5000
+- assertVisible: ${output.tripName}
+
+# Add "Receipt test", 24,800, paid by You, split equally with two added people
+- tapOn: "Add expense"
+# The amount field has no label; its placeholder "0" is the selector.
+- tapOn: "0"
+- extendedWaitUntil:
+    visible:
+      id: "number-pad"
+    timeout: 3000
+- inputText: "24800"
+- tapOn: "Done"
+- assertVisible: "24,800"
+- tapOn: "What was it for\\?"
+- inputText: "Receipt test"
+- pressKey: Enter
+- tapOn: "You paid"
+- tapOn: "Add person"
+- tapOn: "Their name"
+- inputText: "Ana"
+- pressKey: Enter
+- tapOn: "Add to trip"
+- tapOn: "Add person"
+- tapOn: "Their name"
+- inputText: "Ben"
+- pressKey: Enter
+- tapOn: "Add to trip"
+- tapOn: "Y, You"
+- tapOn:
+    id: "sheet-close"
+- tapOn: "Save expense"
+- extendedWaitUntil:
+    visible: "Receipt test, You paid, ¥24,800.*"
+    timeout: 5000
+
+# Open its detail page: the empty photos block shows (criterion 1)
+- tapOn: "Receipt test, You paid, ¥24,800.*"
+- extendedWaitUntil:
+    visible: "Add a photo"
+    timeout: 5000
+
+# The action sheet; Cancel adds nothing
+- tapOn: "Add a photo"
+- extendedWaitUntil:
+    visible: "Choose from library"
+    timeout: 5000
+- assertVisible: "Take photo"
+- tapOn: "Cancel"
+- assertVisible: "Add a photo"
+
+# Choose from library, pick receipt-1.jpg (cell at 50%,44% of the grid, T3)
+- tapOn: "Add a photo"
+- tapOn: "Choose from library"
+- extendedWaitUntil:
+    visible: "Photos"
+    timeout: 10000
+- tapOn:
+    point: "50%,44%"
+# The card replaces the dashed block
+- extendedWaitUntil:
+    visible: "Photo 1 of 1, opens it"
+    timeout: 15000
+- assertNotVisible: "Add a photo"
+- takeScreenshot: card
+
+# Relaunch (a cold start lands on Welcome): reopen the trip, the expense, and the photo is still there (criterion 12)
+- stopApp
+- launchApp
+- tapOn: "I've used it before"
+- extendedWaitUntil:
+    visible: "Your trips"
+    timeout: 60000
+- tapOn: "Flow expense-photos.*"
+- extendedWaitUntil:
+    visible: "Receipt test, You paid, ¥24,800.*"
+    timeout: 10000
+- tapOn: "Receipt test, You paid, ¥24,800.*"
+- extendedWaitUntil:
+    visible: "Photo 1 of 1, opens it"
+    timeout: 10000

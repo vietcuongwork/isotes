@@ -1,5 +1,6 @@
 import {
   ExchangeRateRow,
+  ExpensePhotoRow,
   ExpenseRevisionRow,
   ExpenseRow,
   ExpenseSplitRow,
@@ -12,6 +13,7 @@ import { CURRENCY_OPTIONS, US_DOLLAR } from "@/domain/currencies";
 import { Trip } from "@/types/TCreateTrip";
 import { ExchangeRate } from "@/types/TExchangeRate";
 import { Expense, ExpensePaid, Member } from "@/types/TExpense";
+import { ExpensePhoto } from "@/types/TExpensePhoto";
 import {
   ExpenseRevision,
   expenseSnapshotSchema,
@@ -104,6 +106,15 @@ export function transformExpenseRevisionRow(
     expenseId: row.expenseId,
     createdAt: row.createdAt,
     snapshot: parsed.data,
+  };
+}
+
+export function transformExpensePhotoRow(row: ExpensePhotoRow): ExpensePhoto {
+  return {
+    id: row.id,
+    expenseId: row.expenseId,
+    position: row.position,
+    fileName: row.fileName,
   };
 }
 

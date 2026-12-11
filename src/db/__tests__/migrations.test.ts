@@ -5,7 +5,7 @@ import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import fs from "node:fs";
 import path from "node:path";
 
-import { members, trips } from "../schema";
+import { expensePhotos, members, trips } from "../schema";
 import { uniqueViolationTarget } from "../sqliteErrors";
 
 const MIGRATIONS_FOLDER = path.resolve(__dirname, "../../../drizzle");
@@ -156,5 +156,38 @@ describe("payments migration", () => {
     expect(count("expenses")).toEqual({ n: 1 });
     expect(count("expense_splits")).toEqual({ n: 2 });
     expect(count("payments")).toEqual({ n: 0 });
+  });
+});
+
+describe("expense_photos", () => {
+  it("stores a photo row and reads it back, indexed by expense", () => {
+    const { sqlite, db } = freshDb();
+    sqlite.exec(
+      "INSERT INTO trips (id, name, currency_code) VALUES ('t1', 'Trip', 'JPY')",
+    );
+    sqlite.exec(
+      "INSERT INTO members (id, trip_id, name, member_color) VALUES ('m1', 't1', 'Mai', 'sand')",
+    );
+    sqlite.exec(
+      "INSERT INTO expenses (id, trip_id, paid_by_member_id, amount, activity_id, date, split_method) VALUES ('e1', 't1', 'm1', 1000, 'food', '2026-12-01', 'equally')",
+    );
+
+    db.insert(expensePhotos)
+      .values({ id: "p1", expenseId: "e1", position: 0, fileName: "p1.jpg" })
+      .run();
+
+    expect(db.select().from(expensePhotos).all()).toEqual([
+      expect.objectContaining({
+        id: "p1",
+        expenseId: "e1",
+        position: 0,
+        fileName: "p1.jpg",
+      }),
+    ]);
+    expect(
+      sqlite.prepare("PRAGMA index_list('expense_photos')").all(),
+    ).toContainEqual(
+      expect.objectContaining({ name: "expense_photos_expense_id_idx" }),
+    );
   });
 });

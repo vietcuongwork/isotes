@@ -155,6 +155,28 @@ export const expenseRevisions = sqliteTable(
 //NOTE - shape of a row you SELECT
 export type ExpenseRevisionRow = typeof expenseRevisions.$inferSelect;
 
+// One row per photo on an expense, up to three (Feat_expense-photos_spec)
+export const expensePhotos = sqliteTable(
+  "expense_photos",
+  {
+    id: text("id").primaryKey(),
+    expenseId: text("expense_id")
+      .notNull()
+      .references(() => expenses.id),
+    // 0 to 2 within one expense; insert and close-up keep it dense, no unique index
+    position: integer("position").notNull(),
+    // name inside Paths.document/photos, never a path
+    fileName: text("file_name").notNull(),
+    createdAt: integer("created_at")
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (t) => [index("expense_photos_expense_id_idx").on(t.expenseId)],
+);
+
+//NOTE - shape of a row you SELECT
+export type ExpensePhotoRow = typeof expensePhotos.$inferSelect;
+
 // Money recorded as moved between two members (Feat_record-payment_spec)
 export const payments = sqliteTable("payments", {
   id: text("id").primaryKey(),

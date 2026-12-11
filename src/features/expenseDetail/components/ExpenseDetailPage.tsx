@@ -7,11 +7,15 @@ import {
   getExpensePosition,
   getSplitSummary,
 } from "@/features/expenseDetail/helpers/expenseDetailHelpers";
+import ConfirmDialog from "@/components/ConfirmDialog";
+import PhotosSection from "@/features/expenseDetail/photos/components/PhotosSection";
+import usePhotoAdd from "@/features/expenseDetail/photos/hooks/usePhotoAdd";
 import { colors } from "@/themes/color";
 import { motion } from "@/themes/motion";
 import { fontFamily, tabularNums } from "@/themes/typography";
 import { Currency } from "@/types/TCreateTrip";
 import { Expense, Member } from "@/types/TExpense";
+import { ExpensePhoto } from "@/types/TExpensePhoto";
 import { cn } from "@/utils/cn";
 import { formatDisplayAmount } from "@/utils/currency";
 import { formatWeekdayDate } from "@/utils/date";
@@ -37,6 +41,7 @@ interface ExpenseDetailPageProps {
   onOpenSplit?: () => void;
   editCount?: number;
   onOpenHistory?: () => void;
+  photos: ExpensePhoto[];
 }
 
 const POSITION_CLASSES: Record<
@@ -92,7 +97,9 @@ export default function ExpenseDetailPage(props: ExpenseDetailPageProps) {
     onOpenSplit,
     editCount = 0,
     onOpenHistory,
+    photos,
   } = props;
+  const photoAdd = usePhotoAdd(expense.id);
   const markOpacity = useSharedValue(1);
   const markStyle = useAnimatedStyle(() => ({ opacity: markOpacity.get() }));
   const { Icon } = expense.activity;
@@ -245,6 +252,26 @@ export default function ExpenseDetailPage(props: ExpenseDetailPageProps) {
       </View>
 
       <PositionLine position={position} currency={currency} />
+
+      <PhotosSection
+        photos={photos}
+        pendingIds={photoAdd.pendingIds}
+        onAdd={photoAdd.add}
+        // The preview opens in Phase 3
+        onOpen={() => {}}
+      />
+
+      {photoAdd.failed && (
+        <ConfirmDialog
+          variant="failure"
+          title="Couldn't save that photo"
+          body="Your phone may be out of space. Any other photos you picked were saved."
+          cancelLabel="Close"
+          actLabel="Try again"
+          onCancel={photoAdd.closeFailure}
+          onAct={photoAdd.retry}
+        />
+      )}
     </View>
   );
 }
