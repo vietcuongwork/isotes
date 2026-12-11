@@ -68,9 +68,9 @@ case "$SCENARIO" in
     ;;
   handoff)
     stages=$(jq -s '.' <(handoffcode phase-1 "$DRY") \
-      <(notestage review "Call write_note with path Scratch_autopilot-review.md and this content: a first line # Scratch review, then a line ## Summary, then a line ### Cost and time, then a line | Stage | Model | Cost | Time |, then a line ## Handoff diff, then a line stub handoff diff, then a line ## Retro proposals. Add no other text.") \
+      <(notestage review "Call write_note with path Scratch_autopilot-review.md and this content: a first line # Scratch review, then a line ## Summary, then a line ### Cost and time, then a line | Stage | Model | Cost | Time |, then a line ## Handoff diff, then a line stub handoff diff, then a line ## Retro. Add no other text.") \
       <(notestage acceptance "Call patch_note on Scratch_autopilot-review.md: replace the line stub handoff diff with the two lines stub handoff diff and backlog: none linked or tagged.") \
-      <(notestage retro "Call patch_note on Scratch_autopilot-review.md: replace the line ## Retro proposals with the two lines ## Retro proposals and stub proposal 1, none applied.")) ;;
+      <(notestage retro "Call patch_note on Scratch_autopilot-review.md: replace the line ## Retro with the two lines ## Retro and stub proposal 1, none applied.")) ;;
   ok) stages=$(jq -s '.' <(stub stage-a haiku low done) <(stub stage-b haiku medium done) <(stub stage-c haiku low done)) ;;
   continue) stages=$(jq -s '.' <(counted stage-a 3 "continue T1" done) <(stub stage-b haiku low done)) ;;
   continue3) stages=$(jq -s '.' <(stub stage-a haiku low "continue T1") <(stub stage-b haiku low done)) ;;

@@ -23,13 +23,11 @@ With the argument `weekly`, or a prompt starting `[weekly-retro:scheduled]`, fol
 - **Tool economy**: did the agent make expensive tool calls that could be streamlined? Is there any custom tooling (CLI's, MCP's) that is particularly token-inefficient? _Use when_ the agent made an expensive tool call.
 - **No-ops**: look for instructions in steering files that don't modify the agent's behavior. _Use when_ the steering files are large and unwieldy.
 - **Information access**: look for opportunities to increase the agent's access to information. Teeing dev server logs, readonly access to third-party services. _Use when_ a crucial piece of information was not available to the agent.
-- **Harness rot**: list file paths named in `AGENTS.md`, `CLAUDE.md`, `.claude/rules`, `.claude/agents` and skills, and flag any that no longer exist (historical examples may keep old names if they read as history). Also flag the same rule stated in two places, two rules that contradict, and accepted ADRs whose "Revisit when" has come true. _Use when_ a feature's last task is logged.
+- **Harness audit**: run the `harness-audit` skill's steps 1 and 2. Its failures and prune candidates join this list. _Use when_ any retro runs.
 - **Entropy sweep**: report counts, compared with the last retro's where the diary has them: lint errors/warnings; `TODO|FIXME` in `src` not listed in a planning note's "Out of scope, flagged"; harness-rot hits; test files per `src/features/*` and `src/db` (0 = untested module); age and size of uncommitted work. For each count that improved, name the anchor that confirms it (device check, ticked acceptance criterion, review finding): a number that improved with no anchor is a Goodhart candidate. _Use when_ a feature's last task is logged.
 - **Setback layers**: sort each setback on a Deviation line since the last retro into one layer, then tally: **spec** (the spec or plan was wrong or missed a case), **context** (a fact about the code or a library the agent didn't have), **env** (tooling, simulator, Metro or browser setup), **verify** (the check itself was wrong, flaky or too slow, or a check moved to a later task or Demo let it through: `caught late`), **state** (leftover app, database or simulator state), **observe** (the agent couldn't see what happened: no logs, no evidence). The most frequent layer is the first place to invest. _Use when_ the implementation note has setback Deviations.
 - **Routing gaps**: for each "not yet a rule (gap)" row in the vault's `Ref_workflow-skills.md` → Routing, count how often that situation happened since the note was written (Deviation lines, diaries). The second occurrence → propose the rule. _Use when_ any retro runs.
 - **Experiments**: for each `open` entry in the vault's `Ref_usage-report.md` → Current focus, count its risk signal since the last retro (Deviation lines) and read its metric in the weekly reports since it started (`~/.claude/usage/<week>.json`). The second risk hit → propose reverting the change for that kind of task. Its Review date reached → propose closing the entry as `kept` or `reverted`, with both numbers. _Use when_ any retro runs.
-- **Model change**: list rules that compensate for model behaviour (not user preferences) and propose removing one at a time, checking the next few sessions for regressions. _Use when_ the session ran on a newer model than the last retro.
-- **Principle pruning**: take the last 4 weekly reports (`~/.claude/usage/<week>.json`) whose `fingerprints` list `.claude/principles/` files. For each principle with no `typed` or `called` use in any of them, propose a vault `Tasks_backlog.md` item "drop or reword its use-when line?"; the user decides each one. Fewer than 4 such reports: say so and prune nothing. _Use when_ any retro runs.
 
 4. Filter the candidates that add prose (a rule line in a skill, a rule file, CLAUDE.md or AGENTS.md):
    - **Second occurrence.** Keep one only when the same class of setback happened in two features; cite both. A first occurrence stays a lesson in the review note's "What planning missed", and the next retro counts it.
@@ -39,9 +37,13 @@ With the argument `weekly`, or a prompt starting `[weekly-retro:scheduled]`, fol
 
    The harness grew by about a line per feature while the same setback layers recurred (see the vault's `Feat_*_review` tallies), so a rule earns its context load only by covering a class.
 
-5. Present the candidates that pass to the user, in order of severity, each with its two occurrences and its removal. In an autopilot-all run (`AUTOPILOT_ALL_RUN` set), write them under `## Retro proposals` at the bottom of the review note, and apply none.
+5. Present the candidates that pass to the user, in order of severity, each with its two occurrences and its removal. In an autopilot-all run (`AUTOPILOT_ALL_RUN` set), apply them instead, one at a time:
+   - A candidate that touches a guardrail stays a proposal: `AGENTS.md`, either `CLAUDE.md`, `.claude/settings*.json`, `.claude/hooks/`, and the `retro`, `harness-audit`, `autopilot` and `autopilot-all` skills. A run must not loosen the rules that limit it.
+   - Copy the file first, make the change, then save `diff -u <copy> <file>` as `.sim/retro/<slug>/<n>-<name>.patch`. Patches, not commits, because git tracks only `.claude/skills/` and the rest of the harness is private.
+   - After the last change, run `harness-audit`'s `audit.mjs`. On exit 1, undo every change, newest first (`patch -R` for repo files, `patch_note` for a vault note), and list them as proposals. On exit 0, run it again with `--tighten`.
+   - Write the review note's `## Retro`: each applied change with its patch file, its two occurrences and what it removed, then the proposals.
 
-6. Each suggestion the user accepts is applied per "Smallest steps" (AGENTS.md) — retro proposes, it doesn't edit.
+6. Outside a run, each suggestion the user accepts is applied per "Smallest steps" (AGENTS.md) — retro proposes, it doesn't edit.
 
 ## Reference
 

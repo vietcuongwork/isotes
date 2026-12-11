@@ -5,8 +5,9 @@ Read this when the environment variable `AUTOPILOT_ALL_RUN` is set. It means a `
 ## A hand-back becomes a decision or a park
 
 - **Decide.** A choice that is reversible and in scope gets the answer in the planning note's "Autopilot decisions" table, else the option you would recommend. Log it on the task's Q&A line as `Q (decided) … → A …`.
-- **Park.** A spec rewording, a frozen target (a Verify line, criterion or test assertion that looks wrong), a backlog tick or a descope is not yours to change. Mark the criterion `pending your call`, leave the Verify line as written, and append a `park <what, task>` line to the run log (`$AUTOPILOT_ALL_RUN/log`). Then go on with the next task.
-- **Board checks.** When the stage can't open the canvas, a board check that compared against the task's Facts values is done: its Verify line says `board not read, Facts values`, it opens no Open check, and the review lists it under "Checks not shown". Two runs parked three board checks each as Open checks, which kept `deferred.sh --final` from passing.
+- **Apply.** A spec rewording, a new design token (its `DESIGN.md` line and theme line) and a backlog line are yours: make the change and log it on the task's Q&A line as `Q (decided) … → A …`. The review lists each one under "Decided by rule".
+- **Park.** A frozen target (a Verify line, criterion or test assertion that looks wrong) or a descope is not yours to change: either one can turn a failure into a pass. Mark the criterion `pending your call`, leave the Verify line as written, and append a `park <what, task>` line to the run log (`$AUTOPILOT_ALL_RUN/log`). Then go on with the next task.
+- **Board checks.** When the stage can't open the canvas, a board check that compared against the task's Look values is done: its Verify line says `board not read, Look values`, it opens no Open check, and the review lists it under "Checks not shown". Two runs parked three board checks each as Open checks, which kept `deferred.sh --final` from passing.
 
 ## A stuck task
 
