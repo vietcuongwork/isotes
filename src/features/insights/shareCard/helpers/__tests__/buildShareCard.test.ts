@@ -20,6 +20,7 @@ function makeMember(id: string, name: string, createdAt: number): Member {
     name,
     isOwner: false,
     memberColor: "periwinkle",
+    paymentQr: null,
     createdAt,
   };
 }

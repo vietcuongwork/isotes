@@ -58,6 +58,8 @@ export const members = sqliteTable(
         "teal",
       ],
     }).notNull(),
+    // the text inside the member's payment QR; isotes draws the code from it
+    paymentQr: text("payment_qr"),
     createdAt: integer("created_at")
       .notNull()
       .default(sql`(unixepoch())`),

@@ -79,6 +79,7 @@ describe("buildInsightsView", () => {
       name: "You",
       isOwner: true,
       memberColor: "periwinkle",
+      paymentQr: null,
       createdAt: 1,
     };
     const food = {

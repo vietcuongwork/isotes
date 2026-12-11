@@ -237,6 +237,7 @@ describe("getSplitSheet", () => {
     name,
     isOwner,
     memberColor,
+    paymentQr: null,
     createdAt: 0,
   });
   const members = [

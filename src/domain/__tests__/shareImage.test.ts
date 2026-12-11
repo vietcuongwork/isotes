@@ -1,8 +1,8 @@
 import {
   guardInFlight,
-  shareInsightsImage,
+  shareImage,
   type ShareSteps,
-} from "@/features/insights/shareCard/helpers/shareInsightsImage";
+} from "@/domain/shareImage";
 
 const BYTES = new Uint8Array([1, 2, 3]);
 
@@ -26,10 +26,10 @@ function makeSteps(overrides: Partial<ShareSteps> = {}) {
   return { steps, calls };
 }
 
-describe("shareInsightsImage", () => {
+describe("shareImage", () => {
   it("runs render, write and share once each, in order", async () => {
     const { steps, calls } = makeSteps();
-    await expect(shareInsightsImage(steps)).resolves.toBe("shared");
+    await expect(shareImage(steps)).resolves.toBe("shared");
     expect(calls).toEqual(["render", "write", "share"]);
     expect(steps.write).toHaveBeenCalledWith(BYTES);
     expect(steps.share).toHaveBeenCalledWith("file:///cache/insights-1.png");
@@ -41,7 +41,7 @@ describe("shareInsightsImage", () => {
         throw new Error("render");
       }),
     });
-    await expect(shareInsightsImage(steps)).resolves.toBe("failed");
+    await expect(shareImage(steps)).resolves.toBe("failed");
     expect(steps.write).not.toHaveBeenCalled();
     expect(steps.share).not.toHaveBeenCalled();
   });
@@ -52,7 +52,7 @@ describe("shareInsightsImage", () => {
         throw new Error("write");
       }),
     });
-    await expect(shareInsightsImage(steps)).resolves.toBe("failed");
+    await expect(shareImage(steps)).resolves.toBe("failed");
     expect(steps.share).not.toHaveBeenCalled();
   });
 
@@ -62,7 +62,7 @@ describe("shareInsightsImage", () => {
         throw new Error("share");
       }),
     });
-    await expect(shareInsightsImage(steps)).resolves.toBe("failed");
+    await expect(shareImage(steps)).resolves.toBe("failed");
   });
 
   it("returns cancelled after render without writing or sharing", async () => {
@@ -74,7 +74,7 @@ describe("shareInsightsImage", () => {
       }),
       isCancelled: () => cancelled,
     });
-    await expect(shareInsightsImage(steps)).resolves.toBe("cancelled");
+    await expect(shareImage(steps)).resolves.toBe("cancelled");
     expect(steps.write).not.toHaveBeenCalled();
     expect(steps.share).not.toHaveBeenCalled();
   });
@@ -88,7 +88,7 @@ describe("shareInsightsImage", () => {
       }),
       isCancelled: () => cancelled,
     });
-    await expect(shareInsightsImage(steps)).resolves.toBe("cancelled");
+    await expect(shareImage(steps)).resolves.toBe("cancelled");
     expect(steps.share).not.toHaveBeenCalled();
   });
 });

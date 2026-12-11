@@ -12,6 +12,7 @@ const person = (id: string): Member => ({
   name: id,
   isOwner: false,
   memberColor: "sand",
+  paymentQr: null,
   createdAt: 100,
 });
 

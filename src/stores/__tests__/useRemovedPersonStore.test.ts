@@ -7,6 +7,7 @@ const hoa: Member = {
   name: "Hoa",
   isOwner: false,
   memberColor: "sky",
+  paymentQr: null,
   createdAt: 100,
 };
 

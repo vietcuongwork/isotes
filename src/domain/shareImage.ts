@@ -7,9 +7,7 @@ export interface ShareSteps {
   isCancelled: () => boolean;
 }
 
-export async function shareInsightsImage(
-  steps: ShareSteps,
-): Promise<ShareResult> {
+export async function shareImage(steps: ShareSteps): Promise<ShareResult> {
   try {
     const bytes = await steps.render();
     if (steps.isCancelled()) return "cancelled";
@@ -18,7 +16,7 @@ export async function shareInsightsImage(
     await steps.share(uri);
     return "shared";
   } catch (error) {
-    if (__DEV__) console.error("[shareInsightsImage] failed", error);
+    if (__DEV__) console.error("[shareImage] failed", error);
     return "failed";
   }
 }

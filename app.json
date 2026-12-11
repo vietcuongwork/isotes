@@ -47,7 +47,20 @@
         }
       ],
       "expo-sqlite",
-      "expo-localization"
+      "expo-localization",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "isotes reads payment QR codes with your camera.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "isotes reads a payment QR from a photo you pick."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

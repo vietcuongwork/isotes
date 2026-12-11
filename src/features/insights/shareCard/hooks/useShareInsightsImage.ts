@@ -1,9 +1,6 @@
 import { type ShareCardModel } from "@/features/insights/shareCard/helpers/buildShareCard";
 import { drawShareCard } from "@/features/insights/shareCard/helpers/drawShareCard";
-import {
-  guardInFlight,
-  shareInsightsImage,
-} from "@/features/insights/shareCard/helpers/shareInsightsImage";
+import { guardInFlight, shareImage } from "@/domain/shareImage";
 import { useFonts, useImage } from "@shopify/react-native-skia";
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
@@ -52,7 +49,7 @@ export function useShareInsightsImage(args: UseShareInsightsImageArgs) {
       guardInFlight(async () => {
         setBuilding(true);
         try {
-          const result = await shareInsightsImage({
+          const result = await shareImage({
             render: async () => {
               const current = latest.current;
               if (!current.fonts || !current.happy || !current.sleeping) {

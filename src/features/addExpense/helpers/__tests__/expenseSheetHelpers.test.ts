@@ -21,6 +21,7 @@ function member(id: string, isOwner = false): Member {
     name: id,
     isOwner,
     memberColor: "sand",
+    paymentQr: null,
     createdAt: 0,
   };
 }

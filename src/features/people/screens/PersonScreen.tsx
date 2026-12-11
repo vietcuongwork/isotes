@@ -1,9 +1,14 @@
 import Avatar from "@/components/Avatar";
 import BackButton from "@/components/BackButton";
+import PaymentQrPreviewSheet from "@/components/paymentQr/PaymentQrPreviewSheet";
+import PaymentQrSection from "@/components/paymentQr/PaymentQrSection";
+import PaymentQrView from "@/components/paymentQr/PaymentQrView";
+import usePaymentQrFlow from "@/components/paymentQr/usePaymentQrFlow";
 import PersonBottomSheet from "@/components/person/PersonBottomSheet";
 import PersonPaymentsSection from "@/features/people/components/PersonPaymentsSection";
 import Raven from "@/components/Raven";
 import RecordPaymentSheet from "@/components/paymentSheet/RecordPaymentSheet";
+import UndoToast from "@/components/UndoToast";
 import { getPaymentEditMode } from "@/domain/paymentEditMode";
 import { PaymentRowView } from "@/domain/paymentHistoryView";
 import { PaymentSheetMode } from "@/types/TPayment";
@@ -140,6 +145,7 @@ export default function PersonScreen() {
   } = usePersonScreen();
   const [isEditOpen, setEditOpen] = useState(false);
   const [sheetMode, setSheetMode] = useState<PaymentSheetMode | null>(null);
+  const qr = usePaymentQrFlow();
   const scrollRef = useRef<ScrollView>(null);
   const hasScrolledRef = useRef(false);
 
@@ -228,6 +234,11 @@ export default function PersonScreen() {
           className="flex-1"
           contentContainerClassName="px-space-5 pb-space-8 pt-space-6"
         >
+          <PaymentQrSection
+            member={person}
+            onAdd={() => qr.add(person)}
+            onOpen={() => qr.open(person)}
+          />
           <PersonPaymentsSection
             history={history}
             onLayout={handlePaymentsLayout}
@@ -261,6 +272,14 @@ export default function PersonScreen() {
             onRemove={handleRemove}
           />
         )}
+
+        {qr.toast && (
+          <UndoToast
+            key={qr.toast.memberId}
+            message={qr.toast.message}
+            onUndo={qr.undo}
+          />
+        )}
       </SafeAreaView>
       <RecordPaymentSheet
         visible={sheetMode !== null}
@@ -270,6 +289,28 @@ export default function PersonScreen() {
         nets={[]}
         onClose={() => setSheetMode(null)}
       />
+      {qr.step.kind === "preview" && (
+        <PaymentQrPreviewSheet
+          visible={qr.visible}
+          member={qr.step.member}
+          result={qr.step.result}
+          mode={qr.step.mode}
+          onSave={qr.save}
+          onChooseAnother={qr.chooseAnother}
+          onClose={qr.close}
+          onAfterClose={qr.handleAfterClose}
+        />
+      )}
+      {qr.step.kind === "view" && (
+        <PaymentQrView
+          visible={qr.visible}
+          member={qr.step.member}
+          onReplace={qr.replace}
+          onRemove={qr.remove}
+          onClose={qr.close}
+          onAfterClose={qr.handleAfterClose}
+        />
+      )}
       {/* A sibling of the avatar button, not a child: touches in a Modal bubble through React parents */}
       <PersonBottomSheet
         visible={isEditOpen}
