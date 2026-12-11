@@ -176,6 +176,9 @@ export default function InsightsScreen() {
               rows={view.activities.rows}
               more={view.activities.more}
               currency={trip.currency}
+              onActivityPress={(activityId) =>
+                router.push(EXPO_ROUTER.ACTIVITY_EXPENSES(trip.id, activityId))
+              }
             />
           )}
           {view && view.kind !== "empty" && (
