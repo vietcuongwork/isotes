@@ -13,6 +13,10 @@ Read this when the environment variable `AUTOPILOT_ALL_RUN` is set. It means a `
 
 Read vault notes only with the Obsidian MCP (`search_notes`, `read_note`), including notes of other features. A shell `cd vault; grep` or `awk` over several notes is bulky and the auto-mode classifier often denies it.
 
+## The acceptance gate
+
+In a run, the review gate (`autopilot` Preflight, and the planning note's "`Feat_{slug}_review` `done`" blocker) is met when the review stage ended `done` in `run.json` `history`. The review note stays `in-progress` until the launching session's handoff review, so don't stop on its status.
+
 ## A stuck task
 
 - A failing Verify gets 3 fix attempts instead of 2, each reverted if it fails.
