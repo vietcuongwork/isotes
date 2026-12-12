@@ -1,4 +1,5 @@
 import { useDatabaseMigrations, useStudio } from "@/db/client";
+import { sweepOrphanPhotos } from "@/domain/photoFiles";
 import { useFonts } from "expo-font";
 import { useEffect } from "react";
 import { DarkTheme, Stack, ThemeProvider } from "expo-router";
@@ -43,6 +44,14 @@ export default function RootLayout() {
     if (__DEV__ && fontLoaded && migrationReady)
       console.log("[lifecycle] ready");
   }, [fontLoaded, migrationReady]);
+
+  // Once per launch, after the migrations, without holding up the first render
+  useEffect(() => {
+    if (!migrationReady) return;
+    sweepOrphanPhotos().catch((error) => {
+      if (__DEV__) console.warn("[photos] sweep failed", error);
+    });
+  }, [migrationReady]);
 
   if (!fontLoaded || !migrationReady) {
     return null;

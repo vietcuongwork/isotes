@@ -1,4 +1,5 @@
 import {
+  getCameraStep,
   getFanLayout,
   getFanScale,
   getPhotoSlots,
@@ -65,5 +66,16 @@ describe("getFanScale", () => {
 
   it("is null below the 0.75 floor", () => {
     expect(getFanScale(200)).toBeNull();
+  });
+});
+
+describe("getCameraStep", () => {
+  it.each([
+    [{ granted: true, canAskAgain: true }, "launch"],
+    [{ granted: true, canAskAgain: false }, "launch"],
+    [{ granted: false, canAskAgain: true }, "ask"],
+    [{ granted: false, canAskAgain: false }, "settings"],
+  ] as const)("%j goes to %s", (permission, step) => {
+    expect(getCameraStep(permission)).toBe(step);
   });
 });

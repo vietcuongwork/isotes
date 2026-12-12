@@ -311,6 +311,18 @@ export default function ExpenseDetailPage(props: ExpenseDetailPageProps) {
           onAct={photoAdd.retry}
         />
       )}
+
+      {photoAdd.cameraDenied && (
+        <ConfirmDialog
+          variant="failure"
+          title="Camera is off for isotes"
+          body="Turn it on in Settings to photograph receipts."
+          cancelLabel="Cancel"
+          actLabel="Open Settings"
+          onCancel={photoAdd.closeCameraDenied}
+          onAct={photoAdd.openSettings}
+        />
+      )}
     </View>
   );
 }

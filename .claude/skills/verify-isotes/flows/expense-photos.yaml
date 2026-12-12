@@ -174,3 +174,19 @@ name: expense-photos
 - extendedWaitUntil:
     visible: "Add a photo"
     timeout: 5000
+
+# Phase 4: two photos again, left for expense-photos-delete.yaml to delete with their expense
+- tapOn: "Add a photo"
+- tapOn: "Choose from library"
+- extendedWaitUntil:
+    visible: "Done"
+    timeout: 10000
+- tapOn:
+    point: "50%,44%"
+- tapOn:
+    point: "16%,44%"
+- tapOn:
+    point: "90%,16%"
+- extendedWaitUntil:
+    visible: "Photo 2 of 2, opens it"
+    timeout: 15000

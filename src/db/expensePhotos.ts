@@ -98,3 +98,11 @@ export async function removeExpensePhoto(
     return { kind: "removed", fileName: row.fileName };
   });
 }
+
+// Every file name any row names, for the launch sweep
+export async function getAllPhotoFileNames(): Promise<string[]> {
+  const rows = await db
+    .select({ fileName: expensePhotos.fileName })
+    .from(expensePhotos);
+  return rows.map((row) => row.fileName);
+}

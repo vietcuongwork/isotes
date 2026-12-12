@@ -1,4 +1,5 @@
 import { deleteExpense } from "@/db/expenses";
+import { deletePhotoFiles } from "@/domain/photoFiles";
 import useExpenseDetailScreen from "@/features/expenseDetail/hooks/useExpenseDetailScreen";
 import { useExpenseSheetStore } from "@/stores/useExpenseSheetStore";
 import { Expense } from "@/types/TExpense";
@@ -14,6 +15,7 @@ jest.mock("expo-router", () => ({
   useLocalSearchParams: jest.fn(),
 }));
 jest.mock("@/db/expenses", () => ({ deleteExpense: jest.fn() }));
+jest.mock("@/domain/photoFiles", () => ({ deletePhotoFiles: jest.fn() }));
 jest.mock("@/db/expensePhotos", () => ({ getPhotosByTripId: jest.fn() }));
 jest.mock("@/db/expenseRevisions", () => ({
   getRevisionCountsByTripId: jest.fn(),
@@ -106,7 +108,9 @@ describe("useExpenseDetailScreen", () => {
     jest
       .mocked(useLocalSearchParams)
       .mockReturnValue({ tripId: "t1", expenseId: "e2" });
-    jest.mocked(deleteExpense).mockResolvedValue({ kind: "deleted" });
+    jest
+      .mocked(deleteExpense)
+      .mockResolvedValue({ kind: "deleted", photoFileNames: [] });
     const { result } = await renderHook(() => useExpenseDetailScreen());
 
     await act(() => result.current.handleDelete());
@@ -119,5 +123,25 @@ describe("useExpenseDetailScreen", () => {
 
     expect(result.current.pager.label).toBe("Expense 1 of 2");
     expect(result.current.isMissing).toBe(false);
+  });
+
+  it("deletes the photo files the delete returned, and none when the expense was gone", async () => {
+    jest
+      .mocked(useLocalSearchParams)
+      .mockReturnValue({ tripId: "t1", expenseId: "e2" });
+    jest
+      .mocked(deleteExpense)
+      .mockResolvedValueOnce({ kind: "not-found" })
+      .mockResolvedValueOnce({
+        kind: "deleted",
+        photoFileNames: ["a.jpg", "b.heic"],
+      });
+    const { result } = await renderHook(() => useExpenseDetailScreen());
+
+    await act(() => result.current.handleDelete());
+    expect(deletePhotoFiles).not.toHaveBeenCalled();
+
+    await act(() => result.current.handleDelete());
+    expect(deletePhotoFiles).toHaveBeenCalledWith(["a.jpg", "b.heic"]);
   });
 });

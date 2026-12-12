@@ -57,3 +57,13 @@ export function getFanScale(room: number): number | null {
   const scale = (room - (FAN_TOP + HEADER_HEIGHT)) / FAN_BOX_HEIGHT;
   return scale >= MIN_FAN_SCALE ? scale : null;
 }
+
+// What Take photo does next: launch the camera, ask iOS for access, or send the
+// user to Settings, because iOS asks only once
+export function getCameraStep(permission: {
+  granted: boolean;
+  canAskAgain: boolean;
+}): "launch" | "ask" | "settings" {
+  if (permission.granted) return "launch";
+  return permission.canAskAgain ? "ask" : "settings";
+}

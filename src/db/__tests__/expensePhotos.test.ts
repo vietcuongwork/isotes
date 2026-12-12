@@ -5,6 +5,7 @@ import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import path from "node:path";
 
 import {
+  getAllPhotoFileNames,
   getPhotosByTripId,
   insertExpensePhoto,
   removeExpensePhoto,
@@ -180,5 +181,20 @@ describe("removeExpensePhoto", () => {
     await removeExpensePhoto("p1");
 
     expect(mockDb.select().from(schema.expenseRevisions).all()).toEqual([]);
+  });
+});
+
+describe("getAllPhotoFileNames", () => {
+  it("returns every file name any row names, across trips", async () => {
+    seedTripWithExpense("t1", "e1");
+    seedTripWithExpense("t2", "e2");
+    await insertExpensePhoto({ id: "a", expenseId: "e1", fileName: "a.jpg" });
+    await insertExpensePhoto({ id: "b", expenseId: "e2", fileName: "b.heic" });
+
+    expect((await getAllPhotoFileNames()).sort()).toEqual(["a.jpg", "b.heic"]);
+  });
+
+  it("returns an empty list with no photos", async () => {
+    expect(await getAllPhotoFileNames()).toEqual([]);
   });
 });

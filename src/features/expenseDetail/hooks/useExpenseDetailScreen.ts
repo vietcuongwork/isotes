@@ -1,6 +1,7 @@
 import { getPhotosByTripId } from "@/db/expensePhotos";
 import { getRevisionCountsByTripId } from "@/db/expenseRevisions";
 import { deleteExpense } from "@/db/expenses";
+import { deletePhotoFiles } from "@/domain/photoFiles";
 import { getDraftFromExpense } from "@/domain/expenseDraft";
 import { getOwnerId } from "@/domain/memberHelpers";
 import { transformExpensePhotoRow } from "@/domain/transforms";
@@ -113,7 +114,9 @@ export default function useExpenseDetailScreen() {
     if (next !== null) setShownId(remaining[next].id);
     try {
       const result = await deleteExpense(target.id);
-      if (__DEV__ && result.kind === "not-found") {
+      if (result.kind === "deleted") {
+        deletePhotoFiles(result.photoFileNames); // after the commit
+      } else if (__DEV__) {
         console.warn("[ExpenseDetail] expense already gone", target.id);
       }
       if (next === null) {

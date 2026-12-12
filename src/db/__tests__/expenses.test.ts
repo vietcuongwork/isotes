@@ -124,7 +124,7 @@ describe("deleteExpense", () => {
 
     const result = await deleteExpense("e-a");
 
-    expect(result).toEqual({ kind: "deleted" });
+    expect(result).toEqual({ kind: "deleted", photoFileNames: [] });
     expect(
       mockDb
         .select()
@@ -165,7 +165,7 @@ describe("deleteExpense", () => {
 
     const result = await deleteExpense("e-a");
 
-    expect(result).toEqual({ kind: "deleted" });
+    expect(result).toEqual({ kind: "deleted", photoFileNames: [] });
     expect(
       mockDb
         .select()
@@ -173,6 +173,33 @@ describe("deleteExpense", () => {
         .all()
         .map((r) => r.id),
     ).toEqual(["r3"]);
+  });
+
+  it("removes the expense's photo rows, returns their file names and keeps another expense's photo", async () => {
+    seedTrip("t1");
+    seedExpense("t1", "m-t1", "e-a", "2026-10-12", 100);
+    seedExpense("t1", "m-t1", "e-b", "2026-10-13", 200);
+    mockDb
+      .insert(schema.expensePhotos)
+      .values([
+        { id: "p1", expenseId: "e-a", position: 0, fileName: "p1.jpg" },
+        { id: "p2", expenseId: "e-a", position: 1, fileName: "p2.heic" },
+        { id: "p3", expenseId: "e-b", position: 0, fileName: "p3.jpg" },
+      ])
+      .run();
+
+    const result = await deleteExpense("e-a");
+
+    expect(result.kind).toBe("deleted");
+    if (result.kind !== "deleted") return;
+    expect([...result.photoFileNames].sort()).toEqual(["p1.jpg", "p2.heic"]);
+    expect(
+      mockDb
+        .select()
+        .from(schema.expensePhotos)
+        .all()
+        .map((r) => r.id),
+    ).toEqual(["p3"]);
   });
 
   it("returns not-found and changes no row for an unknown id", async () => {

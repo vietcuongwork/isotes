@@ -6,6 +6,8 @@ A user opens a saved expense and adds a photo to it from the camera or the photo
 
 - `ep-empty` the dashed "Add a photo" block on an expense with no photos.
 - `ep-add-library` the action sheet's "Choose from library" saves the picked photo as a card.
+- `ep-delete` deleting the expense removes its photo rows and files (`expense-photos-delete.yaml`, run after `expense-photos.yaml`).
+- `ep-camera` Take photo with camera access denied shows "Camera is off for isotes" (`expense-photos-camera.yaml`).
 - `ep-fan` the header "PHOTOS · n OF 3", the "+ Add" chip and up to three cards fanned.
 
 ## How to get to it (user POV)
@@ -34,4 +36,5 @@ Preconditions:
 - With one free slot the picker is single-select: no header, no Done.
 - The picker grid shows the newest photo last; a tap by position depends on the fixtures having been added in `make.sh`'s order.
 - Photos on a Stim simulator needs slim mode off ([[Debug_stim-slim-sim-photos]]).
-- Each run leaves its photo file in the app's `photos` folder until the launch sweep (Phase 4) exists.
+- A file no row names goes at the next launch (`[photos] swept n` in the Metro log).
+- Maestro's `launchApp` allows every permission, so the camera flow denies it with `permissions: camera: deny`. `simctl privacy revoke` is undone by that launch.

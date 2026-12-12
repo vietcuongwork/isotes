@@ -1,4 +1,6 @@
+import { getAllPhotoFileNames } from "@/db/expensePhotos";
 import { Directory, File, Paths } from "expo-file-system";
+import { getOrphanFileNames } from "./photoNames";
 
 // The app's photos live in Documents/photos, which the OS keeps with the app's data
 function photosDir(): Directory {
@@ -39,4 +41,15 @@ export function listPhotoFiles(): string[] {
     .list()
     .filter((entry): entry is File => entry instanceof File)
     .map((file) => file.name);
+}
+
+// Deletes the files no row names. Runs once per launch, so a file left by a crash
+// between the copy and the insert, or by a delete that failed, goes at the next launch
+export async function sweepOrphanPhotos(): Promise<void> {
+  const orphans = getOrphanFileNames(
+    listPhotoFiles(),
+    await getAllPhotoFileNames(),
+  );
+  deletePhotoFiles(orphans);
+  if (__DEV__) console.log(`[photos] swept ${orphans.length}`);
 }

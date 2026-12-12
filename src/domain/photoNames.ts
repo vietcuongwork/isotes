@@ -11,3 +11,12 @@ export function photoFileName(
 ): string {
   return `${id}.${(mimeType && EXTENSIONS[mimeType]) || "jpg"}`;
 }
+
+// Files in the photos folder that no row names: left by a failed save or a delete that didn't finish
+export function getOrphanFileNames(
+  files: string[],
+  rowNames: string[],
+): string[] {
+  const named = new Set(rowNames);
+  return files.filter((file) => !named.has(file));
+}

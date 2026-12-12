@@ -1,0 +1,27 @@
+# Run and tree-read commands: ../SKILL.md "Drive" (one driver per session).
+# Run after expense-photos.yaml, which leaves "Receipt test" with two photos (criterion 10).
+appId: com.anonymous.isotes
+name: expense-photos-delete
+---
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "I've used it before"
+    timeout: 60000
+- tapOn: "I've used it before"
+- extendedWaitUntil:
+    visible: "Your trips"
+    timeout: 60000
+- tapOn: "Flow expense-photos.*"
+- extendedWaitUntil:
+    visible: "Receipt test, You paid, ¥24,800.*"
+    timeout: 10000
+- tapOn: "Receipt test, You paid, ¥24,800.*"
+- extendedWaitUntil:
+    visible: "Photo 2 of 2, opens it"
+    timeout: 10000
+- tapOn: "Delete expense"
+- extendedWaitUntil:
+    visible: "Delete this expense\\?"
+    timeout: 5000
+- tapOn: "Delete"

@@ -6,6 +6,7 @@ import { desc, eq, inArray } from "drizzle-orm";
 import { randomUUID } from "expo-crypto";
 import { db } from "./client";
 import {
+  expensePhotos,
   expenseRevisions,
   expenses,
   expenseSplits,
@@ -43,13 +44,21 @@ export function getExpensesByTripId(tripId: string) {
   });
 }
 
-export type DeleteExpenseResult = { kind: "deleted" } | { kind: "not-found" };
+export type DeleteExpenseResult =
+  { kind: "deleted"; photoFileNames: string[] } | { kind: "not-found" };
 
 // The callback is synchronous so both drivers run it between begin and commit
 export async function deleteExpense(
   expenseId: string,
 ): Promise<DeleteExpenseResult> {
   return db.transaction((tx) => {
+    // The caller deletes these files after the commit
+    const photoFileNames = tx
+      .delete(expensePhotos)
+      .where(eq(expensePhotos.expenseId, expenseId))
+      .returning({ fileName: expensePhotos.fileName })
+      .all()
+      .map((row) => row.fileName);
     tx.delete(expenseRevisions)
       .where(eq(expenseRevisions.expenseId, expenseId))
       .run();
@@ -62,7 +71,7 @@ export async function deleteExpense(
       .returning({ id: expenses.id })
       .all(); // none when the id is already gone
     return deleted.length > 0
-      ? ({ kind: "deleted" } as const)
+      ? ({ kind: "deleted", photoFileNames } as const)
       : ({ kind: "not-found" } as const);
   });
 }
