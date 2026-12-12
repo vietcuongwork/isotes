@@ -15,7 +15,7 @@ import { Currency } from "@/types/TCreateTrip";
 import { cn } from "@/utils/cn";
 import { formatDisplayAmount } from "@/utils/currency";
 import { Button, ContextMenu, Host, RNHostView } from "@expo/ui/swift-ui";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import Svg, { Line } from "react-native-svg";
 
@@ -153,6 +153,9 @@ function DayPlot(props: DayPlotProps) {
     getDayPreview,
     onShareDay,
   } = props;
+  // The plot's width in points. The line used width="100%" and kept the
+  // width it first drew at when a live update added days. why: [[Debug_insights-average-line-cut-off]]
+  const [plotWidth, setPlotWidth] = useState(0);
   const biggestDay = Math.max(...series.days.map((day) => day.total));
   const averageBottom = (series.average / biggestDay) * CHART_HEIGHT;
   const isOngoing = series.kind === "ongoing";
@@ -160,7 +163,10 @@ function DayPlot(props: DayPlotProps) {
   return (
     <View className="gap-space-3">
       {/* Bars, with the average line over them */}
-      <View style={{ height: CHART_HEIGHT }}>
+      <View
+        style={{ height: CHART_HEIGHT }}
+        onLayout={(event) => setPlotWidth(event.nativeEvent.layout.width)}
+      >
         <View className={cn("flex-1 flex-row items-end", gapClassName)}>
           {series.days.map((day) => (
             <View key={day.dateId} className={columnClassName}>
@@ -179,23 +185,25 @@ function DayPlot(props: DayPlotProps) {
           ))}
         </View>
         {/* NOTE - no token for the 2 px dashed line; bottom is average ÷ biggest × 96, less half the stroke */}
-        <View
-          pointerEvents="none"
-          className="absolute left-0 right-0"
-          style={{ bottom: averageBottom - 1 }}
-        >
-          <Svg width="100%" height={2}>
-            <Line
-              x1="0"
-              y1={1}
-              x2="100%"
-              y2={1}
-              stroke={colors.ink[500]}
-              strokeWidth={2}
-              strokeDasharray={DASH}
-            />
-          </Svg>
-        </View>
+        {plotWidth > 0 && (
+          <View
+            pointerEvents="none"
+            className="absolute left-0"
+            style={{ bottom: averageBottom - 1 }}
+          >
+            <Svg width={plotWidth} height={2}>
+              <Line
+                x1={0}
+                y1={1}
+                x2={plotWidth}
+                y2={1}
+                stroke={colors.ink[500]}
+                strokeWidth={2}
+                strokeDasharray={DASH}
+              />
+            </Svg>
+          </View>
+        )}
       </View>
 
       {/* Day labels, in the same columns as the bars */}
