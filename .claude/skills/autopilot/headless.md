@@ -9,16 +9,21 @@ Read this when the environment variable `AUTOPILOT_ALL_RUN` is set. It means a `
 - **Park.** A frozen target (a Verify line, criterion or test assertion that looks wrong) or a descope is not yours to change: either one can turn a failure into a pass. Mark the criterion `pending your call`, leave the Verify line as written, and append a `park <what, task>` line to the run log (`$AUTOPILOT_ALL_RUN/log`). Then go on with the next task.
 - **Board checks.** When the stage can't open the canvas, a board check that compared against the task's Look values is done: its Verify line says `board not read, Look values`, it opens no Open check, and the review lists it under "Checks not shown". Two runs parked three board checks each as Open checks, which kept `deferred.sh --final` from passing.
 
+## Reading notes
+
+Read vault notes only with the Obsidian MCP (`search_notes`, `read_note`), including notes of other features. A shell `cd vault; grep` or `awk` over several notes is bulky and the auto-mode classifier often denies it.
+
 ## A stuck task
 
 - A failing Verify gets 3 fix attempts instead of 2, each reverted if it fails.
 - **A file the plan doesn't name.** A fix may change up to 3 files that no task names, when a check in this phase needs it. Never a schema or migration file, and never a change that deletes or rewrites user data. A bug fix runs `diagnosing-bugs` Phase 0 with these 3 attempts. Each such file gets a regression test where a correct seam exists, or the Deviation line says why none does, and its existing tests must pass. Record it three ways: a Deviation line on the task in the implementation note, the planning task edited in place with the file named and `· changed in implementation`, and `task <task>: outside <file>, <why>` in the run log.
 - After the third, take a workaround: a code change inside the files the phase names, or the criterion marked not shown with the reason. Log a `workaround` Deviation line on the task and append `workaround <task>: <one line>` to the run log.
-- **Stop.** A fourth file the plan doesn't name, a schema or migration file it doesn't name, a data risk, or a permission denial with no workaround ends the stage with the stage word `stopped: <reason>`. Make no further change.
+- **A permission denial.** Retry once with a plainer form of the same action: one tool call, with no pipes, heredocs or chained commands, and Edit or Write instead of a `python3` or `sed -i` rewrite. If that is denied too, take a workaround or park the task. Never probe the denial, and never read the run folder, other runs' logs or session transcripts to study it.
+- **Stop.** A fourth file the plan doesn't name, a schema or migration file it doesn't name, a data risk, or a permission denial that the plain retry, a workaround and a park all fail to get past ends the stage with the stage word `stopped: <reason>`. Make no further change.
 
 ## Finishing the phase
 
-- Commit the green Demo with the `commit-message` format. Never push, and never open a pull request.
+- Commit the green Demo: write the message in the `commit-message` format, with no `Co-Authored-By` or `Claude-Session` line, to `$AUTOPILOT_ALL_RUN/commit-msg.txt`, then run `.claude/skills/autopilot-all/commit-phase.sh <phase> $AUTOPILOT_ALL_RUN/commit-msg.txt` from the checkout the phase changed. It marks the green Demo, stages the project paths and commits, and the driver logs the commit. Never use a raw `git commit`, never push, and never open a pull request.
 - Skip "fresh session" in Preflight and "the user commits" in Finish. Write no diary entry, because the launching session writes the one entry for the run.
 - The run's own simulator may relaunch, reset and run `cleanup.sh` with no question.
 - End the reply with the stage word on its own last line: `done`, `continue <task>` or `stopped: <reason>`.
