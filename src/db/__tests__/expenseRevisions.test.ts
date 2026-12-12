@@ -97,8 +97,8 @@ describe("getRevisionCountsByTripId", () => {
 
     expect(rows.sort((a, b) => a.expenseId.localeCompare(b.expenseId))).toEqual(
       [
-        { expenseId: "e-a", count: 2 },
-        { expenseId: "e-b", count: 1 },
+        { expenseId: "e-a", count: 2, lastAt: 2 },
+        { expenseId: "e-b", count: 1, lastAt: 3 },
       ],
     );
   });

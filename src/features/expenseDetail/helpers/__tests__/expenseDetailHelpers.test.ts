@@ -2,6 +2,7 @@ import { Currency } from "@/types/TCreateTrip";
 import { Expense, Member, Split } from "@/types/TExpense";
 import {
   getEditedCountLabel,
+  getEditHistorySubtitle,
   getExpensePosition,
   getIndexAfterDelete,
   getPagerState,
@@ -380,5 +381,25 @@ describe("getEditedCountLabel", () => {
     [12, "Edited 12 times"],
   ])("words %i saves as %s", (count, label) => {
     expect(getEditedCountLabel(count)).toBe(label);
+  });
+});
+
+describe("getEditHistorySubtitle", () => {
+  const now = new Date(2026, 11, 12, 20, 0);
+
+  it.each([
+    [2, new Date(2026, 11, 12, 9, 14), "Edited twice · last today by You"],
+    [2, new Date(2026, 9, 13, 9, 14), "Edited twice · last Oct 13 by You"],
+    [
+      3,
+      new Date(2025, 9, 13, 9, 14),
+      "Edited 3 times · last Oct 13, 2025 by You",
+    ],
+  ])("words %i saves, the newest at %s", (count, last, expected) => {
+    expect(getEditHistorySubtitle(count, last.getTime(), now)).toBe(expected);
+  });
+
+  it("falls back to the count when the time is unknown", () => {
+    expect(getEditHistorySubtitle(1, null, now)).toBe("Edited once");
   });
 });

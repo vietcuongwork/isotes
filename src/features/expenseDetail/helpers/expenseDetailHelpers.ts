@@ -184,3 +184,23 @@ export function getEditedCountLabel(count: number): string {
   if (count === 2) return "Edited twice";
   return `Edited ${count} times`;
 }
+
+// "Edited twice · last Oct 13 by You". Every save is the trip owner's, so no name is stored
+export function getEditHistorySubtitle(
+  count: number,
+  lastAt: number | null,
+  now: Date,
+): string {
+  const label = getEditedCountLabel(count);
+  if (lastAt === null) return label;
+  const last = new Date(lastAt);
+  const isToday = last.toDateString() === now.toDateString();
+  const day = isToday
+    ? "today"
+    : last.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: last.getFullYear() === now.getFullYear() ? undefined : "numeric",
+      });
+  return `${label} · last ${day} by You`;
+}

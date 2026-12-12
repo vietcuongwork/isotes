@@ -3,11 +3,13 @@ import { getExpenseTitle } from "@/domain/expenseTitle";
 import {
   ExpensePosition,
   getDisplayName,
-  getEditedCountLabel,
+  getEditHistorySubtitle,
   getExpensePosition,
   getSplitSummary,
 } from "@/features/expenseDetail/helpers/expenseDetailHelpers";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import EditHistoryTile from "@/features/expenseDetail/components/EditHistoryTile";
+import PositionLine from "@/features/expenseDetail/components/PositionLine";
 import PhotosSection from "@/features/expenseDetail/photos/components/PhotosSection";
 import {
   getFanScale,
@@ -26,7 +28,12 @@ import { cn } from "@/utils/cn";
 import { formatDisplayAmount } from "@/utils/currency";
 import { formatWeekdayDate } from "@/utils/date";
 import { getInitial } from "@/utils/utils";
-import { ChevronRight } from "lucide-react-native";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  ChevronRight,
+  CircleMinus,
+} from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
@@ -45,31 +52,28 @@ interface ExpenseDetailPageProps {
   ownerId: string;
   isJustEdited?: boolean;
   onOpenSplit?: () => void;
-  editCount?: number;
+  revisions?: { count: number; lastAt: number | null };
   onOpenHistory?: () => void;
   photos: ExpensePhoto[];
   // The page's height, to fit the photo fan in what the content leaves
   pageHeight: number;
 }
 
-const POSITION_CLASSES: Record<
-  ExpensePosition["tone"],
-  { pill: string; text: string }
-> = {
-  owe: { pill: "bg-owe-100", text: "text-owe-600" },
-  get: { pill: "bg-get-100", text: "text-get-600" },
-  neutral: { pill: "bg-ink-100", text: "text-ink-700" },
+const POSITION_ICONS = {
+  get: ArrowUpRight,
+  owe: ArrowDownLeft,
+  neutral: CircleMinus,
 };
 
-function PositionLine(props: {
+// Up arrow means you get back, down arrow means you owe
+function ExpensePositionLine(props: {
   position: ExpensePosition;
   currency: Currency;
 }) {
   const { position, currency } = props;
-  const classes = POSITION_CLASSES[position.tone];
   const amount =
     position.tone === "neutral"
-      ? null
+      ? undefined
       : `${position.tone === "get" ? "+" : ""}${formatDisplayAmount(
           position.amount,
           currency.symbol,
@@ -77,21 +81,12 @@ function PositionLine(props: {
         )}`;
 
   return (
-    <View
-      accessible
-      accessibilityLabel={[position.label, amount].filter(Boolean).join(" ")}
-      className={cn(
-        "flex-row items-center justify-between rounded-lg px-space-4 py-space-3",
-        classes.pill,
-      )}
-    >
-      <Text className={cn("text-label", classes.text)}>{position.label}</Text>
-      {amount && (
-        <Text style={tabularNums} className={cn("text-amount", classes.text)}>
-          {amount}
-        </Text>
-      )}
-    </View>
+    <PositionLine
+      tone={position.tone}
+      Icon={POSITION_ICONS[position.tone]}
+      text={position.label}
+      amount={amount}
+    />
   );
 }
 
@@ -103,7 +98,7 @@ export default function ExpenseDetailPage(props: ExpenseDetailPageProps) {
     ownerId,
     isJustEdited = false,
     onOpenSplit,
-    editCount = 0,
+    revisions,
     onOpenHistory,
     photos,
     pageHeight,
@@ -115,7 +110,8 @@ export default function ExpenseDetailPage(props: ExpenseDetailPageProps) {
   const markOpacity = useSharedValue(1);
   const markStyle = useAnimatedStyle(() => ({ opacity: markOpacity.get() }));
   const fanScale = getFanScale(pageHeight - aboveHeight);
-  if (__DEV__ && fanScale === null && aboveHeight > 0) {
+  // Only a fan that exists can fail to fit: the empty state is short
+  if (__DEV__ && fanScale === null && aboveHeight > 0 && photos.length > 0) {
     console.warn("[photos] fan does not fit");
   }
   const { Icon } = expense.activity;
@@ -192,23 +188,6 @@ export default function ExpenseDetailPage(props: ExpenseDetailPageProps) {
             <Text className="text-ink-500 text-caption">
               {`${expense.activity.label} · ${formatWeekdayDate(expense.date)}`}
             </Text>
-            {editCount > 0 && (
-              // 12 above and below the 20 line reaches a 44 target
-              <Pressable
-                onPress={onOpenHistory}
-                hitSlop={{ top: 12, bottom: 12 }}
-                accessibilityRole="button"
-                accessibilityLabel={`${getEditedCountLabel(editCount)}, edit history`}
-              >
-                {/* NOTE - no token for caption at weight 500: caption with the medium family in style */}
-                <Text
-                  style={styles.markText}
-                  className="text-ink-900 text-caption"
-                >
-                  {` · ${getEditedCountLabel(editCount)}`}
-                </Text>
-              </Pressable>
-            )}
             {/* NOTE - no token for caption at weight 500: caption with the medium
                 family in style, as a font-* class loses to text-caption */}
             {isJustEdited && (
@@ -267,7 +246,18 @@ export default function ExpenseDetailPage(props: ExpenseDetailPageProps) {
         </Pressable>
       </View>
 
-      <PositionLine position={position} currency={currency} />
+      <ExpensePositionLine position={position} currency={currency} />
+
+      {revisions && revisions.count > 0 && (
+        <EditHistoryTile
+          subtitle={getEditHistorySubtitle(
+            revisions.count,
+            revisions.lastAt,
+            new Date(),
+          )}
+          onPress={onOpenHistory}
+        />
+      )}
 
       {/* The wrapper's top edge is the room the content above leaves */}
       <View onLayout={(e) => setAboveHeight(e.nativeEvent.layout.y)}>

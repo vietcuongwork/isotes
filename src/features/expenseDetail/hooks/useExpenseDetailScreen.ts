@@ -52,8 +52,15 @@ export default function useExpenseDetailScreen() {
   const { data: countRows } = useLiveQuery(getRevisionCountsByTripId(tripId), [
     tripId,
   ]);
-  const revisionCounts = useMemo(
-    () => new Map(countRows.map((row) => [row.expenseId, row.count])),
+  // Per expense: how many saves it has and when the newest one happened
+  const revisionInfo = useMemo(
+    () =>
+      new Map(
+        countRows.map((row) => [
+          row.expenseId,
+          { count: row.count, lastAt: row.lastAt },
+        ]),
+      ),
     [countRows],
   );
 
@@ -182,7 +189,7 @@ export default function useExpenseDetailScreen() {
     pageHeight,
     listStartIndex,
     justEditedId,
-    revisionCounts,
+    revisionInfo,
     photosByExpense,
     isHistoryOpen,
     setIsHistoryOpen,

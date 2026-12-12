@@ -33,7 +33,7 @@ export default function ExpenseDetailScreen() {
     pageHeight,
     listStartIndex,
     justEditedId,
-    revisionCounts,
+    revisionInfo,
     photosByExpense,
     isHistoryOpen,
     setIsHistoryOpen,
@@ -89,7 +89,7 @@ export default function ExpenseDetailScreen() {
                   ownerId={ownerId}
                   isJustEdited={item.id === justEditedId}
                   onOpenSplit={() => setIsSplitOpen(true)}
-                  editCount={revisionCounts.get(item.id) ?? 0}
+                  revisions={revisionInfo.get(item.id)}
                   onOpenHistory={() => setIsHistoryOpen(true)}
                   photos={photosByExpense.get(item.id) ?? NO_PHOTOS}
                   pageHeight={pageHeight}

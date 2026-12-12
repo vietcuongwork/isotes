@@ -7,8 +7,8 @@ import { AmountChangeRowData } from "@/features/expenseDetail/editHistory/helper
 import { tabularNums } from "@/themes/typography";
 import { Text } from "react-native";
 
-// The total before → after (or once, when it didn't move), and under a
-// currency lens a second line saying what moved
+// The typed amount before → after (or once, when it didn't move), and where a
+// rate is involved a second line with it
 export default function AmountChangeRow(props: {
   row: AmountChangeRowData;
   isFirst: boolean;
@@ -37,13 +37,14 @@ export default function AmountChangeRow(props: {
       >
         {row.to}
       </Text>
-      {row.cause && (
-        // basis-full wraps the cause onto its own line under the values
+      {row.rateLine && (
+        // basis-full wraps the rate onto its own line under the values
         <Text
+          accessibilityLabel={row.rateLine.accessibilityLabel}
           style={tabularNums}
           className="basis-full text-ink-500 text-caption"
         >
-          {row.cause}
+          {row.rateLine.text}
         </Text>
       )}
     </ChangeRowFrame>

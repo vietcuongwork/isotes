@@ -1,7 +1,7 @@
 import { ACTIVITIES } from "@/domain/activities";
 import {
   ChangeKind,
-  getAmountCause,
+  getRateLine,
   getChangedKinds,
   getChangeRows,
   getLiveSnapshot,
@@ -352,12 +352,12 @@ describe("getSaveRows", () => {
         totalChanged: true,
         quiet: false,
         accessibilityLabel:
-          "Amount and people changed, Oct 13, 09:14, total ¥30,000, +¥15,000 you're owed",
+          "Amount and people changed, Oct 13, 09:14, total ¥30,000, Share rose",
         changes: expect.any(Array),
         shares: expect.any(Array),
         position: expect.objectContaining({
-          short: "+¥15,000 you're owed",
-          tone: "owe",
+          short: "Share rose",
+          kind: "rose",
         }),
       },
       {
@@ -410,7 +410,7 @@ describe("resolvePerson", () => {
   });
 });
 
-describe("getAmountCause", () => {
+describe("getRateLine", () => {
   const trip: Currency = {
     name: "Japanese Yen",
     code: "JPY",
@@ -425,56 +425,66 @@ describe("getAmountCause", () => {
   ) => snapshot({ amount, paidCurrencyCode, paidAmount, rate });
   const inYen = snapshot({ amount: 3240 });
 
-  // The spec's table (Edit history), one row each
-  it.each<[string, ExpenseSnapshot, ExpenseSnapshot, string]>([
+  // The spec's table (Edit history), one row each; null where the table has no Rate line
+  it.each<[string, ExpenseSnapshot, ExpenseSnapshot, string | null]>([
+    ["trip currency only", inYen, snapshot({ amount: 4000 }), null],
     [
-      "paid amount €20 → €25",
+      "paid amount €20 → €25, same rate",
       paid("EUR", 20, 162, 3240),
       paid("EUR", 25, 162, 4050),
-      "€20.00 → €25.00 · €1 = ¥162.0",
+      null,
     ],
     [
       "rate 162 → 165.5",
       paid("EUR", 20, 162, 3240),
       paid("EUR", 20, 165.5, 3310),
-      "€20.00 · €1 = ¥162.0 → ¥165.5",
-    ],
-    [
-      "currency € → ₩ and the amount",
-      paid("EUR", 20, 162, 3240),
-      paid("KRW", 20000, 0.1093, 2186),
-      "€20.00 → ₩20,000 · rate ¥162.0 → ¥0.1093",
+      "Rate: €1 = ¥162.0 → ¥165.5",
     ],
     [
       "amount and rate",
       paid("EUR", 20, 162, 3240),
       paid("EUR", 25, 165.5, 4138),
-      "€20.00 → €25.00 · ¥162.0 → ¥165.5",
+      "Rate: €1 = ¥162.0 → ¥165.5",
+    ],
+    [
+      "currency € → ₩ and the amount",
+      paid("EUR", 20, 162, 3240),
+      paid("KRW", 20000, 0.1093, 2186),
+      "Rate: €1 = ¥162.0 → ₩1 = ¥0.1093",
     ],
     [
       "trip currency → euro",
       inYen,
       paid("EUR", 20, 162, 3240),
-      "Paid in Japanese Yen → €20.00 at ¥162.0",
+      "Rate: €1 = ¥162.0",
+    ],
+    [
+      "euro → trip currency",
+      paid("EUR", 20, 162, 3240),
+      inYen,
+      "Rate: €1 = ¥162.0",
     ],
     [
       "rate 162.00 → 162.001, printed as stored",
       paid("EUR", 20, 162, 3240),
       paid("EUR", 20, 162.001, 3240),
-      "€20.00 · €1 = ¥162 → ¥162.001",
+      "Rate: €1 = ¥162 → ¥162.001",
     ],
-  ])("describes %s", (_, a, b, line) => {
-    expect(getAmountCause(a, b, trip)).toBe(line);
+  ])("for %s", (_, a, b, text) => {
+    expect(getRateLine(a, b, trip)?.text ?? null).toBe(text);
   });
 
-  it("describes euro → trip currency", () => {
-    expect(getAmountCause(paid("EUR", 20, 162, 3240), inYen, trip)).toBe(
-      "€20.00 at ¥162.0 → Paid in Japanese Yen",
-    );
-  });
-
-  it("is null when both versions are in the trip currency", () => {
-    expect(getAmountCause(inYen, snapshot({ amount: 4000 }), trip)).toBeNull();
+  it("reads the arrow as words, and a lone rate without it", () => {
+    expect(
+      getRateLine(
+        paid("EUR", 20, 162, 3240),
+        paid("EUR", 20, 165.5, 3310),
+        trip,
+      )?.accessibilityLabel,
+    ).toBe("Rate, €1 = ¥162.0, changed to ¥165.5");
+    expect(
+      getRateLine(inYen, paid("EUR", 20, 162, 3240), trip)?.accessibilityLabel,
+    ).toBe("Rate, €1 = ¥162.0");
   });
 });
 
@@ -501,32 +511,39 @@ describe("getChangeRows", () => {
     ]);
   });
 
-  it("adds the cause line to the amount row under a lens", () => {
-    const euros = (rate: number, amount: number) =>
-      snapshot({ amount, paidCurrencyCode: "EUR", paidAmount: 20, rate });
+  const euros = (rate: number, amount: number, paidAmount = 20) =>
+    snapshot({ amount, paidCurrencyCode: "EUR", paidAmount, rate });
 
-    expect(rows(euros(162, 3240), euros(165.5, 3310))).toEqual([
-      {
-        ...text("amount", "¥3,240", "¥3,310"),
-        cause: "€20.00 · €1 = ¥162.0 → ¥165.5",
+  it("prints a rate-only save once, as typed, with the Rate line", () => {
+    const [row] = rows(euros(162, 3240), euros(165.5, 3310));
+
+    expect(row).toEqual({
+      kind: "amount",
+      from: "",
+      to: "€20.00, unchanged",
+      fromLabel: "",
+      toLabel: "€20.00, unchanged",
+      rateLine: {
+        text: "Rate: €1 = ¥162.0 → ¥165.5",
+        accessibilityLabel: "Rate, €1 = ¥162.0, changed to ¥165.5",
       },
-    ]);
+    });
   });
 
-  it("prints an unchanged total once, with the cause", () => {
-    const euros = (rate: number) =>
-      snapshot({ amount: 3240, paidCurrencyCode: "EUR", paidAmount: 20, rate });
+  it("shows yen → euro with the one rate", () => {
+    const [row] = rows(snapshot({ amount: 3000 }), euros(162, 3240));
 
-    expect(rows(euros(162), euros(162.001))).toEqual([
-      {
-        kind: "amount",
-        from: "",
-        to: "¥3,240, unchanged",
-        fromLabel: "",
-        toLabel: "¥3,240, unchanged",
-        cause: "€20.00 · €1 = ¥162 → ¥162.001",
-      },
-    ]);
+    expect(row).toMatchObject({
+      from: "¥3,000",
+      to: "€20.00",
+      rateLine: { text: "Rate: €1 = ¥162.0" },
+    });
+  });
+
+  it("shows a euro amount change at the same rate without a Rate line", () => {
+    const [row] = rows(euros(162, 3240), euros(162, 4050, 25));
+
+    expect(row).toEqual(text("amount", "€20.00", "€25.00"));
   });
 
   it("shows an empty description as a dash read as none", () => {
@@ -636,7 +653,7 @@ describe("getShareRows", () => {
         sharesSuffix: null,
         isYou: false,
         tone: null,
-        accessibilityLabel: "Ben, Left, ¥8,266 → —, not in split, −¥8,266",
+        accessibilityLabel: "Ben, Left, ¥8,266 → not in split, −¥8,266",
       },
     ]);
   });
@@ -647,7 +664,7 @@ describe("getShareRows", () => {
         from: "—",
         to: "¥8,266",
         badge: "joined",
-        accessibilityLabel: "Ben, Joined, — → ¥8,266, not in split, +¥8,266",
+        accessibilityLabel: "Ben, Joined, not in split → ¥8,266, +¥8,266",
       }),
     );
   });
@@ -682,75 +699,56 @@ describe("getPositionLine", () => {
     snapshot({ paidByMemberId: "ana", ...over });
   const without = [split("ana", 12400), split("ben", 12400)];
 
-  it("words a lower share when someone else paid", () => {
+  it("words a lower share", () => {
     const lower = anaPaid({
       splits: [split("you", 6468), split("ana", 18332)],
     });
     expect(line(anaPaid(), lower)).toEqual({
-      text: "Your share fell ¥1,800",
+      kind: "fell",
+      text: "Your share fell",
       amount: "¥1,800",
-      tone: "get",
-      short: "−¥1,800 your share",
+      short: "Share fell",
     });
+  });
+
+  it("words a higher share the same way when you paid", () => {
+    const after = snapshot({ amount: 30000, splits: halves });
+    expect(line(snapshot(), after)).toEqual({
+      kind: "rose",
+      text: "Your share rose",
+      amount: "¥6,732",
+      short: "Share rose",
+    });
+    expect(line(after, snapshot())?.kind).toBe("fell");
   });
 
   it("measures from zero when you weren't in the split before", () => {
     expect(line(anaPaid({ splits: without }), anaPaid())).toEqual({
-      text: "Your share rose ¥8,268",
+      kind: "rose",
+      text: "Your share rose",
       amount: "¥8,268",
-      tone: "owe",
-      short: "+¥8,268 your share",
+      short: "Share rose",
     });
   });
 
-  it("measures to zero when you left", () => {
-    expect(line(anaPaid(), anaPaid({ splits: without }))?.text).toBe(
-      "Your share fell ¥8,268",
-    );
-  });
-
-  it("states what you're owed when you paid", () => {
-    const after = snapshot({ amount: 30000, splits: halves });
-    expect(line(snapshot(), after)).toEqual({
-      text: "You're now owed ¥15,000",
-      amount: "¥15,000",
-      tone: "owe",
-      short: "+¥15,000 you're owed",
-    });
-    expect(line(after, snapshot())?.tone).toBe("get");
-  });
-
-  it("states what you owe once the payer moved away from you", () => {
-    expect(line(snapshot(), anaPaid())).toEqual({
-      text: "You now owe ¥8,268",
-      amount: "¥8,268",
-      tone: "owe",
-      short: "−¥8,268 you owe",
-    });
-  });
-
-  it("states what you're owed once the payer moved to you", () => {
-    expect(line(anaPaid(), snapshot())).toEqual({
-      text: "You're now owed ¥16,532",
-      amount: "¥16,532",
-      tone: "get",
-      short: "+¥16,532 you're owed",
-    });
-  });
-
-  it("says even when nothing is left to settle", () => {
-    expect(
-      line(snapshot(), snapshot({ splits: [split("you", 24800)] })),
-    ).toEqual({
-      text: "You're even on this expense",
+  it("says you're not in the split once you left", () => {
+    const expected = {
+      kind: "out",
+      text: "You're not in this split",
       amount: "",
-      tone: "owe",
-      short: "even",
-    });
+      short: "Not in split",
+    };
+    expect(line(anaPaid(), anaPaid({ splits: without }))).toEqual(expected);
+    expect(line(snapshot(), snapshot({ splits: without }))).toEqual(expected);
   });
 
-  it("is null when nothing moved for you", () => {
+  it("is null when your share didn't move", () => {
     expect(line(snapshot(), snapshot({ description: "Lunch" }))).toBeNull();
-    expect(line(anaPaid(), anaPaid({ date: "2026-10-13" }))).toBeNull();
+    // Only the payer changed: the detail screen shows what you owe
+    expect(line(snapshot(), anaPaid())).toBeNull();
+    // You were out and still are
+    expect(
+      line(anaPaid({ splits: without }), anaPaid({ splits: without })),
+    ).toBeNull();
   });
 });

@@ -3,7 +3,6 @@ import { CURRENCY_OPTIONS } from "@/domain/currencies";
 import { formatRate, formatRateValue } from "@/domain/currencyLens";
 import { buildExpenseSnapshot } from "@/domain/expenseRevision";
 import { getOwnerId } from "@/domain/memberHelpers";
-import { getMemberNetForExpense } from "@/domain/tripBalance";
 import { getDisplayName } from "@/features/expenseDetail/helpers/expenseDetailHelpers";
 import { Currency } from "@/types/TCreateTrip";
 import { Expense, Member, MemberColor, SplitMethod } from "@/types/TExpense";
@@ -33,7 +32,7 @@ export interface SaveRow {
   changes: ChangeRow[];
   // Null when no share moved, and when nothing moved for you
   shares: ShareRow[] | null;
-  position: PositionLine | null;
+  position: ShareLine | null;
 }
 
 export interface CreatedHistoryRow {
@@ -60,8 +59,8 @@ export type ChangeRow =
       to: string;
       fromLabel: string;
       toLabel: string;
-      // What moved under a currency lens: "€20.00 · €1 = ¥162.0 → ¥165.5"
-      cause?: string;
+      // Under a currency lens, the rate that applied: "Rate: €1 = ¥162.0 → ¥165.5"
+      rateLine?: RateLine;
     }
   | {
       kind: "description" | "activity" | "date";
@@ -77,6 +76,12 @@ export type ChangeRow =
 // "get": the save moved money toward you; "owe": away from you
 export type MoneyTone = "get" | "owe";
 
+export interface RateLine {
+  text: string;
+  // VoiceOver reads the arrow as words
+  accessibilityLabel: string;
+}
+
 export interface ShareRow {
   person: PersonView;
   from: string;
@@ -90,11 +95,12 @@ export interface ShareRow {
   accessibilityLabel: string;
 }
 
-export interface PositionLine {
+// How your own share moved in one save. "out" means you aren't in the split after it
+export interface ShareLine {
+  kind: "fell" | "rose" | "out";
   text: string;
-  // The part of `text` shown in bold; empty when even
+  // The part of `text` shown in bold; empty when you're out
   amount: string;
-  tone: MoneyTone;
   // The closed row's wording
   short: string;
 }
@@ -329,49 +335,58 @@ function formatRatePair(
   return [formatStoredRate(a, trip), formatStoredRate(b, trip)];
 }
 
-// The Amount row's second line: what moved under a currency lens. Null when
-// neither version was paid in another currency (spec, Edit history)
-export function getAmountCause(
+// "Rate: €1 = ¥162.0 → ¥165.5", or the one rate alone when `to` is left out
+function toRateLine(from: string, to?: string): RateLine {
+  return to === undefined
+    ? { text: `Rate: ${from}`, accessibilityLabel: `Rate, ${from}` }
+    : {
+        text: `Rate: ${from} → ${to}`,
+        accessibilityLabel: `Rate, ${from}, changed to ${to}`,
+      };
+}
+
+// The Amount row's second line, only where a rate is involved: the rate moved,
+// the currency changed, or one version is in the trip currency (spec, Edit history)
+export function getRateLine(
   a: ExpenseSnapshot,
   b: ExpenseSnapshot,
   trip: Currency,
-): string | null {
+): RateLine | null {
   const before = getPaidVersion(a);
   const after = getPaidVersion(b);
-  const paidMoney = (paid: PaidVersion) =>
-    formatMoney(paid.amount, paid.currency);
-  if (!before)
-    return after
-      ? `Paid in ${trip.name} → ${paidMoney(after)} at ${formatRateValue(after.rate, trip)}`
-      : null;
-  if (!after)
-    return `${paidMoney(before)} at ${formatRateValue(before.rate, trip)} → Paid in ${trip.name}`;
-
-  const [rateFrom, rateTo] = formatRatePair(before.rate, after.rate, trip);
+  if (!before || !after) {
+    const only = before ?? after;
+    return only ? toRateLine(formatRate(only.rate, only.currency, trip)) : null;
+  }
   if (before.currency.code !== after.currency.code)
-    return `${paidMoney(before)} → ${paidMoney(after)} · rate ${rateFrom} → ${rateTo}`;
-  const amountMoved = before.amount !== after.amount;
-  const rateMoved = before.rate !== after.rate;
-  if (amountMoved && rateMoved)
-    return `${paidMoney(before)} → ${paidMoney(after)} · ${rateFrom} → ${rateTo}`;
-  if (amountMoved)
-    return `${paidMoney(before)} → ${paidMoney(after)} · ${formatRate(after.rate, after.currency, trip)}`;
-  const rateBefore = `${before.currency.symbol}1 = ${rateFrom}`;
-  if (rateMoved) return `${paidMoney(before)} · ${rateBefore} → ${rateTo}`;
-  return `${paidMoney(before)} · ${rateBefore}`;
+    return toRateLine(
+      formatRate(before.rate, before.currency, trip),
+      formatRate(after.rate, after.currency, trip),
+    );
+  if (before.rate === after.rate) return null;
+  const [from, to] = formatRatePair(before.rate, after.rate, trip);
+  return toRateLine(`${before.currency.symbol}1 = ${from}`, to);
 }
 
-// The total before → after, or once when only what it was typed as moved
+// The amount as it was typed: in the paid currency under a lens, else the trip total
+function formatTypedAmount(snapshot: ExpenseSnapshot, trip: Currency): string {
+  const paid = getPaidVersion(snapshot);
+  return paid
+    ? formatMoney(paid.amount, paid.currency)
+    : formatMoney(snapshot.amount, trip);
+}
+
+// The typed amount before → after, or once when it didn't move
 function getAmountRow(
   a: ExpenseSnapshot,
   b: ExpenseSnapshot,
   currency: Currency,
 ): ChangeRow {
-  const cause = getAmountCause(a, b, currency);
-  const from = formatMoney(a.amount, currency);
-  const to = formatMoney(b.amount, currency);
+  const from = formatTypedAmount(a, currency);
+  const to = formatTypedAmount(b, currency);
+  const rateLine = getRateLine(a, b, currency);
   const row: AmountChangeRowData =
-    a.amount === b.amount
+    from === to
       ? {
           kind: "amount",
           from: "",
@@ -380,7 +395,7 @@ function getAmountRow(
           toLabel: `${to}, unchanged`,
         }
       : { kind: "amount", from, to, fromLabel: from, toLabel: to };
-  return cause === null ? row : { ...row, cause };
+  return rateLine === null ? row : { ...row, rateLine };
 }
 
 function getChangeRow(
@@ -514,8 +529,7 @@ export function getShareRows(
         person.name,
         sharesSuffix?.replace("· ", ""),
         badge ? capitalize(badge) : null,
-        `${from} → ${to}`,
-        badge ? "not in split" : null,
+        `${from === "—" ? "not in split" : from} → ${to === "—" ? "not in split" : to}`,
         deltaText,
       ]
         .filter(Boolean)
@@ -524,70 +538,35 @@ export function getShareRows(
   });
 }
 
-// Your share's move, when you neither paid nor handed over paying
-function getShareMoveLine(
-  a: ExpenseSnapshot,
-  b: ExpenseSnapshot,
-  ownerId: string,
-  currency: Currency,
-): PositionLine | null {
-  const delta = roundToDecimals(
-    (getShare(b, ownerId) ?? 0) - (getShare(a, ownerId) ?? 0),
-    currency.decimalDigits,
-  );
-  if (delta === 0) return null;
-  const amount = formatMoney(Math.abs(delta), currency);
-  return {
-    text: `Your share ${delta < 0 ? "fell" : "rose"} ${amount}`,
-    amount,
-    tone: delta < 0 ? "get" : "owe",
-    short: `${formatSigned(delta, currency)} your share`,
-  };
-}
-
-// Your position after the save
-function getNetLine(
-  a: ExpenseSnapshot,
-  b: ExpenseSnapshot,
-  ownerId: string,
-  currency: Currency,
-): PositionLine | null {
-  const netOf = (version: ExpenseSnapshot) =>
-    roundToDecimals(
-      getMemberNetForExpense(version, version.splits, ownerId),
-      currency.decimalDigits,
-    );
-  const before = netOf(a);
-  const after = netOf(b);
-  if (before === after) return null;
-
-  const tone: MoneyTone = after > before ? "get" : "owe";
-  if (after === 0)
-    return {
-      text: "You're even on this expense",
-      amount: "",
-      tone,
-      short: "even",
-    };
-  const amount = formatMoney(Math.abs(after), currency);
-  return {
-    text: `${after > 0 ? "You're now owed" : "You now owe"} ${amount}`,
-    amount,
-    tone,
-    short: `${formatSigned(after, currency)} ${after > 0 ? "you're owed" : "you owe"}`,
-  };
-}
-
+// Your share's move in one save, the same way for any payer; null when it didn't move
 export function getPositionLine(
   a: ExpenseSnapshot,
   b: ExpenseSnapshot,
   ownerId: string,
   currency: Currency,
-): PositionLine | null {
-  const youStayedOut =
-    a.paidByMemberId === b.paidByMemberId && b.paidByMemberId !== ownerId;
-  const getLine = youStayedOut ? getShareMoveLine : getNetLine;
-  return getLine(a, b, ownerId, currency);
+): ShareLine | null {
+  const before = getShare(a, ownerId);
+  const after = getShare(b, ownerId);
+  if (after === undefined) {
+    return before === undefined
+      ? null
+      : {
+          kind: "out",
+          text: "You're not in this split",
+          amount: "",
+          short: "Not in split",
+        };
+  }
+  const delta = roundToDecimals(after - (before ?? 0), currency.decimalDigits);
+  if (delta === 0) return null;
+  const amount = formatMoney(Math.abs(delta), currency);
+  const kind = delta < 0 ? "fell" : "rose";
+  return {
+    kind,
+    text: `Your share ${kind}`,
+    amount,
+    short: `Share ${kind}`,
+  };
 }
 
 // Newest first: one row per save, then Created. `revisions` come oldest first

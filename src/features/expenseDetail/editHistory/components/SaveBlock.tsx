@@ -6,15 +6,26 @@ import PayerChangeRow from "@/features/expenseDetail/editHistory/components/Paye
 import PeopleChangeRow from "@/features/expenseDetail/editHistory/components/PeopleChangeRow";
 import ShareTable from "@/features/expenseDetail/editHistory/components/ShareTable";
 import SplitChangeRow from "@/features/expenseDetail/editHistory/components/SplitChangeRow";
-import YourPositionLine from "@/features/expenseDetail/editHistory/components/YourPositionLine";
+import PositionLine, {
+  PositionTone,
+} from "@/features/expenseDetail/components/PositionLine";
 import {
   ChangeRow,
   SaveRow,
+  ShareLine,
 } from "@/features/expenseDetail/editHistory/helpers/editHistoryHelpers";
 import { colors } from "@/themes/color";
 import { fontFamily, tabularNums } from "@/themes/typography";
 import { cn } from "@/utils/cn";
-import { ChevronDown, ChevronUp, Pencil } from "lucide-react-native";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  ChevronDown,
+  ChevronUp,
+  CircleMinus,
+  LucideIcon,
+  Pencil,
+} from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 interface SaveBlockProps {
@@ -22,6 +33,16 @@ interface SaveBlockProps {
   isOpen: boolean;
   onToggle: () => void;
 }
+
+// A lower share is good for you (green, down); a higher one is not (red, up)
+const SHARE_LINES: Record<
+  ShareLine["kind"],
+  { tone: PositionTone; Icon: LucideIcon; hintText: string }
+> = {
+  fell: { tone: "get", Icon: ArrowDownLeft, hintText: "text-get-600" },
+  rose: { tone: "owe", Icon: ArrowUpRight, hintText: "text-owe-600" },
+  out: { tone: "neutral", Icon: CircleMinus, hintText: "text-ink-500" },
+};
 
 function renderChange(change: ChangeRow, isFirst: boolean) {
   const key = change.kind;
@@ -85,7 +106,7 @@ export default function SaveBlock(props: SaveBlockProps) {
               {row.total}
             </Text>
           </View>
-          {/* Time, and how your position moved */}
+          {/* Time, and how your share moved */}
           <View className="flex-row justify-between gap-space-2">
             <Text className="text-ink-500 text-caption">{row.time}</Text>
             {row.position && (
@@ -94,7 +115,7 @@ export default function SaveBlock(props: SaveBlockProps) {
                 style={[styles.delta, tabularNums]}
                 className={cn(
                   "text-caption",
-                  row.position.tone === "get" ? "text-get-600" : "text-owe-600",
+                  SHARE_LINES[row.position.kind].hintText,
                 )}
               >
                 {row.position.short}
@@ -110,7 +131,14 @@ export default function SaveBlock(props: SaveBlockProps) {
             {row.changes.map((change, i) => renderChange(change, i === 0))}
           </View>
           {row.shares && <ShareTable rows={row.shares} />}
-          {row.position && <YourPositionLine line={row.position} />}
+          {row.position && (
+            <PositionLine
+              tone={SHARE_LINES[row.position.kind].tone}
+              Icon={SHARE_LINES[row.position.kind].Icon}
+              text={row.position.text}
+              amount={row.position.amount}
+            />
+          )}
         </View>
       )}
     </View>

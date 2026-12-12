@@ -217,7 +217,7 @@ function OverMessage(props: { message: string }) {
   );
 }
 
-// The tinted line of YourPositionLine: read by VoiceOver as one sentence
+// The tinted line of the shared PositionLine: read by VoiceOver as one sentence
 function ResultLine(props: { result: RecordPaymentResult }) {
   const { result } = props;
   const tone = RESULT_TONES[result.tone];
