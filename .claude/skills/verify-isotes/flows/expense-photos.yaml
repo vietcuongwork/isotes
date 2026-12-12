@@ -132,6 +132,8 @@ name: expense-photos
 - extendedWaitUntil:
     visible: "Photo 1 of 3, opens it"
     timeout: 10000
+# A "Photo missing" card carries the same label, so the picture itself is the evidence
+- takeScreenshot: after-relaunch
 
 # Phase 3: the preview opens on card 2, swipes, and Remove asks first
 - tapOn: "Photo 2 of 3, opens it"

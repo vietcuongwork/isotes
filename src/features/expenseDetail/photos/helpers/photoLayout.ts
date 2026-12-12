@@ -8,19 +8,19 @@ export interface FanCard {
   z: number;
 }
 
-// Offsets, tilts and paint order from the Main board's FAN table
-const FAN: Record<1 | 2 | 3, FanCard[]> = {
-  1: [{ x: 0, rotate: 0, z: 1 }],
-  2: [
+// Offsets, tilts and paint order from the Main board's FAN table, for 1, 2 and 3 cards
+const FAN: readonly [FanCard[], FanCard[], FanCard[]] = [
+  [{ x: 0, rotate: 0, z: 1 }],
+  [
     { x: -44, rotate: -7, z: 1 },
     { x: 44, rotate: 7, z: 2 },
   ],
-  3: [
+  [
     { x: -72, rotate: -9, z: 1 },
     { x: 0, rotate: 0, z: 3 },
     { x: 72, rotate: 9, z: 2 },
   ],
-};
+];
 
 // Space above the cards, the header, and the fan box (spec Design gaps)
 const FAN_TOP = 24;
@@ -46,7 +46,7 @@ export function getPhotoSlots(count: number): {
 // Each card's sideways offset (scaled), tilt and paint order
 export function getFanLayout(count: number, scale = 1): FanCard[] {
   if (count <= 0) return [];
-  const layout = FAN[Math.min(count, 3) as 1 | 2 | 3];
+  const layout = FAN[Math.min(count, 3) - 1] ?? [];
   return layout.map((card) => ({ ...card, x: card.x * scale }));
 }
 

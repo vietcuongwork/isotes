@@ -108,16 +108,16 @@ export default function ExpenseDetailPage(props: ExpenseDetailPageProps) {
     photos,
     pageHeight,
   } = props;
-  const preview = usePhotoPreview(photos);
-  const photoAdd = usePhotoAdd(expense.id, getPhotoSlots(photos.length).free);
   // Height of everything above the photos block, from onLayout
   const [aboveHeight, setAboveHeight] = useState(0);
+  const preview = usePhotoPreview(photos);
+  const photoAdd = usePhotoAdd(expense.id, getPhotoSlots(photos.length).free);
+  const markOpacity = useSharedValue(1);
+  const markStyle = useAnimatedStyle(() => ({ opacity: markOpacity.get() }));
   const fanScale = getFanScale(pageHeight - aboveHeight);
   if (__DEV__ && fanScale === null && aboveHeight > 0) {
     console.warn("[photos] fan does not fit");
   }
-  const markOpacity = useSharedValue(1);
-  const markStyle = useAnimatedStyle(() => ({ opacity: markOpacity.get() }));
   const { Icon } = expense.activity;
   const title = getExpenseTitle(expense);
   const payer = members.find((m) => m.id === expense.paidByMemberId);

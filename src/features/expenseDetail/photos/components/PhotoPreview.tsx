@@ -1,6 +1,7 @@
 import { photoUri } from "@/domain/photoFiles";
 import { colors } from "@/themes/color";
 import { ExpensePhoto } from "@/types/TExpensePhoto";
+import { cn } from "@/utils/cn";
 import { Image } from "expo-image";
 import { ImageOff, Trash2, X } from "lucide-react-native";
 import { ReactNode, useState } from "react";
@@ -108,9 +109,10 @@ export default function PhotoPreview({
             // NOTE - no token for the 8pt dot: h-[8px] w-[8px]
             <View
               key={p.id}
-              className={`h-[8px] w-[8px] rounded-pill ${
-                i === current ? "bg-card" : "bg-ink-500"
-              }`}
+              className={cn(
+                "h-[8px] w-[8px] rounded-pill",
+                i === current ? "bg-card" : "bg-ink-500",
+              )}
             />
           ))}
         </View>

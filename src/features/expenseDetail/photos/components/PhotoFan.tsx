@@ -64,13 +64,13 @@ export default function PhotoFan({
             >
               {card.kind === "photo" ? (
                 <PhotoCard
+                  kind="photo"
                   fileName={card.photo.fileName}
-                  state="photo"
                   label={`Photo ${i + 1} of ${photos.length}, opens it`}
                   onPress={() => onOpen(i)}
                 />
               ) : (
-                <PhotoCard state="saving" label="Saving photo" />
+                <PhotoCard kind="saving" label="Saving photo" />
               )}
             </View>
           </View>

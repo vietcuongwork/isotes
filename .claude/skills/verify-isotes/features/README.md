@@ -43,4 +43,4 @@ Each feature file starts with an H1 title and one paragraph on the user-visible 
 - [Balances](./balances.md): a JPY trip with two expenses, the Balance header and settle-up rows, then an edit on Expenses read back on Balance with no relaunch.
 - [Payments](./payments.md): Mark paid on a JPY trip's settle-up row, Cancel writing nothing, and Mark as paid saving one `payments` row while Balance redraws with no relaunch.
 - [Payment history](./payment-history.md): a JPY trip where Tom pays four partials, then the open Balance rows' payment tiles, "Square on" badge, "No payments yet." and See all.
-- [Expense photos](./expense-photos.md): add a photo to an expense from the library, the action sheet, the card and its stored row and file, still there after a relaunch.
+- [Expense photos](./expense-photos.md): add photos to an expense from the library or the camera, the fan of up to three, the preview with Remove, and the rows and files deleted with the expense.

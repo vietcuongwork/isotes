@@ -9,6 +9,7 @@ A user opens a saved expense and adds a photo to it from the camera or the photo
 - `ep-delete` deleting the expense removes its photo rows and files (`expense-photos-delete.yaml`, run after `expense-photos.yaml`).
 - `ep-camera` Take photo with camera access denied shows "Camera is off for isotes" (`expense-photos-camera.yaml`).
 - `ep-fan` the header "PHOTOS · n OF 3", the "+ Add" chip and up to three cards fanned.
+- `ep-preview` a card opens the full-screen preview at that photo; swipe, Remove with its confirm, and removing the last photo brings back "Add a photo" (`expense-photos.yaml`).
 
 ## How to get to it (user POV)
 
