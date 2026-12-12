@@ -1,4 +1,4 @@
-import { asc, count, eq } from "drizzle-orm";
+import { and, asc, count, eq } from "drizzle-orm";
 import { db } from "./client";
 import { expensePhotos, expenses } from "./schema";
 
@@ -58,4 +58,43 @@ export function getPhotosByTripId(tripId: string) {
     .innerJoin(expenses, eq(expenses.id, expensePhotos.expenseId))
     .where(eq(expenses.tripId, tripId))
     .orderBy(asc(expensePhotos.expenseId), asc(expensePhotos.position));
+}
+
+export type RemoveExpensePhotoResult =
+  { kind: "removed"; fileName: string } | { kind: "not-found" };
+
+// Deletes one photo row and closes up the positions to 0..n-2. The caller
+// deletes the file after this commits
+export async function removeExpensePhoto(
+  id: string,
+): Promise<RemoveExpensePhotoResult> {
+  return db.transaction((tx) => {
+    const row = tx
+      .select()
+      .from(expensePhotos)
+      .where(eq(expensePhotos.id, id))
+      .get();
+    if (!row) return { kind: "not-found" };
+
+    tx.delete(expensePhotos).where(eq(expensePhotos.id, id)).run();
+    const rest = tx
+      .select({ id: expensePhotos.id, position: expensePhotos.position })
+      .from(expensePhotos)
+      .where(eq(expensePhotos.expenseId, row.expenseId))
+      .orderBy(asc(expensePhotos.position))
+      .all();
+    rest.forEach((photo, i) => {
+      if (photo.position === i) return;
+      tx.update(expensePhotos)
+        .set({ position: i })
+        .where(
+          and(
+            eq(expensePhotos.id, photo.id),
+            eq(expensePhotos.expenseId, row.expenseId),
+          ),
+        )
+        .run();
+    });
+    return { kind: "removed", fileName: row.fileName };
+  });
 }

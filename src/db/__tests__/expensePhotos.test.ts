@@ -4,7 +4,11 @@ import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import path from "node:path";
 
-import { getPhotosByTripId, insertExpensePhoto } from "../expensePhotos";
+import {
+  getPhotosByTripId,
+  insertExpensePhoto,
+  removeExpensePhoto,
+} from "../expensePhotos";
 import * as relations from "../relations";
 import * as schema from "../schema";
 
@@ -122,5 +126,59 @@ describe("getPhotosByTripId", () => {
       ["a0", 0],
       ["a1", 1],
     ]);
+  });
+});
+
+describe("removeExpensePhoto", () => {
+  async function seedThree() {
+    seedTripWithExpense("t1", "e1");
+    for (const id of ["p0", "p1", "p2"]) {
+      await insertExpensePhoto({ id, expenseId: "e1", fileName: `${id}.jpg` });
+    }
+  }
+  const positions = () =>
+    mockDb
+      .select()
+      .from(schema.expensePhotos)
+      .orderBy(schema.expensePhotos.position)
+      .all()
+      .map((r) => [r.id, r.position]);
+
+  it("closes up the positions after removing the first of three", async () => {
+    await seedThree();
+
+    const result = await removeExpensePhoto("p0");
+
+    expect(result).toEqual({ kind: "removed", fileName: "p0.jpg" });
+    expect(positions()).toEqual([
+      ["p1", 0],
+      ["p2", 1],
+    ]);
+  });
+
+  it("leaves 0..n-2 after removing the last", async () => {
+    await seedThree();
+
+    await removeExpensePhoto("p2");
+
+    expect(positions()).toEqual([
+      ["p0", 0],
+      ["p1", 1],
+    ]);
+  });
+
+  it("gives not-found for an unknown id", async () => {
+    await seedThree();
+
+    expect(await removeExpensePhoto("nope")).toEqual({ kind: "not-found" });
+    expect(positions()).toHaveLength(3);
+  });
+
+  it("writes no expense_revisions row", async () => {
+    await seedThree();
+
+    await removeExpensePhoto("p1");
+
+    expect(mockDb.select().from(schema.expenseRevisions).all()).toEqual([]);
   });
 });

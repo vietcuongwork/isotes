@@ -132,3 +132,45 @@ name: expense-photos
 - extendedWaitUntil:
     visible: "Photo 1 of 3, opens it"
     timeout: 10000
+
+# Phase 3: the preview opens on card 2, swipes, and Remove asks first
+- tapOn: "Photo 2 of 3, opens it"
+- extendedWaitUntil:
+    visible: "Photo 2 of 3"
+    timeout: 5000
+- takeScreenshot: preview
+- swipe:
+    direction: LEFT
+- extendedWaitUntil:
+    visible: "Photo 3 of 3"
+    timeout: 5000
+# Keep it changes nothing
+- tapOn: "Remove photo"
+- extendedWaitUntil:
+    visible: "Remove this photo\\?"
+    timeout: 5000
+- tapOn: "Keep it"
+- assertVisible: "Photo 3 of 3"
+# Remove deletes the row and the file; the rest close up
+- tapOn: "Remove photo"
+- tapOn: "Remove"
+- extendedWaitUntil:
+    visible: "Photo 2 of 2"
+    timeout: 5000
+- tapOn: "Close photos"
+- extendedWaitUntil:
+    visible: "(?i)photos · 2 of 3"
+    timeout: 5000
+- takeScreenshot: after-remove
+# Removing the last two closes the preview and brings the dashed block back
+- tapOn: "Photo 1 of 2, opens it"
+- tapOn: "Remove photo"
+- tapOn: "Remove"
+- extendedWaitUntil:
+    visible: "Photo 1 of 1"
+    timeout: 5000
+- tapOn: "Remove photo"
+- tapOn: "Remove"
+- extendedWaitUntil:
+    visible: "Add a photo"
+    timeout: 5000

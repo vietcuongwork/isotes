@@ -13,7 +13,9 @@ import {
   getFanScale,
   getPhotoSlots,
 } from "@/features/expenseDetail/photos/helpers/photoLayout";
+import PhotoPreview from "@/features/expenseDetail/photos/components/PhotoPreview";
 import usePhotoAdd from "@/features/expenseDetail/photos/hooks/usePhotoAdd";
+import usePhotoPreview from "@/features/expenseDetail/photos/hooks/usePhotoPreview";
 import { colors } from "@/themes/color";
 import { motion } from "@/themes/motion";
 import { fontFamily, tabularNums } from "@/themes/typography";
@@ -106,6 +108,7 @@ export default function ExpenseDetailPage(props: ExpenseDetailPageProps) {
     photos,
     pageHeight,
   } = props;
+  const preview = usePhotoPreview(photos);
   const photoAdd = usePhotoAdd(expense.id, getPhotoSlots(photos.length).free);
   // Height of everything above the photos block, from onLayout
   const [aboveHeight, setAboveHeight] = useState(0);
@@ -274,10 +277,28 @@ export default function ExpenseDetailPage(props: ExpenseDetailPageProps) {
           scale={fanScale ?? 0.75}
           pendingIds={photoAdd.pendingIds}
           onAdd={photoAdd.add}
-          // The preview opens in Phase 3
-          onOpen={() => {}}
+          onOpen={preview.open}
         />
       </View>
+
+      <PhotoPreview
+        visible={preview.openIndex !== null}
+        photos={photos}
+        startIndex={preview.openIndex ?? 0}
+        onClose={preview.close}
+        onRemove={preview.askRemove}
+      >
+        {preview.confirming && (
+          <ConfirmDialog
+            title="Remove this photo?"
+            body="It's deleted from isotes. The expense stays as it is."
+            cancelLabel="Keep it"
+            actLabel="Remove"
+            onCancel={preview.cancelRemove}
+            onAct={preview.confirmRemove}
+          />
+        )}
+      </PhotoPreview>
 
       {photoAdd.failed && (
         <ConfirmDialog
