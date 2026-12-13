@@ -31,12 +31,12 @@ export default function SpentSoFarTile(props: SpentSoFarTileProps) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Spent so far, ${totalText}, ${caption}`}
+      accessibilityLabel={`Total spent, ${totalText}, ${caption}`}
       onPress={onPress}
       className="flex-row items-center gap-space-3 rounded-lg bg-ink-900 p-space-4"
     >
       <View className="flex-1 gap-space-1">
-        <Text className="text-ink-300 text-micro">Spent so far</Text>
+        <Text className="text-ink-300 text-micro">Total spent</Text>
         <Text
           numberOfLines={1}
           style={tabularNums}

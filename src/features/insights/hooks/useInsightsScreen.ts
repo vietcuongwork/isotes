@@ -45,12 +45,12 @@ export default function useInsightsScreen() {
   const today = toDateId(new Date());
   const view =
     expensesReadAt && membersReadAt
-      ? buildInsightsView({ expenses, today, members })
+      ? buildInsightsView({ expenses, members })
       : undefined;
 
   if (__DEV__ && error) {
     console.error("[useInsightsScreen] Trip query failed", error);
   }
 
-  return { trip, view, expenses, members };
+  return { trip, view, expenses, members, today };
 }

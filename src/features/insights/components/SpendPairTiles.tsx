@@ -45,9 +45,7 @@ export default function SpendPairTiles(props: SpendPairTilesProps) {
         >
           {averageText}
         </Text>
-        <Text className="text-ink-500 text-caption">
-          {series.kind === "ongoing" ? "average so far" : "average"}
-        </Text>
+        <Text className="text-ink-500 text-caption">per spending day</Text>
       </View>
 
       {/* Biggest */}

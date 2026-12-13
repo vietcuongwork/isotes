@@ -26,7 +26,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function InsightsScreen() {
   const openDrawer = useTripDrawerStore((state) => state.open);
-  const { trip, view, expenses, members } = useInsightsScreen();
+  const { trip, view, expenses, members, today } = useInsightsScreen();
   // The hook runs before `trip` loads, so it takes an empty id until then
   const { ready, building, failed, share, dismissFailure } =
     useShareInsightsImage({
@@ -137,6 +137,7 @@ export default function InsightsScreen() {
             <>
               <DayBarsTile
                 series={view.series}
+                today={today}
                 currency={trip.currency}
                 onPressDay={(day) => openExpensesAt({ day })}
                 getDayPreview={(dateId) =>

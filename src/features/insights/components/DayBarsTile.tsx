@@ -4,6 +4,7 @@ import {
   DaySeries,
   DayTotal,
 } from "@/features/insights/helpers/buildDaySeries";
+import { dayBarTone, DayBarTone } from "@/features/insights/helpers/dayBarTone";
 import { formatCompactAmount } from "@/features/insights/helpers/formatCompactAmount";
 import {
   formatDayBarLabel,
@@ -21,6 +22,7 @@ import Svg, { Line } from "react-native-svg";
 
 interface DayBarsTileProps {
   series: DaySeries;
+  today: string;
   currency: Currency;
   onPressDay?: (dateId: string) => void;
   getDayPreview: (dateId: string) => DayPreviewData;
@@ -30,7 +32,7 @@ interface DayBarsTileProps {
 interface DayBarProps {
   day: DayTotal;
   height: number;
-  isHighlighted: boolean;
+  tone: DayBarTone;
   currency: Currency;
   preview: DayPreviewData;
   onPress?: () => void;
@@ -39,6 +41,7 @@ interface DayBarProps {
 
 interface DayPlotProps {
   series: DaySeries;
+  today: string;
   currency: Currency;
   /** Width of each column: flex-1 to share the tile, or a fixed width */
   columnClassName: string;
@@ -55,12 +58,17 @@ interface DayPlotProps {
 const CHART_HEIGHT = 96;
 const DASH = "4 4";
 
+const BAR_COLOR: Record<DayBarTone, string> = {
+  biggest: "bg-ink-900",
+  today: "bg-ink-500",
+  plain: "bg-ink-200",
+};
+
 // Up to this many days share the tile's width; past it the plot scrolls
 const MAX_FITTED_DAYS = 7;
 
 function DayBar(props: DayBarProps) {
-  const { day, height, isHighlighted, currency, preview, onPress, onShare } =
-    props;
+  const { day, height, tone, currency, preview, onPress, onShare } = props;
   const amountText = formatDisplayAmount(
     day.total,
     currency.symbol,
@@ -97,10 +105,7 @@ function DayBar(props: DayBarProps) {
               }}
               onPress={onPress}
               // NOTE - no token for the bar's 4 bottom corners, falling back to rounded-b-[4px]
-              className={cn(
-                "rounded-b-[4px] rounded-t-sm",
-                isHighlighted ? "bg-ink-900" : "bg-ink-200",
-              )}
+              className={cn("rounded-b-[4px] rounded-t-sm", BAR_COLOR[tone])}
               // NOTE - no token for a derived bar height: total ÷ biggest day × 96
               style={{ height }}
             />
@@ -145,6 +150,7 @@ function AverageLegend(props: { average: string }) {
 function DayPlot(props: DayPlotProps) {
   const {
     series,
+    today,
     currency,
     columnClassName,
     gapClassName,
@@ -158,7 +164,6 @@ function DayPlot(props: DayPlotProps) {
   const [plotWidth, setPlotWidth] = useState(0);
   const biggestDay = Math.max(...series.days.map((day) => day.total));
   const averageBottom = (series.average / biggestDay) * CHART_HEIGHT;
-  const isOngoing = series.kind === "ongoing";
 
   return (
     <View className="gap-space-3">
@@ -170,17 +175,19 @@ function DayPlot(props: DayPlotProps) {
         <View className={cn("flex-1 flex-row items-end", gapClassName)}>
           {series.days.map((day) => (
             <View key={day.dateId} className={columnClassName}>
-              {day.total > 0 && (
-                <DayBar
-                  day={day}
-                  height={(day.total / biggestDay) * CHART_HEIGHT}
-                  isHighlighted={day.dateId === series.highlightDateId}
-                  currency={currency}
-                  preview={getDayPreview(day.dateId)}
-                  onPress={onPressDay && (() => onPressDay(day.dateId))}
-                  onShare={() => onShareDay(day.dateId)}
-                />
-              )}
+              <DayBar
+                day={day}
+                height={(day.total / biggestDay) * CHART_HEIGHT}
+                tone={dayBarTone({
+                  dateId: day.dateId,
+                  highlightDateId: series.highlightDateId,
+                  today,
+                })}
+                currency={currency}
+                preview={getDayPreview(day.dateId)}
+                onPress={onPressDay && (() => onPressDay(day.dateId))}
+                onShare={() => onShareDay(day.dateId)}
+              />
             </View>
           ))}
         </View>
@@ -209,7 +216,7 @@ function DayPlot(props: DayPlotProps) {
       {/* Day labels, in the same columns as the bars */}
       <View className={cn("flex-row", gapClassName)}>
         {series.days.map((day) => {
-          const isToday = isOngoing && day.dateId === series.highlightDateId;
+          const isToday = day.dateId === today;
           return (
             <View
               key={day.dateId}
@@ -227,16 +234,13 @@ function DayPlot(props: DayPlotProps) {
               >
                 {isToday ? "Today" : formatDayColumnLabel(day.dateId)}
               </Text>
-              {/* An empty day has no bar and no amount */}
-              {day.total > 0 && (
-                <Text
-                  numberOfLines={1}
-                  style={tabularNums}
-                  className={cn("text-ink-900 text-label", labelClassName)}
-                >
-                  {formatCompactAmount(day.total)}
-                </Text>
-              )}
+              <Text
+                numberOfLines={1}
+                style={tabularNums}
+                className={cn("text-ink-900 text-label", labelClassName)}
+              >
+                {formatCompactAmount(day.total)}
+              </Text>
             </View>
           );
         })}
@@ -249,12 +253,14 @@ function DayPlot(props: DayPlotProps) {
 // at the edge, and it opens at the end, on the latest days
 function ScrollingDayPlot(props: {
   series: DaySeries;
+  today: string;
   currency: Currency;
   onPressDay?: (dateId: string) => void;
   getDayPreview: (dateId: string) => DayPreviewData;
   onShareDay: (dateId: string) => void;
 }) {
-  const { series, currency, onPressDay, getDayPreview, onShareDay } = props;
+  const { series, today, currency, onPressDay, getDayPreview, onShareDay } =
+    props;
   const scrollRef = useRef<ScrollView>(null);
   // Only the first layout jumps to the end; a live update keeps the
   // position the user scrolled to
@@ -275,6 +281,7 @@ function ScrollingDayPlot(props: {
     >
       <DayPlot
         series={series}
+        today={today}
         currency={currency}
         // NOTE - no token for the 36 column width (board StateLongTrip), falling back to w-[36px]
         columnClassName="w-[36px]"
@@ -290,7 +297,8 @@ function ScrollingDayPlot(props: {
 }
 
 export default function DayBarsTile(props: DayBarsTileProps) {
-  const { series, currency, onPressDay, getDayPreview, onShareDay } = props;
+  const { series, today, currency, onPressDay, getDayPreview, onShareDay } =
+    props;
 
   return (
     <View className="gap-space-3 rounded-lg bg-card p-space-4 shadow-card">
@@ -309,6 +317,7 @@ export default function DayBarsTile(props: DayBarsTileProps) {
       {series.days.length > MAX_FITTED_DAYS ? (
         <ScrollingDayPlot
           series={series}
+          today={today}
           currency={currency}
           onPressDay={onPressDay}
           getDayPreview={getDayPreview}
@@ -317,6 +326,7 @@ export default function DayBarsTile(props: DayBarsTileProps) {
       ) : (
         <DayPlot
           series={series}
+          today={today}
           currency={currency}
           columnClassName="flex-1"
           gapClassName="gap-space-4"

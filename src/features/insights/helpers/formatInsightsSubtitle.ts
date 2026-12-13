@@ -38,16 +38,13 @@ export function formatInsightsSubtitle({
 }): string {
   if (view.kind === "empty") return tripName;
 
-  const { days, kind } = view.series;
+  const { firstDateId, lastDateId, spanDays } = view.series;
   if (view.kind === "oneDay") {
-    // the one spending date opens the range, even when today follows it
-    const date = parseDateId(days[0].dateId);
+    const date = parseDateId(firstDateId);
     const withYear = date.getFullYear() !== now.getFullYear();
-    return `${tripName} · ${formatDay(date, withYear)} · day 1`;
+    return `${tripName} · ${formatDay(date, withYear)} · 1 day`;
   }
 
-  const range = formatRange(days[0].dateId, days[days.length - 1].dateId, now);
-  const count =
-    kind === "ongoing" ? `${days.length} days so far` : `${days.length} days`;
-  return `${tripName} · ${range} · ${count}`;
+  const range = formatRange(firstDateId, lastDateId, now);
+  return `${tripName} · ${range} · ${spanDays} days`;
 }

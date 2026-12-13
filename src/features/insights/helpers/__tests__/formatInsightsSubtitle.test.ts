@@ -22,7 +22,6 @@ function makeExpense(id: string, date: string): Expense {
 function subtitleFor(dates: string[], today: string): string {
   const view = buildInsightsView({
     expenses: dates.map((date, i) => makeExpense(String(i), date)),
-    today,
     members: [],
   });
   const [year, month, day] = today.split("-").map(Number);
@@ -38,16 +37,28 @@ describe("formatInsightsSubtitle", () => {
     expect(subtitleFor([], "2026-10-15")).toBe("Kyoto");
   });
 
-  it("names the date and day 1 for spending on one day", () => {
+  it("names the date and 1 day for spending on one date", () => {
     expect(subtitleFor(["2026-10-12"], "2026-10-12")).toBe(
-      "Kyoto · Oct 12 · day 1",
+      "Kyoto · Oct 12 · 1 day",
     );
   });
 
-  it("counts days so far on an ongoing trip", () => {
-    expect(subtitleFor(["2026-10-12", "2026-10-15"], "2026-10-15")).toBe(
-      "Kyoto · Oct 12 – 15 · 4 days so far",
+  it("counts the calendar days of the span, gaps included", () => {
+    // 14 spending days across 40 calendar days
+    const dates = [3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16]
+      .map((day) => `2026-11-${String(day).padStart(2, "0")}`)
+      .concat("2026-12-12");
+
+    expect(subtitleFor(dates, "2026-12-12")).toBe(
+      "Kyoto · Nov 3 – Dec 12 · 40 days",
     );
+  });
+
+  it("says no so far when the last expense is today", () => {
+    const subtitle = subtitleFor(["2026-10-12", "2026-10-15"], "2026-10-15");
+
+    expect(subtitle).toBe("Kyoto · Oct 12 – 15 · 4 days");
+    expect(subtitle).not.toContain("so far");
   });
 
   it("counts days on a finished trip", () => {
@@ -58,7 +69,7 @@ describe("formatInsightsSubtitle", () => {
 
   it("names both months when the range crosses a month", () => {
     expect(subtitleFor(["2026-10-30", "2026-11-02"], "2026-11-02")).toBe(
-      "Kyoto · Oct 30 – Nov 2 · 4 days so far",
+      "Kyoto · Oct 30 – Nov 2 · 4 days",
     );
   });
 

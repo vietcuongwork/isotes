@@ -57,7 +57,6 @@ function makeExpense(
 function build(
   expenses: Expense[],
   opts: {
-    today?: string;
     members?: Member[];
     tripName?: string;
     subtitle?: string;
@@ -65,7 +64,6 @@ function build(
 ) {
   const view = buildInsightsView({
     expenses,
-    today: opts.today ?? TODAY,
     members: opts.members ?? [],
   });
   if (view.kind === "empty") throw new Error("empty view");
@@ -87,7 +85,7 @@ const FOUR_DAYS = [
 ];
 
 describe("buildShareCard header, stats and bars", () => {
-  it("builds an ongoing four-day card", () => {
+  it("builds a four-day card", () => {
     const card = build(FOUR_DAYS);
 
     expect(card.layout).toBe("days");
@@ -105,12 +103,21 @@ describe("buildShareCard header, stats and bars", () => {
     expect(card.avgRatio).toBeCloseTo(1875 / 4000);
   });
 
-  it("is sleeping on a finished trip, with the biggest day marked", () => {
-    const card = build(FOUR_DAYS.slice(0, 3), { today: "2026-10-20" });
+  it("always draws the happy raven", () => {
+    const card = build(FOUR_DAYS.slice(0, 3));
 
-    expect(card.pose).toBe("sleeping");
-    expect(card.bars.filter((bar) => bar.marked)).toHaveLength(1);
-    expect(card.bars[1].marked).toBe(true);
+    expect(card.pose).toBe("happy");
+  });
+
+  it("gives one bar per spending day and marks only the biggest", () => {
+    const card = build([
+      makeExpense("a", "2026-10-01", 500),
+      makeExpense("b", "2026-10-05", 2000),
+      makeExpense("c", "2026-10-09", 1000),
+    ]);
+
+    expect(card.bars.map((bar) => bar.ratio)).toEqual([0.25, 1, 0.5]);
+    expect(card.bars.map((bar) => bar.marked)).toEqual([false, true, false]);
   });
 
   it("narrows the gap to 2 past 14 days", () => {
@@ -122,7 +129,7 @@ describe("buildShareCard header, stats and bars", () => {
       ),
     );
 
-    expect(build(expenses, { today: "2026-10-15" }).gap).toBe(2);
+    expect(build(expenses).gap).toBe(2);
   });
 
   it("labels the ends as dates, never Today", () => {
@@ -256,7 +263,7 @@ describe("buildShareCard one-day layout", () => {
     expect(card.bars).toEqual([]);
     expect(card.stats).toBeNull();
     expect(card.hero).toEqual({
-      label: "Spent so far",
+      label: "Total spent",
       amountText: "¥6,000",
       countText: "6 expenses",
     });
@@ -267,7 +274,7 @@ describe("buildShareCard one-day layout", () => {
     expect(oneDay(1).hero?.countText).toBe("1 expense");
   });
 
-  it("is a one-day card when yesterday was the spending day and the range has two columns", () => {
+  it("is a one-day card when yesterday was the spending day", () => {
     const card = build([makeExpense("e", "2026-10-14", 500)], {
       subtitle: "Kyoto · Oct 14 – today",
     });

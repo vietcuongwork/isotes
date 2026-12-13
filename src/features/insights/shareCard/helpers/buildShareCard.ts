@@ -112,7 +112,7 @@ export function buildShareCard(args: {
   const format = (amount: number) =>
     formatDisplayAmount(amount, currency.symbol, currency.decimalDigits);
   const prefix = `${tripName} · `;
-  const pose: SharePose = series.kind === "ongoing" ? "happy" : "sleeping";
+  const pose: SharePose = "happy";
   const shared = {
     title: tripName,
     caption: subtitle.startsWith(prefix)
@@ -130,7 +130,7 @@ export function buildShareCard(args: {
       layout: "oneDay",
       stats: null,
       hero: {
-        label: "Spent so far",
+        label: "Total spent",
         amountText: format(series.total),
         countText:
           expenseCount === 1 ? "1 expense" : `${expenseCount} expenses`,

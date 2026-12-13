@@ -23,9 +23,7 @@ const MEMBERS: Member[] = [];
 
 describe("buildInsightsView", () => {
   it("is empty with no expenses", () => {
-    expect(
-      buildInsightsView({ expenses: [], today: TODAY, members: MEMBERS }),
-    ).toEqual({
+    expect(buildInsightsView({ expenses: [], members: MEMBERS })).toEqual({
       kind: "empty",
     });
   });
@@ -33,7 +31,6 @@ describe("buildInsightsView", () => {
   it("is oneDay when every expense is on today", () => {
     const view = buildInsightsView({
       expenses: [makeExpense("a", TODAY, 100), makeExpense("b", TODAY, 300)],
-      today: TODAY,
       members: MEMBERS,
     });
 
@@ -43,17 +40,15 @@ describe("buildInsightsView", () => {
     expect(view.series.days).toHaveLength(1);
   });
 
-  // The range runs to today, so one day of spending still spans two columns
   it("is oneDay when every expense is on yesterday", () => {
     const view = buildInsightsView({
       expenses: [makeExpense("a", "2026-10-12", 100)],
-      today: TODAY,
       members: MEMBERS,
     });
 
     expect(view.kind).toBe("oneDay");
     if (view.kind !== "oneDay") return;
-    expect(view.series.days).toHaveLength(2);
+    expect(view.series.days).toHaveLength(1);
   });
 
   it("is days when spending falls on two dates", () => {
@@ -62,7 +57,6 @@ describe("buildInsightsView", () => {
         makeExpense("a", "2026-10-12", 100),
         makeExpense("b", TODAY, 50),
       ],
-      today: TODAY,
       members: MEMBERS,
     });
 
@@ -108,7 +102,6 @@ describe("buildInsightsView", () => {
     };
     const view = buildInsightsView({
       expenses: [makeExpense("lodging", TODAY, 70), food],
-      today: TODAY,
       members: [you],
     });
 

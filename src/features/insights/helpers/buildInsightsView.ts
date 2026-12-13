@@ -31,20 +31,16 @@ export type InsightsView =
   | ({ kind: "oneDay" } & SpendingView)
   | ({ kind: "days" } & SpendingView);
 
-// oneDay means spending on exactly one date. Its range can still be two
-// columns when that date was yesterday and the trip runs to today.
 export function buildInsightsView({
   expenses,
-  today,
   members,
 }: {
   expenses: Expense[];
-  today: string;
   members: Member[];
 }): InsightsView {
   if (expenses.length === 0) return { kind: "empty" };
   const spending: SpendingView = {
-    series: buildDaySeries({ expenses, today }),
+    series: buildDaySeries({ expenses }),
     biggest: findBiggestExpense(expenses),
     activities: buildActivityRows(expenses),
     people: buildPeopleShares({ expenses, members }),
