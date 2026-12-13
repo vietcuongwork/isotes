@@ -24,8 +24,7 @@ const TAB_BAR_CLEARANCE = 120;
 // Retries while the list hasn't measured the day yet: a cold mount of a
 // 13-day trip took 5, the first 4 with nothing measured
 const MAX_SCROLL_RETRIES = 10;
-// TEMP: 50 ms, slowed so a drag can land before the retry. T19 saves this as a patch and removes it
-const SCROLL_RETRY_MS = 1000;
+const SCROLL_RETRY_MS = 50;
 // An animated scroll sent as the tab comes into focus lands with no animation
 // (inferred: the tab's native view isn't attached yet). requestAnimationFrame is
 // setTimeout(0) here, and animated 2 of 4 times
