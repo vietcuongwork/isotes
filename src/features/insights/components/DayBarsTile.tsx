@@ -1,4 +1,5 @@
 import DayPreview from "@/features/insights/components/DayPreview";
+import { barGeometry } from "@/features/insights/helpers/barGeometry";
 import { DayPreviewData } from "@/features/insights/helpers/buildDayPreview";
 import {
   DaySeries,
@@ -31,7 +32,7 @@ interface DayBarsTileProps {
 
 interface DayBarProps {
   day: DayTotal;
-  height: number;
+  bar: ReturnType<typeof barGeometry>;
   tone: DayBarTone;
   currency: Currency;
   preview: DayPreviewData;
@@ -68,7 +69,7 @@ const BAR_COLOR: Record<DayBarTone, string> = {
 const MAX_FITTED_DAYS = 7;
 
 function DayBar(props: DayBarProps) {
-  const { day, height, tone, currency, preview, onPress, onShare } = props;
+  const { day, bar, tone, currency, preview, onPress, onShare } = props;
   const amountText = formatDisplayAmount(
     day.total,
     currency.symbol,
@@ -76,8 +77,9 @@ function DayBar(props: DayBarProps) {
   );
 
   return (
-    // The SwiftUI menu wraps the bar; the Pressable keeps the tap, the label and the trait
-    <Host style={{ height }}>
+    // The SwiftUI menu wraps the whole column, so a tiny bar is as easy to hold as a
+    // tall one; the Pressable keeps the tap, the label and the trait
+    <Host style={{ height: CHART_HEIGHT }}>
       <ContextMenu>
         <ContextMenu.Items>
           <Button
@@ -104,11 +106,20 @@ function DayBar(props: DayBarProps) {
                 if (event.nativeEvent.actionName === "share") onShare();
               }}
               onPress={onPress}
-              // NOTE - no token for the bar's 4 bottom corners, falling back to rounded-b-[4px]
-              className={cn("rounded-b-[4px] rounded-t-sm", BAR_COLOR[tone])}
-              // NOTE - no token for a derived bar height: total ÷ biggest day × 96
-              style={{ height }}
-            />
+              className="flex-1 justify-end"
+            >
+              <View
+                className={BAR_COLOR[tone]}
+                // NOTE - no token for a derived bar size: total ÷ biggest day × 96, see barGeometry
+                style={{
+                  height: bar.height,
+                  borderTopLeftRadius: bar.topRadius,
+                  borderTopRightRadius: bar.topRadius,
+                  borderBottomLeftRadius: bar.bottomRadius,
+                  borderBottomRightRadius: bar.bottomRadius,
+                }}
+              />
+            </Pressable>
           </RNHostView>
         </ContextMenu.Trigger>
         <ContextMenu.Preview>
@@ -177,7 +188,10 @@ function DayPlot(props: DayPlotProps) {
             <View key={day.dateId} className={columnClassName}>
               <DayBar
                 day={day}
-                height={(day.total / biggestDay) * CHART_HEIGHT}
+                bar={barGeometry({
+                  ratio: day.total / biggestDay,
+                  chartHeight: CHART_HEIGHT,
+                })}
                 tone={dayBarTone({
                   dateId: day.dateId,
                   highlightDateId: series.highlightDateId,
