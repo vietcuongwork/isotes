@@ -1,4 +1,9 @@
-import { getTripCardState, TripCardState } from "@/domain/tripBalance";
+import {
+  getPositionLabel,
+  POSITION_TONE,
+  PositionState,
+} from "@/domain/positionTone";
+import { getTripCardState } from "@/domain/tripBalance";
 import { formatSwitcherMeta } from "@/features/trips/helpers/tripsHelpers";
 import { colors } from "@/themes/color";
 import { tabularNums } from "@/themes/typography";
@@ -8,33 +13,16 @@ import { formatDisplayAmount } from "@/utils/currency";
 import { Check } from "lucide-react-native";
 import { Pressable, Text, View } from "react-native";
 
-const POSITION_TEXT_CLASSES = {
-  get: "text-get-600",
-  owe: "text-owe-600",
-  square: "text-shine-700",
-} satisfies Record<PositionState, string>;
-
 interface TripSwitcherItemProps {
   data: TripCardData;
   isCurrent: boolean;
   onPress: () => void;
 }
 
-type PositionState = Exclude<TripCardState, "empty">;
-
+// "All square" has no amount to show
 function getPositionText(state: PositionState, amount: string): string {
-  switch (state) {
-    case "get":
-      return `You get back ${amount}`;
-    case "owe":
-      return `You owe ${amount}`;
-    case "square":
-      return "All square";
-    default: {
-      const _exhaustive: never = state;
-      return _exhaustive;
-    }
-  }
+  const label = getPositionLabel(state);
+  return state === "square" ? label : `${label} ${amount}`;
 }
 
 export default function TripSwitcherItem(props: TripSwitcherItemProps) {
@@ -83,7 +71,7 @@ export default function TripSwitcherItem(props: TripSwitcherItemProps) {
             style={tabularNums}
             className={cn(
               "mt-space-1 text-label",
-              POSITION_TEXT_CLASSES[position.state],
+              POSITION_TONE[position.state].text,
             )}
           >
             {position.text}
