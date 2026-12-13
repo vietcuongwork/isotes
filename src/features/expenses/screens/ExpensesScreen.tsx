@@ -14,7 +14,7 @@ import { colors } from "@/themes/color";
 import { router, useIsFocused, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Menu, Plus } from "lucide-react-native";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { FlatList, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import useExpensesScreen from "../hooks/useExpensesScreen";
@@ -24,7 +24,12 @@ const TAB_BAR_CLEARANCE = 120;
 // Retries while the list hasn't measured the day yet: a cold mount of a
 // 13-day trip took 5, the first 4 with nothing measured
 const MAX_SCROLL_RETRIES = 10;
-const SCROLL_RETRY_MS = 50;
+// TEMP: 50 ms, slowed so a drag can land before the retry. T19 saves this as a patch and removes it
+const SCROLL_RETRY_MS = 1000;
+// An animated scroll sent as the tab comes into focus lands with no animation
+// (inferred: the tab's native view isn't attached yet). requestAnimationFrame is
+// setTimeout(0) here, and animated 2 of 4 times
+const LANDING_DELAY_MS = 100;
 
 interface ScrollTarget {
   index: number;
@@ -39,6 +44,7 @@ function scrollToTarget(
   target: ScrollTarget,
   rowBottoms: Map<string, number>,
   listHeight: number,
+  animated: boolean,
 ) {
   const rowBottom = target.expenseId
     ? rowBottoms.get(target.expenseId)
@@ -51,7 +57,7 @@ function scrollToTarget(
     index: target.index,
     viewPosition: 0,
     viewOffset: -overflow,
-    animated: false,
+    animated,
   });
 }
 
@@ -83,6 +89,22 @@ export default function ExpensesScreen() {
   const rowBottoms = useRef(new Map<string, number>());
   const scrollTarget = useRef<ScrollTarget | null>(null);
   const scrollRetries = useRef(0);
+  const scrollFailed = useRef(false);
+
+  // scrollToIndex calls onScrollToIndexFailed before it returns, so no call
+  // means the scroll is on its way and the target is done
+  const tryScroll = useCallback((animated: boolean) => {
+    if (!scrollTarget.current) return;
+    scrollFailed.current = false;
+    scrollToTarget(
+      listRef.current,
+      scrollTarget.current,
+      rowBottoms.current,
+      listHeight.current,
+      animated,
+    );
+    if (!scrollFailed.current) scrollTarget.current = null;
+  }, []);
 
   const days = groupExpensesByDay(transformedExpenses);
   const now = new Date();
@@ -95,15 +117,10 @@ export default function ExpensesScreen() {
     if (index !== -1) {
       scrollTarget.current = { index, expenseId: focusExpenseId };
       scrollRetries.current = 0;
-      scrollToTarget(
-        listRef.current,
-        scrollTarget.current,
-        rowBottoms.current,
-        listHeight.current,
-      );
+      setTimeout(() => tryScroll(true), LANDING_DELAY_MS);
     }
     router.setParams({ day: undefined, expenseId: undefined });
-  }, [focusDay, focusExpenseId, isFocused, days]);
+  }, [focusDay, focusExpenseId, isFocused, days, tryScroll]);
 
   return (
     <SafeAreaView edges={["top", "left", "right"]} className="flex-1 bg-ink-50">
@@ -127,27 +144,25 @@ export default function ExpensesScreen() {
       {trip && (
         <FlatList
           ref={listRef}
+          // A drag ends the landing, so a retry already scheduled does nothing
+          onScrollBeginDrag={() => {
+            scrollTarget.current = null;
+          }}
           onLayout={(event) => {
             listHeight.current = event.nativeEvent.layout.height;
           }}
           // Day cards differ in height, so a day not measured yet is jumped
-          // to by the average height, then tried again
+          // to by the average height, then tried again. Neither animates: an
+          // animation cut off every retry reads as a stepped scroll
           onScrollToIndexFailed={(info) => {
+            scrollFailed.current = true;
             listRef.current?.scrollToOffset({
               offset: info.averageItemLength * info.index,
               animated: false,
             });
             if (scrollRetries.current >= MAX_SCROLL_RETRIES) return;
             scrollRetries.current += 1;
-            setTimeout(() => {
-              if (!scrollTarget.current) return;
-              scrollToTarget(
-                listRef.current,
-                scrollTarget.current,
-                rowBottoms.current,
-                listHeight.current,
-              );
-            }, SCROLL_RETRY_MS);
+            setTimeout(() => tryScroll(false), SCROLL_RETRY_MS);
           }}
           data={days}
           keyExtractor={(day) => day.dateId}
