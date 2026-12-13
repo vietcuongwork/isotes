@@ -5,10 +5,10 @@ describe("useTripFilterStore", () => {
     useTripFilterStore.setState(initialState);
   });
 
-  it("starts on all trips, newest first", () => {
+  it("starts on all trips, recently viewed first", () => {
     const { filter, sort } = useTripFilterStore.getState();
     expect(filter).toBe("all");
-    expect(sort).toBe("newest");
+    expect(sort).toBe("recent");
   });
 
   it("sets and clears the filter, leaving the sort as it was", () => {

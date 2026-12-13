@@ -1,6 +1,6 @@
 # Trips
 
-A returning user opens the light Trips list from Welcome: every trip as a card, newest first, under "Your trips", a search field with a filter icon beside it, and a count row ("N trips · Newest" with the filter chip). Search matches part of a trip's name, ignoring case, accents and Đ/đ; a query that matches nothing shows "No trips match “…”" with a hint, and a user with no trips sees the sleeping raven and "No trips yet" with no search.
+A returning user opens the light Trips list from Welcome: every trip as a card, the most recently viewed first, under "Your trips", a search field with a filter icon beside it, and a count row ("N trips · Recently viewed" with the filter chip). Search matches part of a trip's name, ignoring case, accents and Đ/đ; a query that matches nothing shows "No trips match “…”" with a hint, and a user with no trips sees the sleeping raven and "No trips yet" with no search.
 
 ## Sub-features
 
@@ -27,16 +27,16 @@ Preconditions:
 - No MCP steps planned for the rest of this session.
 
 - **Run it.** Run SKILL.md's "Whole flow" command with `trips` (`flows/trips.yaml`). Exit code `0`; the last line is `Assert that "No trips match.*" is not visible... COMPLETED`. It writes nothing.
-- **Open.** `I've used it before`. Result: `Your trips` and `\d+ trips? · Newest`.
+- **Open.** `I've used it before`. Result: `Your trips` and `\d+ trips? · Recently viewed`.
 - **No matches.** `Search trips` → type a query no name contains. Result: `No trips match “<query>”`, `Search looks at trip names.*` and `New trip`, with no count row.
 - **Clear.** `Clear text` while the field has focus. Result: the count row again and no `No trips match.*`.
 - **Filter and sort.** `Filter and sort trips` → `id: trip-filter-menu` shows; `You owe, <n> trip(s)` or `Oldest` applies and closes it. Result: only the matching cards, and `Remove filter: You owe` as the chip.
-- **Proof: one match.** Seed a trip by hand named `Flow <purpose> <MM-DD HH:mm>` with an accented name (for example `Flow Đà Lạt …` through Create trip), type an unaccented part of it (`da lat`), and assert its card (`Flow Đà Lạt <MM-DD HH:mm>,.*`) and `1 trip · Newest`.
-- **Proof: the count.** Clear the query and assert `<N> trips · Newest`, where N is `scripts/db.sh "SELECT count(*) FROM trips"`.
+- **Proof: one match.** Seed a trip by hand named `Flow <purpose> <MM-DD HH:mm>` with an accented name (for example `Flow Đà Lạt …` through Create trip), type an unaccented part of it (`da lat`), and assert its card (`Flow Đà Lạt <MM-DD HH:mm>,.*`) and `1 trip · Recently viewed`.
+- **Proof: the count.** Clear the query and assert `<N> trips · Recently viewed`, where N is `scripts/db.sh "SELECT count(*) FROM trips"`.
 
 ## Gotchas
 
-- The count line renders upper-case on screen but its label is the raw text, such as `1 trip · Newest`.
+- The count line renders upper-case on screen but its label is the raw text, such as `1 trip · Recently viewed`.
 - The open menu is modal to the element tree: nothing behind it can be matched, so a tap outside it is a `point:`.
 - The clear button is iOS's own (`Clear text`) and shows only while the field has focus; after coming back from a trip, tap `Search trips` first.
 - With the no-matches message showing there is nothing to swipe, so `hideKeyboard` fails; close the keyboard with `pressKey: Enter` (the Search key).

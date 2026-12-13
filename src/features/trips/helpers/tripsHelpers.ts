@@ -8,7 +8,7 @@ import { foldForSearch } from "@/utils/text";
 export function getTripCardData(
   input: ReturnType<typeof transformTripWithRelationsRow>,
 ): TripCardData {
-  const { trip, members, expenses, payments } = input;
+  const { trip, members, expenses, payments, lastOpenedAt } = input;
   const owner = members.find((member) => member.isOwner);
 
   return {
@@ -17,6 +17,7 @@ export function getTripCardData(
     expenseCount: expenses.length,
     totalAmount: expenses.reduce((sum, expense) => sum + expense.amount, 0),
     paymentCount: payments.length,
+    lastOpenedAt,
     balance: owner ? getMemberNetForTrip(expenses, owner.id, payments) : 0,
   };
 }

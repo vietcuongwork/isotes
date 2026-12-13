@@ -34,15 +34,22 @@ export const EMPTY_FILTER_TITLES: Record<PositionState, string> = {
 };
 
 export const SORT_LABELS: Record<TripSort, string> = {
+  recent: "Recently viewed",
   newest: "Newest",
   oldest: "Oldest",
 };
+
+// A trip never opened sorts by when it was created
+const viewedAt = (card: TripCardData) =>
+  card.lastOpenedAt ?? card.trip.createdAt;
 
 // Each ties by id, so the order is stable
 const COMPARE_TRIPS: Record<
   TripSort,
   (a: TripCardData, b: TripCardData) => number
 > = {
+  recent: (a, b) =>
+    viewedAt(b) - viewedAt(a) || a.trip.id.localeCompare(b.trip.id),
   newest: (a, b) =>
     b.trip.createdAt - a.trip.createdAt || a.trip.id.localeCompare(b.trip.id),
   oldest: (a, b) =>

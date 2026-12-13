@@ -34,7 +34,7 @@ interface MenuRowProps {
 }
 
 const FILTERS: TripFilter[] = ["all", "owe", "get", "square"];
-const SORTS: TripSort[] = ["newest", "oldest"];
+const SORTS: TripSort[] = ["recent", "newest", "oldest"];
 
 function MenuHeader(props: { title: string }) {
   return (

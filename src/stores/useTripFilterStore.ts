@@ -10,7 +10,7 @@ interface TripFilterState {
 
 export const initialState: Pick<TripFilterState, "filter" | "sort"> = {
   filter: "all",
-  sort: "newest",
+  sort: "recent",
 };
 
 // No persist and no reset on unmount: the choice lasts while the app runs,

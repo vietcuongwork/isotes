@@ -30,6 +30,7 @@ const card = (
   expenseCount: 0,
   paymentCount: 0,
   balance: 0,
+  lastOpenedAt: null,
   ...position,
 });
 
@@ -139,6 +140,40 @@ describe("filterTrips", () => {
     });
     expect(ids(result.trips)).toEqual(["get"]);
     expect(result.matchCount).toBe(0);
+  });
+
+  // Opened trips sort by their visit; "square" was never opened
+  const opened = [
+    square,
+    { ...get, lastOpenedAt: 15 },
+    { ...empty, lastOpenedAt: 25 },
+    { ...owe, lastOpenedAt: 90 },
+  ];
+
+  it("orders by last opened, placing a never-opened trip by created date", () => {
+    expect(ids(view({ cards: opened, sort: "recent" }).trips)).toEqual([
+      "owe",
+      "empty",
+      "square",
+      "get",
+    ]);
+  });
+
+  it("keeps the pinned trip first under recent", () => {
+    const result = view({
+      cards: opened,
+      sort: "recent",
+      pinnedTripId: "get",
+    });
+    expect(ids(result.trips)).toEqual(["get", "owe", "empty", "square"]);
+  });
+
+  it("orders trips opened in the same second by id", () => {
+    const tied = [card("b", "B", 1, {}), card("a", "A", 1, {})];
+    expect(ids(view({ cards: tied, sort: "recent" }).trips)).toEqual([
+      "a",
+      "b",
+    ]);
   });
 
   it("orders trips created in the same second by id", () => {
