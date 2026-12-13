@@ -3,20 +3,38 @@ import { transformTripWithRelationsRow } from "@/domain/transforms";
 import { filterTrips } from "@/features/trips/helpers/filterTrips";
 import { getTripCardData } from "@/features/trips/helpers/tripsHelpers";
 import { useTripFilterStore } from "@/stores/useTripFilterStore";
-import { TripCardData } from "@/types/TTrips";
+import { TripCardData, TripFilter, TripSort } from "@/types/TTrips";
+import * as Haptics from "expo-haptics";
 import { useFocusEffect, useIsFocused, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TextInput } from "react-native";
+
+// The filter and sort that Trips and the drawer share. A pick that changes the
+// value gives one selection tick (DESIGN.md Haptics)
+export function useTripFilter() {
+  const filter = useTripFilterStore((state) => state.filter);
+  const sort = useTripFilterStore((state) => state.sort);
+  const storeFilter = useTripFilterStore((state) => state.setFilter);
+  const storeSort = useTripFilterStore((state) => state.setSort);
+
+  const setFilter = (next: TripFilter) => {
+    if (next !== filter) void Haptics.selectionAsync();
+    storeFilter(next);
+  };
+  const setSort = (next: TripSort) => {
+    if (next !== sort) void Haptics.selectionAsync();
+    storeSort(next);
+  };
+
+  return { filter, sort, setFilter, setSort };
+}
 
 // null until the first fetch resolves, so the screen can tell "loading" from
 // "no trips" and never flashes the empty state
 export function useTrips() {
   const [trips, setTrips] = useState<TripCardData[] | null>(null);
   // Shared with the drawer
-  const filter = useTripFilterStore((state) => state.filter);
-  const sort = useTripFilterStore((state) => state.sort);
-  const setFilter = useTripFilterStore((state) => state.setFilter);
-  const setSort = useTripFilterStore((state) => state.setSort);
+  const { filter, sort, setFilter, setSort } = useTripFilter();
 
   const router = useRouter();
 

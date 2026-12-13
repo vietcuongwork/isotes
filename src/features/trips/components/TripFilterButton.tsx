@@ -1,10 +1,16 @@
 import { POSITION_TONE } from "@/domain/positionTone";
 import { colors } from "@/themes/color";
+import { motion } from "@/themes/motion";
 import { TripFilter } from "@/types/TTrips";
 import { cn } from "@/utils/cn";
 import { SlidersHorizontal } from "lucide-react-native";
 import { Ref } from "react";
 import { Pressable, View } from "react-native";
+import Animated, {
+  FadeIn,
+  LayoutAnimationConfig,
+  ReduceMotion,
+} from "react-native-reanimated";
 
 interface TripFilterButtonProps {
   /** For measureInWindow, so the menu can open below the icon */
@@ -22,6 +28,11 @@ const SIZE_CLASSES: Record<TripFilterButtonProps["size"], string> = {
   48: "h-space-12 w-space-12",
 };
 
+// A fade stays under Reduce Motion
+const fadeIn = FadeIn.duration(motion.fadeFast).reduceMotion(
+  ReduceMotion.Never,
+);
+
 export default function TripFilterButton(props: TripFilterButtonProps) {
   const { ref, size, filter, isOpen, onPress } = props;
 
@@ -38,13 +49,18 @@ export default function TripFilterButton(props: TripFilterButtonProps) {
       )}
     >
       <SlidersHorizontal size={20} color={colors.ink[900]} />
-      {filter !== "all" && (
-        // NOTE - no token for the 8pt dot and its 2pt ring: 12 box at 6/6 puts the dot 8 from the top and right
-        <View
-          className="absolute right-[6px] top-[6px] h-[12px] w-[12px] rounded-pill border-2 border-ink-100"
-          style={{ backgroundColor: POSITION_TONE[filter].dot }}
-        />
-      )}
+      {/* A new dot fades in; one the icon mounts with is just there */}
+      <LayoutAnimationConfig skipEntering>
+        {filter !== "all" && (
+          // NOTE - no token for the 8pt dot and its 2pt ring: 12 box at 6/6 puts the dot 8 from the top and right
+          <Animated.View
+            key={filter}
+            entering={fadeIn}
+            className="absolute right-[6px] top-[6px] h-[12px] w-[12px] rounded-pill border-2 border-ink-100"
+            style={{ backgroundColor: POSITION_TONE[filter].dot }}
+          />
+        )}
+      </LayoutAnimationConfig>
     </Pressable>
   );
 }

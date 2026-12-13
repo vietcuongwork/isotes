@@ -4,10 +4,16 @@ import {
   PositionState,
 } from "@/domain/positionTone";
 import { colors } from "@/themes/color";
+import { motion } from "@/themes/motion";
 import { TripFilter } from "@/types/TTrips";
 import { cn } from "@/utils/cn";
 import { X } from "lucide-react-native";
 import { Pressable, Text, View } from "react-native";
+import Animated, {
+  FadeIn,
+  LayoutAnimationConfig,
+  ReduceMotion,
+} from "react-native-reanimated";
 
 interface TripFilterChipProps {
   filter: TripFilter;
@@ -21,7 +27,12 @@ const ICON_COLORS: Record<PositionState, string> = {
   square: colors.shine[700],
 };
 
-export default function TripFilterChip(props: TripFilterChipProps) {
+// A fade stays under Reduce Motion
+const fadeIn = FadeIn.duration(motion.fadeFast).reduceMotion(
+  ReduceMotion.Never,
+);
+
+function Chip(props: TripFilterChipProps) {
   const { filter, onClear } = props;
 
   if (filter === "all") {
@@ -51,5 +62,16 @@ export default function TripFilterChip(props: TripFilterChipProps) {
       </Text>
       <X size={16} color={ICON_COLORS[filter]} />
     </Pressable>
+  );
+}
+
+// A chip for a new filter fades in; the one a screen mounts with is just there
+export default function TripFilterChip(props: TripFilterChipProps) {
+  return (
+    <LayoutAnimationConfig skipEntering>
+      <Animated.View key={props.filter} entering={fadeIn}>
+        <Chip {...props} />
+      </Animated.View>
+    </LayoutAnimationConfig>
   );
 }

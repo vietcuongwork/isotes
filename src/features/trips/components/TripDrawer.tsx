@@ -1,4 +1,5 @@
 import TripFilterButton from "@/features/trips/components/TripFilterButton";
+import { useTripRowMotion } from "@/features/trips/components/TripList";
 import TripFilterChip from "@/features/trips/components/TripFilterChip";
 import TripFilterMenu, {
   MenuAnchor,
@@ -22,7 +23,6 @@ import { StackActions } from "expo-router/react-navigation";
 import { List, LucideIcon, Plus, X } from "lucide-react-native";
 import { useRef, useState } from "react";
 import {
-  FlatList,
   Pressable,
   StyleSheet,
   Text,
@@ -105,6 +105,7 @@ export default function TripDrawer() {
   const route = useRoute();
   const rootNavigation = useNavigation("/");
   const router = useRouter();
+  const rowMotion = useTripRowMotion();
 
   // NOTE - no token in a style sum, falling back to 64 (space-16) peek, 360 max (DESIGN.md Sizing)
   const panelWidth = Math.min(width - 64, 360);
@@ -212,28 +213,39 @@ export default function TripDrawer() {
             <TripFilterChip filter={filter} onClear={() => setFilter("all")} />
           </View>
           {/* grow-0: the list takes its content's height, and scrolls once that's taller than the room left */}
-          <FlatList
-            data={view?.trips}
-            keyExtractor={(data) => data.trip.id}
-            renderItem={({ item }) => (
-              <TripSwitcherItem
-                data={item}
-                isCurrent={item.trip.id === tripId}
-                onPress={() => handleSelect(item.trip.id)}
-              />
-            )}
-            ListFooterComponent={
-              filter !== "all" && view?.matchCount === 0 ? (
-                <DrawerNoMatches
-                  title={EMPTY_FILTER_TITLES[filter]}
-                  onShowAll={() => setFilter("all")}
-                />
-              ) : null
-            }
-            className="-mx-space-3 mt-space-3 grow-0"
-            contentContainerClassName="gap-space-1"
-            showsVerticalScrollIndicator={false}
-          />
+          {/* Mounted with its rows, so the list it opens with doesn't animate */}
+          {view && (
+            <Animated.FlatList
+              data={view.trips}
+              keyExtractor={(data) => data.trip.id}
+              renderItem={({ item }) => (
+                <Animated.View
+                  entering={rowMotion.entering}
+                  exiting={rowMotion.exiting}
+                >
+                  <TripSwitcherItem
+                    data={item}
+                    isCurrent={item.trip.id === tripId}
+                    onPress={() => handleSelect(item.trip.id)}
+                  />
+                </Animated.View>
+              )}
+              // The list's cells move, not the rows inside them
+              itemLayoutAnimation={rowMotion.layout}
+              skipEnteringExitingAnimations
+              ListFooterComponent={
+                filter !== "all" && view.matchCount === 0 ? (
+                  <DrawerNoMatches
+                    title={EMPTY_FILTER_TITLES[filter]}
+                    onShowAll={() => setFilter("all")}
+                  />
+                ) : null
+              }
+              className="-mx-space-3 mt-space-3 grow-0"
+              contentContainerClassName="gap-space-1"
+              showsVerticalScrollIndicator={false}
+            />
+          )}
 
           {/* Actions, pinned below the list */}
           <View className="mt-space-4 gap-space-1 border-t border-ink-100 pt-space-3">

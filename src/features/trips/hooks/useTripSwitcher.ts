@@ -2,7 +2,7 @@ import { getTripsWithRelations } from "@/db/trips";
 import { transformTripWithRelationsRow } from "@/domain/transforms";
 import { filterTrips } from "@/features/trips/helpers/filterTrips";
 import { getTripCardData } from "@/features/trips/helpers/tripsHelpers";
-import { useTripFilterStore } from "@/stores/useTripFilterStore";
+import { useTripFilter } from "@/features/trips/hooks/useTrips";
 import { TripCardData } from "@/types/TTrips";
 import { useEffect, useState } from "react";
 
@@ -12,10 +12,7 @@ export function useTripSwitcher(isOpen: boolean, currentTripId: string) {
   // null until the first fetch resolves, so the empty line can't flash
   const [cards, setCards] = useState<TripCardData[] | null>(null);
   // Shared with Trips
-  const filter = useTripFilterStore((state) => state.filter);
-  const sort = useTripFilterStore((state) => state.sort);
-  const setFilter = useTripFilterStore((state) => state.setFilter);
-  const setSort = useTripFilterStore((state) => state.setSort);
+  const { filter, sort, setFilter, setSort } = useTripFilter();
 
   useEffect(() => {
     if (!isOpen) return;
