@@ -1,6 +1,6 @@
+import { guardInFlight, shareImage } from "@/domain/shareImage";
 import { type ShareCardModel } from "@/features/insights/shareCard/helpers/buildShareCard";
 import { drawShareCard } from "@/features/insights/shareCard/helpers/drawShareCard";
-import { guardInFlight, shareImage } from "@/domain/shareImage";
 import { useFonts, useImage } from "@shopify/react-native-skia";
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
