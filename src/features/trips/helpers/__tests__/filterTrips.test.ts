@@ -107,6 +107,40 @@ describe("filterTrips", () => {
     ]);
   });
 
+  it.each([
+    ["all", "newest", ["empty", "get", "owe", "square"], 4],
+    ["all", "oldest", ["empty", "square", "owe", "get"], 4],
+    ["get", "newest", ["empty", "get"], 1],
+    ["get", "oldest", ["empty", "get"], 1],
+    ["owe", "newest", ["empty", "owe"], 1],
+    ["owe", "oldest", ["empty", "owe"], 1],
+    ["square", "newest", ["empty", "square"], 1],
+    ["square", "oldest", ["empty", "square"], 1],
+  ] as const)(
+    "keeps the pinned trip first under %s, %s",
+    (filter, sort, expected, matchCount) => {
+      const result = view({ filter, sort, pinnedTripId: "empty" });
+      expect(ids(result.trips)).toEqual(expected);
+      expect(result.matchCount).toBe(matchCount);
+    },
+  );
+
+  it("shows the pinned trip alone when only it matches", () => {
+    const result = view({ filter: "owe", pinnedTripId: "owe" });
+    expect(ids(result.trips)).toEqual(["owe"]);
+    expect(result.matchCount).toBe(1);
+  });
+
+  it("counts no match when the pinned trip is the only one left", () => {
+    const result = view({
+      cards: [get, empty],
+      filter: "owe",
+      pinnedTripId: "get",
+    });
+    expect(ids(result.trips)).toEqual(["get"]);
+    expect(result.matchCount).toBe(0);
+  });
+
   it("orders trips created in the same second by id", () => {
     const tied = [card("b", "B", 1, {}), card("a", "A", 1, {})];
     expect(ids(view({ cards: tied, sort: "newest" }).trips)).toEqual([

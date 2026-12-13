@@ -1,4 +1,4 @@
-import { getPositionLabel } from "@/domain/positionTone";
+import { getPositionLabel, PositionState } from "@/domain/positionTone";
 import { getTripCardState } from "@/domain/tripBalance";
 import { matchesTripSearch } from "@/features/trips/helpers/tripsHelpers";
 import { TripCardData, TripFilter, TripSort } from "@/types/TTrips";
@@ -8,6 +8,8 @@ interface FilterTripsInput {
   query: string;
   filter: TripFilter;
   sort: TripSort;
+  /** Listed first whatever it matches: the drawer's current trip */
+  pinnedTripId?: string;
 }
 
 export interface TripListView {
@@ -22,6 +24,13 @@ export const FILTER_LABELS: Record<TripFilter, string> = {
   owe: getPositionLabel("owe"),
   get: getPositionLabel("get"),
   square: getPositionLabel("square"),
+};
+
+// A filter that nothing matches, on Trips and in the drawer
+export const EMPTY_FILTER_TITLES: Record<PositionState, string> = {
+  owe: "You don't owe on any trip",
+  get: "No trip owes you",
+  square: "No trip is all square yet",
 };
 
 export const SORT_LABELS: Record<TripSort, string> = {
@@ -60,7 +69,7 @@ function countByFilter(cards: TripCardData[]): Record<TripFilter, number> {
 }
 
 export function filterTrips(input: FilterTripsInput): TripListView {
-  const { cards, query, filter, sort } = input;
+  const { cards, query, filter, sort, pinnedTripId } = input;
   const searched = cards.filter((card) =>
     matchesTripSearch(card.trip.name, query),
   );
@@ -69,8 +78,13 @@ export function filterTrips(input: FilterTripsInput): TripListView {
       ? searched
       : searched.filter((card) => getCardState(card) === filter);
 
+  const sorted = [...shown].sort(COMPARE_TRIPS[sort]);
+  const pinned = cards.find((card) => card.trip.id === pinnedTripId);
+
   return {
-    trips: [...shown].sort(COMPARE_TRIPS[sort]),
+    trips: pinned
+      ? [pinned, ...sorted.filter((card) => card !== pinned)]
+      : sorted,
     matchCount: shown.length,
     counts: countByFilter(searched),
   };

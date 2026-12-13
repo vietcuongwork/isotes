@@ -1,4 +1,5 @@
 import { PositionState } from "@/domain/positionTone";
+import { EMPTY_FILTER_TITLES } from "@/features/trips/helpers/filterTrips";
 import { TripFilter } from "@/types/TTrips";
 import { Pressable, Text, View } from "react-native";
 
@@ -18,17 +19,17 @@ interface NoMatchCopy {
 
 const FILTER_COPY: Record<PositionState, NoMatchCopy> = {
   owe: {
-    title: "You don't owe on any trip",
+    title: EMPTY_FILTER_TITLES.owe,
     body: "Trips where you owe money show here.",
     where: "where you owe",
   },
   get: {
-    title: "No trip owes you",
+    title: EMPTY_FILTER_TITLES.get,
     body: "Trips where someone owes you show here.",
     where: "where someone owes you",
   },
   square: {
-    title: "No trip is all square yet",
+    title: EMPTY_FILTER_TITLES.square,
     body: "Trips where you're settled up show here.",
     where: "where you're square",
   },

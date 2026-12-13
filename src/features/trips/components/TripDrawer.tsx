@@ -1,5 +1,14 @@
+import TripFilterButton from "@/features/trips/components/TripFilterButton";
+import TripFilterChip from "@/features/trips/components/TripFilterChip";
+import TripFilterMenu, {
+  MenuAnchor,
+} from "@/features/trips/components/TripFilterMenu";
 import TripSwitcherItem from "@/features/trips/components/TripSwitcherItem";
 import { useTripSwitcher } from "@/features/trips/hooks/useTripSwitcher";
+import {
+  EMPTY_FILTER_TITLES,
+  SORT_LABELS,
+} from "@/features/trips/helpers/filterTrips";
 import { EXPO_ROUTER } from "@/navigation/route";
 import { useTripDrawerStore } from "@/stores/useTripDrawerStore";
 import { colors } from "@/themes/color";
@@ -11,6 +20,7 @@ import {
 } from "expo-router";
 import { StackActions } from "expo-router/react-navigation";
 import { List, LucideIcon, Plus, X } from "lucide-react-native";
+import { useRef, useState } from "react";
 import {
   FlatList,
   Pressable,
@@ -54,11 +64,41 @@ function DrawerAction(props: DrawerActionProps) {
   );
 }
 
+interface DrawerNoMatchesProps {
+  title: string;
+  onShowAll: () => void;
+}
+
+// Under the pinned trip, when the filter leaves nothing else
+function DrawerNoMatches(props: DrawerNoMatchesProps) {
+  const { title, onShowAll } = props;
+
+  return (
+    <View className="items-start px-space-3 pt-space-2">
+      <Text className="text-ink-700 text-body">{title}</Text>
+      {/* NOTE - no token for the 44pt touch target, falling back to h-[44px] */}
+      <Pressable
+        accessibilityRole="button"
+        onPress={onShowAll}
+        className="h-[44px] justify-center"
+      >
+        <Text className="text-ink-700 text-label">Show all trips</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 export default function TripDrawer() {
   const isOpen = useTripDrawerStore((state) => state.isOpen);
   const close = useTripDrawerStore((state) => state.close);
   const { tripId } = useLocalSearchParams<{ tripId: string }>();
-  const trips = useTripSwitcher(isOpen, tripId);
+  const { view, filter, sort, setFilter, setSort } = useTripSwitcher(
+    isOpen,
+    tripId,
+  );
+  // Where the filter menu opens; null while it's closed
+  const [menuAnchor, setMenuAnchor] = useState<MenuAnchor | null>(null);
+  const filterButtonRef = useRef<View>(null);
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   // The root Stack's trip route, only while this renders in the tabs layout
@@ -94,6 +134,15 @@ export default function TripDrawer() {
   const handleAllTrips = () => {
     close();
     router.dismissTo(EXPO_ROUTER.TRIPS);
+  };
+
+  const closeMenu = () => setMenuAnchor(null);
+
+  const openMenu = () => {
+    filterButtonRef.current?.measureInWindow((x, y, buttonWidth, height) => {
+      // 8 gap under the icon, right edges aligned
+      setMenuAnchor({ top: y + height + 8, right: width - (x + buttonWidth) });
+    });
   };
 
   if (!isOpen) return null;
@@ -144,15 +193,27 @@ export default function TripDrawer() {
             <X size={24} color={colors.ink[900]} />
           </Pressable>
 
-          <Text
-            accessibilityRole="header"
-            className="mt-space-8 pb-space-2 text-ink-500 text-micro"
-          >
-            Your trips
-          </Text>
+          <View className="mt-space-8 flex-row items-center justify-between gap-space-2">
+            <Text
+              accessibilityRole="header"
+              className="flex-1 text-ink-500 text-micro"
+            >
+              Your trips · {SORT_LABELS[sort]}
+            </Text>
+            <TripFilterButton
+              ref={filterButtonRef}
+              size={44}
+              filter={filter}
+              isOpen={menuAnchor !== null}
+              onPress={openMenu}
+            />
+          </View>
+          <View className="mt-space-1 flex-row">
+            <TripFilterChip filter={filter} onClear={() => setFilter("all")} />
+          </View>
           {/* grow-0: the list takes its content's height, and scrolls once that's taller than the room left */}
           <FlatList
-            data={trips}
+            data={view?.trips}
             keyExtractor={(data) => data.trip.id}
             renderItem={({ item }) => (
               <TripSwitcherItem
@@ -161,7 +222,15 @@ export default function TripDrawer() {
                 onPress={() => handleSelect(item.trip.id)}
               />
             )}
-            className="-mx-space-3 grow-0"
+            ListFooterComponent={
+              filter !== "all" && view?.matchCount === 0 ? (
+                <DrawerNoMatches
+                  title={EMPTY_FILTER_TITLES[filter]}
+                  onShowAll={() => setFilter("all")}
+                />
+              ) : null
+            }
+            className="-mx-space-3 mt-space-3 grow-0"
             contentContainerClassName="gap-space-1"
             showsVerticalScrollIndicator={false}
           />
@@ -181,6 +250,25 @@ export default function TripDrawer() {
           </View>
         </View>
       </Animated.View>
+
+      {/* Last, so it draws over the panel */}
+      {menuAnchor && (
+        <TripFilterMenu
+          anchor={menuAnchor}
+          width={262}
+          filter={filter}
+          sort={sort}
+          onPickFilter={(picked) => {
+            setFilter(picked);
+            closeMenu();
+          }}
+          onPickSort={(picked) => {
+            setSort(picked);
+            closeMenu();
+          }}
+          onClose={closeMenu}
+        />
+      )}
     </View>
   );
 }
