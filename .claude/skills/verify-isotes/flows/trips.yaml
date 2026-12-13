@@ -11,17 +11,17 @@ name: trips
 - extendedWaitUntil:
     visible: "Your trips"
     timeout: 10000
-- assertVisible: "Ongoing"
+- assertVisible: "\\d+ trips? · Newest"
 
-# A query no trip name contains shows the no-matches state, without the "ONGOING" row
+# A query no trip name contains shows the no-matches state, without the count row
 - tapOn: "Search trips"
 - inputText: "zzq no such trip"
 - assertVisible: "No trips match “zzq no such trip”"
 - assertVisible: "Search looks at trip names.*"
-- assertNotVisible: "Ongoing"
+- assertNotVisible: "\\d+ trips? · Newest"
 - assertVisible: "New trip"
 
 # The clear button (shown while the field has focus) lists every trip again
 - tapOn: "Clear text"
-- assertVisible: "Ongoing"
+- assertVisible: "\\d+ trips? · Newest"
 - assertNotVisible: "No trips match.*"

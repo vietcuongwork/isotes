@@ -30,6 +30,10 @@ export function formatSwitcherMeta(
   return `${currencyCode} · ${people} · ${formatExpenseCount(expenseCount)}`;
 }
 
+export function formatTripCount(count: number): string {
+  return `${count} ${count === 1 ? "trip" : "trips"}`;
+}
+
 export function matchesTripSearch(name: string, query: string): boolean {
   return foldForSearch(name).includes(foldForSearch(query));
 }

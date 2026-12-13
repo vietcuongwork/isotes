@@ -1,9 +1,8 @@
 import { getTripsWithRelations } from "@/db/trips";
 import { transformTripWithRelationsRow } from "@/domain/transforms";
-import {
-  getTripCardData,
-  matchesTripSearch,
-} from "@/features/trips/helpers/tripsHelpers";
+import { filterTrips } from "@/features/trips/helpers/filterTrips";
+import { getTripCardData } from "@/features/trips/helpers/tripsHelpers";
+import { useTripFilterStore } from "@/stores/useTripFilterStore";
 import { TripCardData } from "@/types/TTrips";
 import { useFocusEffect, useIsFocused, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -13,6 +12,11 @@ import { TextInput } from "react-native";
 // "no trips" and never flashes the empty state
 export function useTrips() {
   const [trips, setTrips] = useState<TripCardData[] | null>(null);
+  // Shared with the drawer
+  const filter = useTripFilterStore((state) => state.filter);
+  const sort = useTripFilterStore((state) => state.sort);
+  const setFilter = useTripFilterStore((state) => state.setFilter);
+  const setSort = useTripFilterStore((state) => state.setSort);
 
   const router = useRouter();
 
@@ -23,9 +27,9 @@ export function useTrips() {
   // query survives the trip and back
   const [query, setQuery] = useState("");
   const searchRef = useRef<TextInput>(null);
-  const listedTrips = trips?.filter((data) =>
-    matchesTripSearch(data.trip.name, query),
-  );
+  const view = trips
+    ? filterTrips({ cards: trips, query, filter, sort })
+    : undefined;
   // Still null while loading, so the empty state can't flash
   const hasNoTrips = trips?.length === 0;
 
@@ -54,7 +58,11 @@ export function useTrips() {
     query,
     setQuery,
     searchRef,
-    listedTrips,
+    view,
     hasNoTrips,
+    filter,
+    sort,
+    setFilter,
+    setSort,
   };
 }

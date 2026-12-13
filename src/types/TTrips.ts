@@ -1,3 +1,4 @@
+import { PositionState } from "@/domain/positionTone";
 import { Trip } from "@/types/TCreateTrip";
 import { Member } from "@/types/TExpense";
 
@@ -14,3 +15,8 @@ export interface TripCardData extends TripSummary {
   // with expenseCount, decides the card's empty state
   paymentCount: number;
 }
+
+/** Which balance state the trip lists show */
+export type TripFilter = "all" | PositionState;
+
+export type TripSort = "newest" | "oldest";
