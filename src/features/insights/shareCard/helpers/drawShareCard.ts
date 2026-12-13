@@ -1,3 +1,4 @@
+import { barGeometry } from "@/features/insights/helpers/barGeometry";
 import {
   type ShareCardModel,
   type SharePose,
@@ -43,8 +44,6 @@ const ROW_HEIGHT = 20;
 const DOT = 8;
 const DOT_GAP = 8;
 const SEGMENT_GAP = 2;
-const BAR_TOP_RADIUS = 8;
-const BAR_BOTTOM_RADIUS = 4;
 
 type Family =
   | "Fraunces-Regular"
@@ -276,10 +275,11 @@ function drawBars(
   const barWidth = (CONTENT_WIDTH - model.gap * (count - 1)) / count;
   const bottom = CHART_Y + CHART_HEIGHT;
   model.bars.forEach((bar, index) => {
-    const height = bar.ratio * CHART_HEIGHT;
+    const { height, topRadius, bottomRadius } = barGeometry({
+      ratio: bar.ratio,
+      chartHeight: CHART_HEIGHT,
+    });
     if (height <= 0) return;
-    const top = Math.min(BAR_TOP_RADIUS, height / 2);
-    const low = Math.min(BAR_BOTTOM_RADIUS, height / 2);
     canvas.drawRRect(
       {
         rect: Skia.XYWHRect(
@@ -288,10 +288,10 @@ function drawBars(
           barWidth,
           height,
         ),
-        topLeft: { x: top, y: top },
-        topRight: { x: top, y: top },
-        bottomRight: { x: low, y: low },
-        bottomLeft: { x: low, y: low },
+        topLeft: { x: topRadius, y: topRadius },
+        topRight: { x: topRadius, y: topRadius },
+        bottomRight: { x: bottomRadius, y: bottomRadius },
+        bottomLeft: { x: bottomRadius, y: bottomRadius },
       },
       fillPaint(bar.marked ? colors.ink[900] : colors.ink[200]),
     );
