@@ -1,5 +1,5 @@
 import { PositionState } from "@/domain/positionTone";
-import { EMPTY_FILTER_TITLES } from "@/features/trips/helpers/filterTrips";
+import { EMPTY_FILTER_TITLES } from "@/features/trips/constants";
 import { TripFilter } from "@/types/TTrips";
 import { Pressable, Text, View } from "react-native";
 

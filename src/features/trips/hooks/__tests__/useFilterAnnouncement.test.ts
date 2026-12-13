@@ -10,6 +10,7 @@ jest.mock("@/stores/useExpenseSheetStore", () => ({ draftInitialState: {} }));
 interface Props {
   filter: TripFilter;
   count: number | undefined;
+  isActive?: boolean;
 }
 
 describe("useFilterAnnouncement", () => {
@@ -23,7 +24,12 @@ describe("useFilterAnnouncement", () => {
 
   const render = (initialProps: Props) =>
     renderHook(
-      (props: Props) => useFilterAnnouncement(props.filter, props.count),
+      (props: Props) =>
+        useFilterAnnouncement(
+          props.filter,
+          props.count,
+          props.isActive ?? true,
+        ),
       { initialProps },
     );
 
@@ -49,5 +55,22 @@ describe("useFilterAnnouncement", () => {
 
     await rerender({ filter: "owe", count: 0 });
     expect(announce.mock.calls).toEqual([["0 trips"]]);
+  });
+
+  it("says nothing while inactive, nor when it becomes active again", async () => {
+    // A pick in the drawer while Trips sits under the trip
+    const { rerender } = await render({
+      filter: "all",
+      count: 4,
+      isActive: false,
+    });
+    await rerender({ filter: "owe", count: 2, isActive: false });
+    expect(announce).not.toHaveBeenCalled();
+
+    await rerender({ filter: "owe", count: 2, isActive: true });
+    expect(announce).not.toHaveBeenCalled();
+
+    await rerender({ filter: "get", count: 1, isActive: true });
+    expect(announce.mock.calls).toEqual([["1 trip"]]);
   });
 });

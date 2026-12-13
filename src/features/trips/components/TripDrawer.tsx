@@ -1,15 +1,13 @@
 import TripFilterButton from "@/features/trips/components/TripFilterButton";
-import { useTripRowMotion } from "@/features/trips/components/TripList";
 import TripFilterChip from "@/features/trips/components/TripFilterChip";
 import TripFilterMenu, {
   MenuAnchor,
 } from "@/features/trips/components/TripFilterMenu";
 import TripSwitcherItem from "@/features/trips/components/TripSwitcherItem";
+import { EMPTY_FILTER_TITLES, SORT_LABELS } from "@/features/trips/constants";
+import { useFilterAnnouncement } from "@/features/trips/hooks/useFilterAnnouncement";
+import { useTripRowMotion } from "@/features/trips/hooks/useTripRowMotion";
 import { useTripSwitcher } from "@/features/trips/hooks/useTripSwitcher";
-import {
-  EMPTY_FILTER_TITLES,
-  SORT_LABELS,
-} from "@/features/trips/helpers/filterTrips";
 import { EXPO_ROUTER } from "@/navigation/route";
 import { useTripDrawerStore } from "@/stores/useTripDrawerStore";
 import { colors } from "@/themes/color";
@@ -106,6 +104,8 @@ export default function TripDrawer() {
   const rootNavigation = useNavigation("/");
   const router = useRouter();
   const rowMotion = useTripRowMotion();
+  // Trips sits under the trip and stays quiet while the drawer is open
+  useFilterAnnouncement(filter, view?.matchCount, isOpen);
 
   // NOTE - no token in a style sum, falling back to 64 (space-16) peek, 360 max (DESIGN.md Sizing)
   const panelWidth = Math.min(width - 64, 360);
@@ -142,6 +142,7 @@ export default function TripDrawer() {
   const openMenu = () => {
     filterButtonRef.current?.measureInWindow((x, y, buttonWidth, height) => {
       // 8 gap under the icon, right edges aligned
+      // NOTE - no token in a measured sum, falling back to 8 (space-2)
       setMenuAnchor({ top: y + height + 8, right: width - (x + buttonWidth) });
     });
   };
@@ -267,6 +268,7 @@ export default function TripDrawer() {
       {menuAnchor && (
         <TripFilterMenu
           anchor={menuAnchor}
+          // NOTE - no token for the menu's width, falling back to 262 (board C · Drawer)
           width={262}
           filter={filter}
           sort={sort}

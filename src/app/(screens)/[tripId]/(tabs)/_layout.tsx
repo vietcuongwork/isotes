@@ -18,7 +18,10 @@ export default function TabLayout() {
   // Any way into the trip counts as viewing it. A pushed Expense detail keeps
   // this layout mounted, so going back writes nothing
   useEffect(() => {
-    void upsertTripVisit(tripId);
+    // A failed write only costs the sort its newest visit
+    upsertTripVisit(tripId).catch((error) => {
+      if (__DEV__) console.warn("[trip-visits] write failed", error);
+    });
   }, [tripId]);
 
   return (

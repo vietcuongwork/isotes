@@ -1,7 +1,9 @@
 import {
   FILTER_LABELS,
+  FILTERS,
   SORT_LABELS,
-} from "@/features/trips/helpers/filterTrips";
+  SORTS,
+} from "@/features/trips/constants";
 import { formatTripCount } from "@/features/trips/helpers/tripsHelpers";
 import { colors } from "@/themes/color";
 import { motion } from "@/themes/motion";
@@ -66,9 +68,6 @@ function springFromIcon() {
     },
   };
 }
-
-const FILTERS: TripFilter[] = ["all", "owe", "get", "square"];
-const SORTS: TripSort[] = ["recent", "newest", "oldest"];
 
 function MenuHeader(props: { title: string }) {
   return (

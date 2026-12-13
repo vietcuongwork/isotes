@@ -2,7 +2,7 @@ import { getTripsWithRelations } from "@/db/trips";
 import { transformTripWithRelationsRow } from "@/domain/transforms";
 import { filterTrips } from "@/features/trips/helpers/filterTrips";
 import { getTripCardData } from "@/features/trips/helpers/tripsHelpers";
-import { useTripFilter } from "@/features/trips/hooks/useTrips";
+import { useTripFilter } from "@/features/trips/hooks/useTripFilter";
 import { TripCardData } from "@/types/TTrips";
 import { useEffect, useState } from "react";
 

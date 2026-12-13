@@ -1,4 +1,4 @@
-import { useTripFilter } from "@/features/trips/hooks/useTrips";
+import { useTripFilter } from "@/features/trips/hooks/useTripFilter";
 import { initialState, useTripFilterStore } from "@/stores/useTripFilterStore";
 import { act, renderHook } from "@testing-library/react-native";
 import * as Haptics from "expo-haptics";
@@ -6,12 +6,6 @@ import * as Haptics from "expo-haptics";
 jest.mock("expo-haptics", () => ({
   selectionAsync: jest.fn(() => Promise.resolve()),
 }));
-// useTrips' own imports; useTripFilter reads none of them
-jest.mock("@/db/trips", () => ({ getTripsWithRelations: jest.fn() }));
-jest.mock("expo-router", () => ({}));
-// tripsHelpers → expenseHelpers imports the draft store only for its dirty
-// check; the real store pulls flash-calendar → flash-list ESM, which Jest doesn't transform
-jest.mock("@/stores/useExpenseSheetStore", () => ({ draftInitialState: {} }));
 
 const mockSelection = jest.mocked(Haptics.selectionAsync);
 

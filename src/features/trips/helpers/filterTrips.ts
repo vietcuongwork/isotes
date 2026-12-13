@@ -1,4 +1,3 @@
-import { getPositionLabel, PositionState } from "@/domain/positionTone";
 import { getTripCardState } from "@/domain/tripBalance";
 import { matchesTripSearch } from "@/features/trips/helpers/tripsHelpers";
 import { TripCardData, TripFilter, TripSort } from "@/types/TTrips";
@@ -18,26 +17,6 @@ export interface TripListView {
   /** Trips per filter, after the search */
   counts: Record<TripFilter, number>;
 }
-
-export const FILTER_LABELS: Record<TripFilter, string> = {
-  all: "All",
-  owe: getPositionLabel("owe"),
-  get: getPositionLabel("get"),
-  square: getPositionLabel("square"),
-};
-
-// A filter that nothing matches, on Trips and in the drawer
-export const EMPTY_FILTER_TITLES: Record<PositionState, string> = {
-  owe: "You don't owe on any trip",
-  get: "No trip owes you",
-  square: "No trip is all square yet",
-};
-
-export const SORT_LABELS: Record<TripSort, string> = {
-  recent: "Recently viewed",
-  newest: "Newest",
-  oldest: "Oldest",
-};
 
 // A trip never opened sorts by when it was created
 const viewedAt = (card: TripCardData) =>

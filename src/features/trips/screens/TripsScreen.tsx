@@ -78,7 +78,8 @@ export default function TripsScreen() {
   } = useTrips();
   const filterButtonRef = useRef<View>(null);
   const { width: screenWidth } = useWindowDimensions();
-  useFilterAnnouncement(filter, view?.matchCount);
+  // A pick in the drawer is the drawer's to announce
+  useFilterAnnouncement(filter, view?.matchCount, isFocused);
 
   const countRowProps = {
     sort,
@@ -93,6 +94,7 @@ export default function TripsScreen() {
     Keyboard.dismiss();
     filterButtonRef.current?.measureInWindow((x, y, width, height) => {
       // 8 gap under the icon, right edges aligned
+      // NOTE - no token in a measured sum, falling back to 8 (space-2)
       setMenuAnchor({ top: y + height + 8, right: screenWidth - (x + width) });
     });
   };
@@ -194,6 +196,7 @@ export default function TripsScreen() {
       {menuAnchor && (
         <TripFilterMenu
           anchor={menuAnchor}
+          // NOTE - no token for the menu's width, falling back to 300 (board C · Trips)
           width={300}
           filter={filter}
           sort={sort}

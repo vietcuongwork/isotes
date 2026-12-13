@@ -1,6 +1,6 @@
 import SkeletonBone from "@/components/skeleton/SkeletonBone";
 import TripFilterChip from "@/features/trips/components/TripFilterChip";
-import { SORT_LABELS } from "@/features/trips/helpers/filterTrips";
+import { SORT_LABELS } from "@/features/trips/constants";
 import { formatTripCount } from "@/features/trips/helpers/tripsHelpers";
 import { TripFilter, TripSort } from "@/types/TTrips";
 import { Text, View } from "react-native";
