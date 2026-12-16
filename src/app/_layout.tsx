@@ -10,6 +10,11 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { fonts } from "@/assets/fonts";
 import { colors } from "@/themes/color";
 import "../../global.css";
+import { FlashList } from "@shopify/flash-list";
+import { remapProps } from "nativewind";
+
+// FlashList hands contentContainerStyle to its ScrollView, so this lets a className reach it
+remapProps(FlashList, { contentContainerClassName: "contentContainerStyle" });
 
 // Set native root view background color before anything mounts. Light, because
 // iOS rounds the lower screen's corners during a swipe back and this shows there

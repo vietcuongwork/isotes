@@ -14,20 +14,16 @@ import { colors } from "@/themes/color";
 import { router, useIsFocused, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Menu, Plus } from "lucide-react-native";
+import { FlashList, FlashListRef } from "@shopify/flash-list";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FlatList, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import useExpensesScreen from "../hooks/useExpensesScreen";
 
-// NOTE - no token for 120 (64 tab bar + 32 bottom offset + 24 space-6), as the list's bottom padding: a row brought into view rests where the last row does
+// NOTE - no token for 120 (64 tab bar + 32 bottom offset + 24 space-6), as the last day card's bottom padding: a row brought into view rests where the last row does
 const TAB_BAR_CLEARANCE = 120;
-// Retries while the list hasn't measured the day yet: a cold mount of a
-// 13-day trip took 5, the first 4 with nothing measured
-const MAX_SCROLL_RETRIES = 10;
-const SCROLL_RETRY_MS = 50;
-// An animated scroll sent as the tab comes into focus lands with no animation
-// (inferred: the tab's native view isn't attached yet). requestAnimationFrame is
-// setTimeout(0) here, and animated 2 of 4 times
+// An animated scroll sent before the tab's list rejoins the window lands in
+// one step (why: [[Debug_insights-landing-no-animation]]); a drag in this wait cancels the landing
 const LANDING_DELAY_MS = 100;
 
 interface ScrollTarget {
@@ -35,29 +31,46 @@ interface ScrollTarget {
   expenseId?: string;
 }
 
-// Puts the day's card at the list's top, or higher when the target row would
-// otherwise sit under the floating tab bar. The list stops at its end, so the
-// last days can't reach the top
-function scrollToTarget(
-  list: FlatList<ExpenseDay> | null,
+// How far past the day's top to scroll so the target row clears the floating
+// tab bar; 0 until the row has reported its bottom edge
+function rowLift(
   target: ScrollTarget,
   rowBottoms: Map<string, number>,
   listHeight: number,
-  animated: boolean,
-) {
+): number {
   const rowBottom = target.expenseId
     ? rowBottoms.get(target.expenseId)
     : undefined;
-  const overflow =
-    rowBottom === undefined
-      ? 0
-      : Math.max(0, rowBottom - (listHeight - TAB_BAR_CLEARANCE));
-  list?.scrollToIndex({
-    index: target.index,
-    viewPosition: 0,
-    viewOffset: -overflow,
-    animated,
-  });
+  return rowBottom === undefined
+    ? 0
+    : Math.max(0, rowBottom - (listHeight - TAB_BAR_CLEARANCE));
+}
+
+// Puts the day's card at the list's top, lifted by `lift`. The list stops at
+// its end, so the last days can't reach the top
+function scrollToTarget(
+  list: FlashListRef<ExpenseDay> | null,
+  target: ScrollTarget,
+  lift: number,
+): Promise<void> {
+  // FlashList adds viewOffset where FlatList subtracted it
+  return (
+    list?.scrollToIndex({
+      index: target.index,
+      viewPosition: 0,
+      viewOffset: lift,
+      animated: true,
+    }) ?? Promise.resolve()
+  );
+}
+
+// With no day card to carry the tab bar clearance, the empty state does, so it centres above the bar
+function EmptyWithClearance() {
+  return (
+    <View className="flex-1" style={{ paddingBottom: TAB_BAR_CLEARANCE }}>
+      <ExpenseEmpty />
+    </View>
+  );
 }
 
 function DaySeparator() {
@@ -82,27 +95,31 @@ export default function ExpensesScreen() {
     day?: string;
     expenseId?: string;
   }>();
-  const listRef = useRef<FlatList<ExpenseDay>>(null);
+  const listRef = useRef<FlashListRef<ExpenseDay>>(null);
   const listHeight = useRef(0);
   // Each row's bottom edge from its day card's top, header included
   const rowBottoms = useRef(new Map<string, number>());
   const scrollTarget = useRef<ScrollTarget | null>(null);
-  const scrollRetries = useRef(0);
-  const scrollFailed = useRef(false);
 
-  // scrollToIndex calls onScrollToIndexFailed before it returns, so no call
-  // means the scroll is on its way and the target is done
-  const tryScroll = useCallback((animated: boolean) => {
-    if (!scrollTarget.current) return;
-    scrollFailed.current = false;
-    scrollToTarget(
-      listRef.current,
-      scrollTarget.current,
-      rowBottoms.current,
-      listHeight.current,
-      animated,
-    );
-    if (!scrollFailed.current) scrollTarget.current = null;
+  // The target stays set until the scroll settles, so a drag (which clears it)
+  // stops the second call. On a first visit the target row reports its edge
+  // only once its day renders, so the lift is checked again after the scroll
+  const landOnTarget = useCallback(() => {
+    const target = scrollTarget.current;
+    if (!target) return;
+    const lift = rowLift(target, rowBottoms.current, listHeight.current);
+    void scrollToTarget(listRef.current, target, lift).then(() => {
+      if (scrollTarget.current !== target) return;
+      scrollTarget.current = null;
+      const settledLift = rowLift(
+        target,
+        rowBottoms.current,
+        listHeight.current,
+      );
+      if (settledLift > lift) {
+        void scrollToTarget(listRef.current, target, settledLift);
+      }
+    });
   }, []);
 
   const days = groupExpensesByDay(transformedExpenses);
@@ -115,11 +132,10 @@ export default function ExpensesScreen() {
     const index = days.findIndex((day) => day.dateId === focusDay);
     if (index !== -1) {
       scrollTarget.current = { index, expenseId: focusExpenseId };
-      scrollRetries.current = 0;
-      setTimeout(() => tryScroll(true), LANDING_DELAY_MS);
+      setTimeout(landOnTarget, LANDING_DELAY_MS);
     }
     router.setParams({ day: undefined, expenseId: undefined });
-  }, [focusDay, focusExpenseId, isFocused, days, tryScroll]);
+  }, [focusDay, focusExpenseId, isFocused, days, landOnTarget]);
 
   return (
     <SafeAreaView edges={["top", "left", "right"]} className="flex-1 bg-ink-50">
@@ -141,41 +157,41 @@ export default function ExpensesScreen() {
 
       {/* Waits for the trip, so the empty state can't flash while loading */}
       {trip && (
-        <FlatList
+        <FlashList
           ref={listRef}
-          // A drag ends the landing, so a retry already scheduled does nothing
+          // A drag ends the landing, so a call still waiting does nothing
           onScrollBeginDrag={() => {
             scrollTarget.current = null;
           }}
           onLayout={(event) => {
             listHeight.current = event.nativeEvent.layout.height;
           }}
-          // Day cards differ in height, so a day not measured yet is jumped
-          // to by the average height, then tried again. Neither animates: an
-          // animation cut off every retry reads as a stepped scroll
-          onScrollToIndexFailed={(info) => {
-            scrollFailed.current = true;
-            listRef.current?.scrollToOffset({
-              offset: info.averageItemLength * info.index,
-              animated: false,
-            });
-            if (scrollRetries.current >= MAX_SCROLL_RETRIES) return;
-            scrollRetries.current += 1;
-            setTimeout(() => tryScroll(false), SCROLL_RETRY_MS);
-          }}
+          // FlashList keeps the visible rows in place when a day is added at
+          // the top, which scrolled the header away; FlatList never did
+          maintainVisibleContentPosition={{ disabled: true }}
           data={days}
           keyExtractor={(day) => day.dateId}
-          renderItem={({ item: day }) => (
-            <ExpenseDayCard
-              day={day}
-              members={transformedMembers}
-              viewerMemberId={viewerMemberId}
-              currency={trip.currency}
-              now={now}
-              onRowLayout={(expenseId, bottom) =>
-                rowBottoms.current.set(expenseId, bottom)
+          renderItem={({ item: day, index }) => (
+            // The last card carries the tab bar clearance: FlashList's scroll
+            // limit counts item heights, not the content padding
+            <View
+              style={
+                index === days.length - 1
+                  ? { paddingBottom: TAB_BAR_CLEARANCE }
+                  : undefined
               }
-            />
+            >
+              <ExpenseDayCard
+                day={day}
+                members={transformedMembers}
+                viewerMemberId={viewerMemberId}
+                currency={trip.currency}
+                now={now}
+                onRowLayout={(expenseId, bottom) =>
+                  rowBottoms.current.set(expenseId, bottom)
+                }
+              />
+            </View>
           )}
           ListHeaderComponent={
             <View className="gap-space-5 pb-space-5">
@@ -192,10 +208,9 @@ export default function ExpensesScreen() {
               />
             </View>
           }
-          ListEmptyComponent={ExpenseEmpty}
+          ListEmptyComponent={EmptyWithClearance}
           ItemSeparatorComponent={DaySeparator}
-          // NOTE - no token for 120 (64 tab bar + 32 bottom offset + 24 space-6), falling back to pb-[120px]
-          contentContainerClassName="grow px-space-5 pb-[120px] pt-space-3"
+          contentContainerClassName="grow px-space-5 pt-space-3"
           showsVerticalScrollIndicator={false}
         />
       )}
