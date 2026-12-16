@@ -13,6 +13,20 @@ RETRY_MAX="${AUTOPILOT_ALL_RETRY_MAX:-21600}"
 # hit confirms this pattern (spec, Not confirmed); until then it is a guess at the CLI's wording.
 LIMIT_PATTERN='usage limit|limit reached|rate limit|hit your .*limit'
 
+# Seconds until the reset a limit message names ("resets 6:10pm (Asia/Saigon)"), plus 2 minutes.
+# A message with no clock time (the weekly limit names a date) falls back to RETRY_SECS.
+secs_until_reset() {
+  local t tz target now
+  t=$(sed -nE 's/.*resets ([0-9]{1,2}(:[0-9]{2})?[ap]m).*/\1/p' <<< "$1")
+  tz=$(sed -nE 's/.*resets [^(]*\(([^)]+)\).*/\1/p' <<< "$1")
+  [ -z "$t" ] && { echo "$RETRY_SECS"; return; }
+  [[ "$t" == *:* ]] || t="${t%??}:00${t: -2}"
+  target=$(TZ="${tz:-UTC}" date -j -f "%I:%M%p" "$(tr a-z A-Z <<< "$t")" +%s 2> /dev/null) || { echo "$RETRY_SECS"; return; }
+  now=$(date +%s)
+  [ "$target" -le "$now" ] && target=$((target + 86400))
+  echo $((target - now + 120))
+}
+
 # upd [jq args...] 'filter': rewrite run.json atomically
 upd() {
   local t
@@ -113,16 +127,17 @@ while [ "$n" -le "$total" ]; do
 
     # not a stage word: a usage limit is waited out, anything else stops the run
     if grep -qiE "$LIMIT_PATTERN" <<< "$word"; then
-      if [ $((waited + RETRY_SECS)) -gt "$RETRY_MAX" ]; then
+      wait_secs=$(secs_until_reset "$word")
+      if [ $((waited + wait_secs)) -gt "$RETRY_MAX" ]; then
         upd --arg r "stage $n $name: rerun it" '.state="stopped (usage limit)" | .reason=$r | .stage_pid=null'
         log "run end stopped (usage limit): rerun stage $n $name"
         log "done: $(names 1 $((n - 1)))"
         log "not done: $(names "$n" "$total")"
         exit 1
       fi
-      log "stage $n $name retry in ${RETRY_SECS}s (usage limit)"
-      sleep "$RETRY_SECS"
-      waited=$((waited + RETRY_SECS))
+      log "stage $n $name retry in ${wait_secs}s (usage limit)"
+      sleep "$wait_secs"
+      waited=$((waited + wait_secs))
       attempt=$((attempt + 1))
       resumed=0
       out="$RUN/stage-$n-a$attempt.jsonl"
@@ -142,8 +157,10 @@ while [ "$n" -le "$total" ]; do
         head1=$(git -C "$repo" log -1 --format=%h 2> /dev/null)
         if [ -n "$head1" ] && [ "$head1" != "$head0" ]; then
           log "commit $head1 $name"
-        else
+        elif [ -n "$(git -C "$repo" status --porcelain 2> /dev/null)" ]; then
           log "park no Demo commit for $name"
+        else
+          log "no change to commit $name"
         fi
       fi
       upd '.continues=0 | .last_task=null'

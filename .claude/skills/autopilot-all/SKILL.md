@@ -33,7 +33,7 @@ Spec: `[[Feat_autopilot-all_spec]]`. Plan: `[[Feat_autopilot-all_planning]]`. A 
 | `cwd` | The main checkout, where every stage runs |
 | `state` | `queued`, `running`, `done`, `stopped` (hard stop, with `reason`), `stopped (user)` or `stopped (usage limit)` |
 | `stage` | 1-based number of the current stage, or of the next one to run |
-| `stages` | `[{name, prompt, model, effort, code}]`, in run order. `code: true` marks a code-phase stage: when it ends `done`, the driver logs `commit <sha> <name>` if HEAD moved in the worktree (or the main checkout), else `park no Demo commit for <name>`. The driver never pushes |
+| `stages` | `[{name, prompt, model, effort, code}]`, in run order. `code: true` marks a code-phase stage: when it ends `done`, the driver logs `commit <sha> <name>` if HEAD moved in the worktree (or the main checkout), else `park no Demo commit for <name>` when the tree has uncommitted changes and `no change to commit <name>` when it's clean. The driver never pushes |
 | `pid`, `stage_pid` | The driver's pid (the driver writes it) and the running `claude -p` pid |
 | `started` | Start time, ISO 8601 |
 | `continues`, `last_task` | How many `continue` words in a row the task `last_task` has had. A third in a row is a hard stop. Both reset on a `done` stage |

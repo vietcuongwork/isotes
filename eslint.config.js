@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const { defineConfig } = require("eslint/config");
 const expoConfig = require("eslint-config-expo/flat");
 const noTokenNote = require("./scripts/eslint-rules/no-token-note");
+const fileOrder = require("./scripts/eslint-rules/file-order");
 
 // no-restricted-imports and no-restricted-syntax options don't merge across
 // blocks: a file matched by two blocks gets only the last one, so each block
@@ -140,9 +141,40 @@ const NO_TOKEN_NOTE_EXEMPT = [
   "src/features/addExpense/components/members/MemberListRow.tsx",
   "src/features/addExpense/paidBy/components/PaidByBottomSheet.tsx",
 ];
+// Files that broke "File order" when isotes/file-order arrived; a file leaves when it's next edited
+const FILE_ORDER_EXEMPT = [
+  "src/components/Raven.tsx",
+  "src/components/date/DateCalendar.tsx",
+  "src/components/paymentQr/useQrRemoveToast.ts",
+  "src/components/person/ColorField.tsx",
+  "src/components/tabbar/FloatingTabBar.tsx",
+  "src/db/expensePhotos.ts",
+  "src/domain/currencyLens.ts",
+  "src/features/addExpense/components/amount/AmountField.tsx",
+  "src/features/addExpense/hooks/useAddExpenseBottomSheet.ts",
+  "src/features/addExpense/rate/helpers/fetchRate.ts",
+  "src/features/balance/helpers/getBalanceView.ts",
+  "src/features/balance/hooks/usePaymentToast.ts",
+  "src/features/expenseDetail/editHistory/helpers/editHistoryHelpers.ts",
+  "src/features/expenseDetail/photos/helpers/photoLayout.ts",
+  "src/features/expenses/components/TripSummaryTiles.tsx",
+  "src/features/expenses/screens/ExpensesScreen.tsx",
+  "src/features/insights/shareCard/helpers/drawShareCard.ts",
+  "src/features/insights/shareCard/hooks/useShareInsightsImage.ts",
+  "src/features/trips/components/TripCard.tsx",
+  "src/features/trips/components/TripDrawer.tsx",
+  "src/features/trips/components/TripSwitcherItem.tsx",
+  "src/stores/useExpenseSheetStore.ts",
+  "src/types/TExpenseRevision.ts",
+  "src/utils/utils.ts",
+];
 
 // A deleted file left on a list is dead config, and nothing else reports it
-for (const file of [...LEGACY_SPACING_FILES, ...NO_TOKEN_NOTE_EXEMPT]) {
+for (const file of [
+  ...LEGACY_SPACING_FILES,
+  ...NO_TOKEN_NOTE_EXEMPT,
+  ...FILE_ORDER_EXEMPT,
+]) {
   if (!fs.existsSync(`${__dirname}/${file}`)) {
     throw new Error(
       `eslint.config.js lists ${file}, which doesn't exist. Why: a file leaves these lists when it's restyled or deleted. Fix: remove the entry.`,
@@ -224,6 +256,16 @@ module.exports = defineConfig([
   {
     files: NO_TOKEN_NOTE_EXEMPT,
     rules: { "isotes/no-token-note": "off" },
+  },
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: [
+      "src/**/__tests__/**",
+      "src/components/sheet-keyboard/**",
+      ...FILE_ORDER_EXEMPT,
+    ],
+    plugins: { "isotes-order": { rules: { "file-order": fileOrder } } },
+    rules: { "isotes-order/file-order": "error" },
   },
   {
     // Folder layering: shared folders never import features, and features never import each other

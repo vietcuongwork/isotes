@@ -14,14 +14,14 @@ export interface DayPreviewRow {
   activity: Activity;
 }
 
-const MAX_ROWS = 5;
-
 export interface DayPreviewData {
   title: string;
   summary: string;
   rows: DayPreviewRow[];
   moreCount: number;
 }
+
+const MAX_ROWS = 5;
 
 // Biggest first. sort() is stable and the query lists a day newest first,
 // so a tie keeps the Expenses list's order
