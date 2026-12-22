@@ -2,7 +2,7 @@
 const fs = require("node:fs");
 const { defineConfig } = require("eslint/config");
 const expoConfig = require("eslint-config-expo/flat");
-const noTokenNote = require("./scripts/eslint-rules/no-token-note");
+const noComments = require("./scripts/eslint-rules/no-comments");
 const fileOrder = require("./scripts/eslint-rules/file-order");
 
 // no-restricted-imports and no-restricted-syntax options don't merge across
@@ -43,7 +43,7 @@ const NUMERIC_SPACING_CLASS =
 const NUMERIC_SPACING = {
   selector: `JSXAttribute[name.name=/[cC]lassName$/] :matches(Literal[value=/${NUMERIC_SPACING_CLASS}/], TemplateElement[value.raw=/${NUMERIC_SPACING_CLASS}/])`,
   message:
-    "Numeric spacing class. Why: NativeWind inlines 1rem as 14 px on native, so p-4 renders 14, not DESIGN.md's 16 ([[Debug_ink-shine-spacing-rem]]). Fix: a DESIGN.md token (p-space-4, h-space-16), or an [Npx] value with a no-token note.",
+    "Numeric spacing class. Why: NativeWind inlines 1rem as 14 px on native, so p-4 renders 14, not DESIGN.md's 16 ([[Debug_ink-shine-spacing-rem]]). Fix: a DESIGN.md token (p-space-4, h-space-16), or an [Npx] value.",
 };
 const { roles } = require("./src/themes/typography");
 // text-body, text-label, …: the roles that set a line height
@@ -61,7 +61,7 @@ const ROLE_FONT_CLASS = `^(?=.*(^|\\s|:)text-(${Object.keys(roles).join("|")})(\
 const ROLE_AND_FONT = {
   selector: `JSXAttribute[name.name=/[cC]lassName$/] :matches(Literal[value=/${ROLE_FONT_CLASS}/], TemplateElement[value.raw=/${ROLE_FONT_CLASS}/])`,
   message:
-    "Text role with a font-* class. Why: the role sets its own font family, which wins, so the weight never shows ([[Debug_font-class-loses-to-text-role]]). Fix: a role with that weight, or fontFamily through style with a no-token note.",
+    "Text role with a font-* class. Why: the role sets its own font family, which wins, so the weight never shows ([[Debug_font-class-loses-to-text-role]]). Fix: a role with that weight, or fontFamily through style.",
 };
 // import/no-restricted-paths zones: `target` files may not import from `from`.
 // Zone options don't merge across blocks either, so every zone lives in IMPORT_ZONES.
@@ -136,11 +136,6 @@ const LEGACY_SPACING_FILES = [
   "src/features/addExpense/split/components/SplitSummary.tsx",
   "src/features/expenses/screens/ExpensesScreen.tsx",
 ];
-// Old dark-theme files with raw px and no notes; a file leaves when the migration restyles it
-const NO_TOKEN_NOTE_EXEMPT = [
-  "src/features/addExpense/components/members/MemberListRow.tsx",
-  "src/features/addExpense/paidBy/components/PaidByBottomSheet.tsx",
-];
 // Files that broke "File order" when isotes/file-order arrived; a file leaves when it's next edited
 const FILE_ORDER_EXEMPT = [
   "src/components/Raven.tsx",
@@ -170,11 +165,7 @@ const FILE_ORDER_EXEMPT = [
 ];
 
 // A deleted file left on a list is dead config, and nothing else reports it
-for (const file of [
-  ...LEGACY_SPACING_FILES,
-  ...NO_TOKEN_NOTE_EXEMPT,
-  ...FILE_ORDER_EXEMPT,
-]) {
+for (const file of [...LEGACY_SPACING_FILES, ...FILE_ORDER_EXEMPT]) {
   if (!fs.existsSync(`${__dirname}/${file}`)) {
     throw new Error(
       `eslint.config.js lists ${file}, which doesn't exist. Why: a file leaves these lists when it's restyled or deleted. Fix: remove the entry.`,
@@ -249,13 +240,9 @@ module.exports = defineConfig([
     },
   },
   {
-    files: ["src/**/*.tsx"],
-    plugins: { isotes: { rules: { "no-token-note": noTokenNote } } },
-    rules: { "isotes/no-token-note": "error" },
-  },
-  {
-    files: NO_TOKEN_NOTE_EXEMPT,
-    rules: { "isotes/no-token-note": "off" },
+    files: ["src/**/*.{ts,tsx,js}"],
+    plugins: { isotes: { rules: { "no-comments": noComments } } },
+    rules: { "isotes/no-comments": "error" },
   },
   {
     files: ["src/**/*.{ts,tsx}"],
