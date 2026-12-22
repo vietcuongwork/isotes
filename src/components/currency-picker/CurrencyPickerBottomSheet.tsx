@@ -25,7 +25,7 @@ import {
 } from "./currencyPickerHelpers";
 import CurrencyRow from "./CurrencyRow";
 
-export interface CurrencyPickerRow {
+interface CurrencyPickerRow {
   currency: Currency;
   caption: string;
 }
@@ -35,7 +35,7 @@ export interface CurrencyPickerSection {
   rows: CurrencyPickerRow[];
 }
 
-export interface CurrencyPickerBottomSheetProps {
+interface CurrencyPickerBottomSheetProps {
   visible: boolean;
   title: string;
   closeAccessibilityLabel: string;

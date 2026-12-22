@@ -1,4 +1,4 @@
-export type ShareResult = "shared" | "failed" | "cancelled";
+type ShareResult = "shared" | "failed" | "cancelled";
 
 export interface ShareSteps {
   render: () => Promise<Uint8Array>;

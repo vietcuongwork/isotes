@@ -1,7 +1,7 @@
 import { MemberNet } from "@/domain/tripBalance";
 import { roundToDecimals } from "@/utils/currency";
 
-export type Transfer = {
+type Transfer = {
   fromMemberId: string;
   toMemberId: string;
   amount: number;

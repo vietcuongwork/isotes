@@ -74,9 +74,9 @@ export type ChangeRow =
   | { kind: "split"; from: string; to: string };
 
 // "get": the save moved money toward you; "owe": away from you
-export type MoneyTone = "get" | "owe";
+type MoneyTone = "get" | "owe";
 
-export interface RateLine {
+interface RateLine {
   text: string;
   // VoiceOver reads the arrow as words
   accessibilityLabel: string;

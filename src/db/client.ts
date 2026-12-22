@@ -6,7 +6,7 @@ import migrations from "../../drizzle/migrations";
 import * as relations from "./relations";
 import * as schema from "./schema";
 
-export const DATABASE_NAME = "isotes.db";
+const DATABASE_NAME = "isotes.db";
 const expoDB = openDatabaseSync(DATABASE_NAME, { enableChangeListener: true });
 export const db = drizzle(expoDB, { schema: { ...schema, ...relations } });
 

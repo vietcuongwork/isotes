@@ -15,7 +15,7 @@ export async function insertPayment(
   return transformPaymentRow(row);
 }
 
-export type UpdatePaymentResult =
+type UpdatePaymentResult =
   { kind: "updated"; payment: TPayment } | { kind: "not-found" };
 
 export async function updatePayment(
@@ -32,7 +32,7 @@ export async function updatePayment(
     : { kind: "not-found" }; // the payment was deleted while the sheet was open
 }
 
-export type DeletePaymentResult = { kind: "deleted" } | { kind: "not-found" };
+type DeletePaymentResult = { kind: "deleted" } | { kind: "not-found" };
 
 export async function deletePayment(
   paymentId: string,

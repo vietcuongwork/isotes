@@ -14,7 +14,7 @@ export type PersonSummary = Member & {
   paymentCount: number;
   net: number;
 };
-export type PersonExpense = Expense & { share: number };
+type PersonExpense = Expense & { share: number };
 
 function isInExpense(expense: Expense, memberId: string): boolean {
   return (

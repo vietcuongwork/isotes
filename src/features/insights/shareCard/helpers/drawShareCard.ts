@@ -62,7 +62,7 @@ interface TextStyleArgs {
   tabular?: boolean;
 }
 
-export interface DrawShareCardArgs {
+interface DrawShareCardArgs {
   fonts: SkTypefaceFontProvider;
   ravens: Record<SharePose, SkImage>;
   model: ShareCardModel;

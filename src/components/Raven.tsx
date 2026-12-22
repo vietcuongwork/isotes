@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 
-export type RavenPose =
+type RavenPose =
   "relaxed" | "happy" | "peeking" | "sleeping" | "confused" | "sad" | "lantern";
 
 // aspectRatio = pixel width / height of each WebP (DESIGN.md "The raven")

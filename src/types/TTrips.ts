@@ -1,7 +1,7 @@
 import { Trip } from "@/types/TCreateTrip";
 import { Member } from "@/types/TExpense";
 
-export interface TripSummary {
+interface TripSummary {
   balance: number;
   expenseCount: number;
   totalAmount: number;

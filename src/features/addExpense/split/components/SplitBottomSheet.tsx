@@ -15,7 +15,7 @@ import SelectionSummaryBar from "@/features/addExpense/components/members/Select
 import SplitMethodControl from "./SplitMethodControl";
 import SplitSummary from "./SplitSummary";
 
-export interface SplitBottomSheetProps {
+interface SplitBottomSheetProps {
   visible: boolean;
   onClose: () => void;
 }

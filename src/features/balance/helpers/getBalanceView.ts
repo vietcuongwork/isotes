@@ -14,7 +14,7 @@ import { formatDisplayAmount, roundToDecimals } from "@/utils/currency";
 
 export type NetChip = { tone: "get" | "owe"; text: string };
 export const BAR_HALF_WIDTH = 32; // board: 64 wide, the center line at 32
-export const MIN_BAR_WIDTH = 4; // a small nonzero net still shows (planning)
+const MIN_BAR_WIDTH = 4; // a small nonzero net still shows (planning)
 
 export type PersonBalanceRow = {
   member: Member;
@@ -27,12 +27,12 @@ export type PersonBalanceRow = {
   history: PaymentHistoryView;
   canRecord: boolean; // tone owe: the open row offers "Record a payment"
 };
-export type BalanceBody =
+type BalanceBody =
   | { kind: "oneMember" }
   | { kind: "noExpenses" }
   | { kind: "allSquare"; foldedLabel: string; paymentCount: number } // "3 people, all square"
   | { kind: "balances" };
-export type BalanceView = {
+type BalanceView = {
   subtitle: string; // "¥96,000 across 14 expenses" | "No expenses yet"
   chip: NetChip | null; // "You get back ¥12,300" | "You owe ¥2,100" | null when square
   transfers: TransferRow[];

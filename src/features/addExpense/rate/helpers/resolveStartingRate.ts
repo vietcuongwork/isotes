@@ -4,7 +4,7 @@ import { RateSource } from "@/types/TExpense";
 import { formatAmountInput } from "@/utils/currency";
 import { FetchRateResult } from "./fetchRate";
 
-export interface StartingRate {
+interface StartingRate {
   rateInput: string;
   rateSource: RateSource;
 }

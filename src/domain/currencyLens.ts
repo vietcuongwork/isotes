@@ -68,7 +68,7 @@ export function formatRate(
   return `${paid.symbol}1 = ${formatRateValue(rate, trip)}`;
 }
 
-export interface TripPaidCurrency {
+interface TripPaidCurrency {
   currency: Currency;
   rate: number;
 }

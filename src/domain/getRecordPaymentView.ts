@@ -9,7 +9,7 @@ import {
   roundToDecimals,
 } from "@/utils/currency";
 
-export type RecordPaymentView = {
+type RecordPaymentView = {
   title: string; // the sheet's header: "Mark as paid" | "Payment" | "Record a payment"
   caption: string;
   primary: string; // the main button: "Mark as paid" | "Save changes"

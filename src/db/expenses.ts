@@ -44,7 +44,7 @@ export function getExpensesByTripId(tripId: string) {
   });
 }
 
-export type DeleteExpenseResult =
+type DeleteExpenseResult =
   { kind: "deleted"; photoFileNames: string[] } | { kind: "not-found" };
 
 // The callback is synchronous so both drivers run it between begin and commit
@@ -76,9 +76,9 @@ export async function deleteExpense(
   });
 }
 
-export type UpdateExpenseResult = { kind: "updated" } | { kind: "not-found" };
+type UpdateExpenseResult = { kind: "updated" } | { kind: "not-found" };
 
-export type ExpenseUpdate = Pick<
+type ExpenseUpdate = Pick<
   NewExpense,
   | "paidByMemberId"
   | "amount"

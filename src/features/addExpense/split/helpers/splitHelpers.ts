@@ -226,7 +226,7 @@ function computeSplitRows(
 // design_decisions.md "Amounts split validates against an exact sum" and its
 // superseded "Split rounding/leftover is assigned to the payer" (2026-09-25)
 // entry.
-export function distributeRemainderToPayer<T extends SplitRow>(
+function distributeRemainderToPayer<T extends SplitRow>(
   rows: T[],
   totalAmount: number,
   paidByMemberId: string,

@@ -34,7 +34,7 @@ export function deletePhotoFiles(fileNames: string[]): void {
   }
 }
 
-export function listPhotoFiles(): string[] {
+function listPhotoFiles(): string[] {
   const dir = photosDir();
   if (!dir.exists) return [];
   return dir

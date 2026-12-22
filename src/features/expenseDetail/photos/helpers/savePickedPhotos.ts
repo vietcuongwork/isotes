@@ -2,7 +2,7 @@ import { insertExpensePhoto } from "@/db/expensePhotos";
 import { photoFileName } from "@/domain/photoNames";
 import { copyIntoPhotos, deletePhotoFiles } from "@/domain/photoFiles";
 
-export interface SavePickedPhotosInput {
+interface SavePickedPhotosInput {
   expenseId: string;
   assets: { uri: string; mimeType?: string | null }[];
   // passed in so Jest can fake the file and database work

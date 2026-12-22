@@ -6,7 +6,7 @@ import {
   toScanResult,
 } from "@/components/paymentQr/helpers/scanResult";
 
-export type PhotoQrResult = { kind: "cancelled" } | ScanResult;
+type PhotoQrResult = { kind: "cancelled" } | ScanResult;
 
 export async function readQrFromPhoto(): Promise<PhotoQrResult> {
   const picked = await ImagePicker.launchImageLibraryAsync({

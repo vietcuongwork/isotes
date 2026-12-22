@@ -2,7 +2,7 @@
 // helper can't import: that file opens the database on load
 const MAX_PHOTOS_PER_EXPENSE = 3;
 
-export interface FanCard {
+interface FanCard {
   x: number;
   rotate: number;
   z: number;

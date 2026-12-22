@@ -9,7 +9,7 @@ export type ExpensePosition =
   | { tone: "owe" | "get"; label: string; amount: number }
   | { tone: "neutral"; label: string };
 
-export interface SplitSheetRow {
+interface SplitSheetRow {
   id: string;
   name: string;
   initial: string;
@@ -67,7 +67,7 @@ export function getPagerState(index: number, total: number) {
   };
 }
 
-export function getCountLabel(count: number): string {
+function getCountLabel(count: number): string {
   return count === 1 ? "1 person" : `${count} people`;
 }
 

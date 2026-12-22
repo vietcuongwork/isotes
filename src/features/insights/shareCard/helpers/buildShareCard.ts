@@ -6,18 +6,18 @@ import { formatDisplayAmount } from "@/utils/currency";
 
 export type SharePose = "happy" | "sleeping";
 
-export interface ShareBar {
+interface ShareBar {
   ratio: number; // the day's total ÷ the biggest day's total
   marked: boolean;
 }
 
-export interface ShareActivityRow {
+interface ShareActivityRow {
   name: string;
   percent: number;
   fill: ActivityFill;
 }
 
-export interface SharePersonRow {
+interface SharePersonRow {
   name: string;
   amountText: string;
   color: string;

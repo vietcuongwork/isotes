@@ -2,7 +2,7 @@ import { and, asc, count, eq } from "drizzle-orm";
 import { db } from "./client";
 import { expensePhotos, expenses } from "./schema";
 
-export const MAX_PHOTOS_PER_EXPENSE = 3;
+const MAX_PHOTOS_PER_EXPENSE = 3;
 
 export type InsertExpensePhotoResult =
   | { kind: "added"; position: number }
@@ -60,7 +60,7 @@ export function getPhotosByTripId(tripId: string) {
     .orderBy(asc(expensePhotos.expenseId), asc(expensePhotos.position));
 }
 
-export type RemoveExpensePhotoResult =
+type RemoveExpensePhotoResult =
   { kind: "removed"; fileName: string } | { kind: "not-found" };
 
 // Deletes one photo row and closes up the positions to 0..n-2. The caller

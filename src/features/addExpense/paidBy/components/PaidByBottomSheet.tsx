@@ -18,7 +18,7 @@ import MemberNoMatches from "@/features/addExpense/components/members/MemberNoMa
 import MemberSearchField from "@/features/addExpense/components/members/MemberSearchField";
 import SelectionSummaryBar from "@/features/addExpense/components/members/SelectionSummaryBar";
 
-export interface PaidByBottomSheetProps {
+interface PaidByBottomSheetProps {
   visible: boolean;
   onClose: () => void;
 }

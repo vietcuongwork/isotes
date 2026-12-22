@@ -1,7 +1,7 @@
 import { Currency } from "@/types/TCreateTrip";
 import { foldForSearch } from "@/utils/text";
 
-export interface CurrencyLetterGroup {
+interface CurrencyLetterGroup {
   letter: string;
   currencies: Currency[];
 }

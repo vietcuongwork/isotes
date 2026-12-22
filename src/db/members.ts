@@ -6,7 +6,7 @@ import { uniqueViolationTarget } from "./sqliteErrors";
 import { transformMemberRow } from "@/domain/transforms";
 import { Member, MemberColor } from "@/types/TExpense";
 
-export type InsertMemberResult =
+type InsertMemberResult =
   { kind: "added"; id: string } | { kind: "duplicate-name" };
 
 export async function insertMember(
@@ -24,7 +24,7 @@ export async function insertMember(
   return { kind: "added", id };
 }
 
-export type UpdateMemberResult =
+type UpdateMemberResult =
   { kind: "updated" } | { kind: "duplicate-name" } | { kind: "not-found" };
 
 export async function updateMember(
@@ -45,8 +45,7 @@ export async function updateMember(
   }
 }
 
-export type SetMemberPaymentQrResult =
-  { kind: "updated" } | { kind: "not-found" };
+type SetMemberPaymentQrResult = { kind: "updated" } | { kind: "not-found" };
 
 // text null clears it; the remove Undo writes the old text back
 export async function setMemberPaymentQr(args: {

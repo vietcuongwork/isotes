@@ -3,7 +3,7 @@ import { Currency } from "@/types/TCreateTrip";
 import { RateSource } from "@/types/TExpense";
 import { formatShortDate } from "@/utils/date";
 
-export interface RateNote {
+interface RateNote {
   text: string;
   // strong: an offline rate, drawn in ink 700
   tone: "muted" | "strong";

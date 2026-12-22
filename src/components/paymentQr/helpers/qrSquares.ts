@@ -1,4 +1,4 @@
-export interface QrSquare {
+interface QrSquare {
   x: number;
   y: number;
   side: number;

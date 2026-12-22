@@ -24,7 +24,7 @@ import DescriptionField from "./description/DescriptionField";
 import PaidAndSplitSection from "./PaidAndSplitSection";
 import RestoredDraftBanner from "./RestoredDraftBanner";
 
-export type ExpenseSheetMode =
+type ExpenseSheetMode =
   | { kind: "add" }
   | { kind: "edit"; expense: Expense; onSaved: (expenseId: string) => void };
 
