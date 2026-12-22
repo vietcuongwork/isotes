@@ -1,0 +1,245 @@
+{
+  "kind": "health",
+  "finding_counts": {
+    "src/components/currency-picker/CurrencyPickerBottomSheet.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/components/paymentQr/helpers/renderQrPng.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/components/paymentSheet/RecordPaymentSheet.tsx": {
+      "crap_high": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/components/person/PersonBottomSheet.tsx": {
+      "crap_moderate": {
+        "count": 3
+      }
+    },
+    "src/components/sheet-keyboard/keyboard/KeyboardHost.tsx": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "src/components/sheet-keyboard/keyboard/numberPadLogic.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "src/components/sheet-keyboard/sheet/BottomSheet.tsx": {
+      "complexity_high": {
+        "count": 1
+      }
+    },
+    "src/components/tabbar/FloatingTabBar.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/features/addExpense/components/AddExpenseBottomSheet.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/features/addExpense/components/amount/AmountField.tsx": {
+      "crap_high": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/features/addExpense/components/members/MemberListRow.tsx": {
+      "crap_critical": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/features/addExpense/rate/components/ExchangeRateBottomSheet.tsx": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "src/features/addExpense/split/components/PeopleSummaryRow.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/features/addExpense/split/components/SplitBottomSheet.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/features/addExpense/split/components/SplitSummary.tsx": {
+      "crap_high": {
+        "count": 3
+      },
+      "crap_moderate": {
+        "count": 2
+      }
+    },
+    "src/features/addExpense/split/hooks/useSplitBottomSheet.ts": {
+      "crap_moderate": {
+        "count": 2
+      }
+    },
+    "src/features/balance/components/PersonBalanceRow.tsx": {
+      "crap_critical": {
+        "count": 1
+      }
+    },
+    "src/features/balance/screens/BalanceScreen.tsx": {
+      "complexity_critical": {
+        "count": 1
+      },
+      "crap_critical": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/features/expenseDetail/components/ExpenseDetailPage.tsx": {
+      "crap_critical": {
+        "count": 1
+      }
+    },
+    "src/features/expenseDetail/editHistory/components/SaveBlock.tsx": {
+      "crap_high": {
+        "count": 2
+      }
+    },
+    "src/features/expenseDetail/editHistory/components/ShareTable.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/features/expenseDetail/photos/components/PhotoCard.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/features/expenseDetail/photos/hooks/usePhotoAdd.ts": {
+      "crap_high": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/features/expenseDetail/photos/hooks/usePhotoPreview.ts": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "src/features/expenseDetail/screens/ExpenseDetailScreen.tsx": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "src/features/expenses/components/ExpenseRow.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/features/expenses/components/TripSummaryTiles.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/features/expenses/screens/ActivityExpensesScreen.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/features/expenses/screens/ExpensesScreen.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/features/insights/components/ActivityTile.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/features/insights/hooks/useInsightsScreen.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/features/insights/screens/InsightsScreen.tsx": {
+      "complexity_critical": {
+        "count": 1
+      },
+      "crap_critical": {
+        "count": 1
+      }
+    },
+    "src/features/insights/shareCard/helpers/drawShareCard.ts": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "src/features/people/components/PersonRow.tsx": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "src/features/people/hooks/usePersonScreen.ts": {
+      "crap_high": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/features/people/screens/PersonScreen.tsx": {
+      "crap_high": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/features/trips/components/TripCard.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/features/trips/components/TripSwitcherItem.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/features/trips/screens/TripsScreen.tsx": {
+      "crap_high": {
+        "count": 1
+      }
+    }
+  },
+  "runtime_coverage_findings": [],
+  "target_keys": [
+    "src/features/expenseDetail/helpers/expenseDetailHelpers.ts:hidden coupling",
+    "src/features/expenseDetail/hooks/useExpenseDetailScreen.ts:hidden coupling",
+    "src/domain/expenseDraft.ts:high impact",
+    "src/domain/transforms.ts:hidden coupling",
+    "src/features/expenseDetail/screens/ExpenseDetailScreen.tsx:hidden coupling",
+    "src/features/trips/helpers/tripsHelpers.ts:hidden coupling",
+    "src/features/expenseDetail/components/ExpenseDetailPage.tsx:hidden coupling",
+    "src/utils/utils.ts:high impact",
+    "src/domain/activityShares.ts:high impact",
+    "src/features/trips/components/TripCard.tsx:hidden coupling",
+    "src/db/schema.ts:hidden coupling"
+  ],
+  "file_lines_categories": true
+}

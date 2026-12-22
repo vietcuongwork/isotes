@@ -3,6 +3,9 @@
 # dependencies
 node_modules/
 
+# Jest coverage, read by fallow
+coverage/
+
 # Expo
 .expo/
 dist/

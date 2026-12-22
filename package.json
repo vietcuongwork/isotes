@@ -72,6 +72,7 @@
     "drizzle-kit": "^0.31.10",
     "eslint": "^9.39.5",
     "eslint-config-expo": "~57.0.2",
+    "fallow": "3.59.1",
     "fast-check": "^4.10.2",
     "jest": "~29.7.0",
     "jest-expo": "~57.0.6",
@@ -93,7 +94,7 @@
     "test": "jest",
     "design:check": "node scripts/design-check/index.js",
     "plan:check": "node scripts/plan-check/index.js",
-    "check": "tsc --noEmit && expo lint --max-warnings 0 && prettier --check src && jest"
+    "check": "tsc --noEmit && expo lint --max-warnings 0 && prettier --check src && jest --coverage --coverageReporters=json && fallow --coverage coverage/coverage-final.json --fail-on-findings --quiet"
   },
   "jest": {
     "preset": "jest-expo/ios",

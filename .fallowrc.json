@@ -1,0 +1,17 @@
+{
+  "$schema": "./node_modules/fallow/schema.json",
+  "ignorePatterns": [".claude/**"],
+  "baselines": {
+    "deadCode": "fallow-baselines/dead-code.json",
+    "health": "fallow-baselines/health.json",
+    "dupes": "fallow-baselines/duplication.json"
+  },
+  "ignoreDependencies": ["babel-preset-expo", "babel-plugin-inline-import"],
+  "ignoreExports": [
+    { "file": "src/components/sheet-keyboard/**", "exports": ["*"] },
+    { "file": "scripts/eslint-rules/**", "exports": ["create", "meta"] }
+  ],
+  "health": {
+    "ignore": ["**/__tests__/**", "**/*.test.ts", "**/*.test.tsx", "scripts/**"]
+  }
+}
