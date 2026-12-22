@@ -94,7 +94,7 @@
     "test": "jest",
     "design:check": "node scripts/design-check/index.js",
     "plan:check": "node scripts/plan-check/index.js",
-    "check": "tsc --noEmit && expo lint --max-warnings 0 && prettier --check src && jest --coverage --coverageReporters=json && fallow --coverage coverage/coverage-final.json --fail-on-findings --quiet"
+    "check": "tsc --noEmit && expo lint --max-warnings 0 && prettier --check src && jest --coverage --coverageReporters=json && fallow --coverage coverage/coverage-final.json --baseline-mode identity --fail-on-findings --quiet"
   },
   "jest": {
     "preset": "jest-expo/ios",

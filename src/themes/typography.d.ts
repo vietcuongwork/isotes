@@ -9,9 +9,20 @@ type TextRole = {
   tabular?: boolean;
 };
 
-export const fontFamily: Record<string, string>;
-export const roles: Record<string, TextRole> &
-  Record<"heading" | "title", TextRole & { line: number }>;
+type FontName =
+  | "fraunces"
+  | "fraunces-regular"
+  | "fraunces-medium"
+  | "outfit-light"
+  | "outfit-regular"
+  | "outfit-medium"
+  | "outfit-semibold"
+  | "outfit-bold";
+
+type RoleReadByKey = "heading" | "title";
+
+export const fontFamily: Record<FontName, string>;
+export const roles: Record<RoleReadByKey, TextRole & { line: number }>;
 export const tabularNums: TextStyle;
 export function textStyle(name: string): TextStyle;
 export const textUtilities: Record<string, Record<string, string>>;

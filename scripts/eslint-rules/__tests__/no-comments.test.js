@@ -19,6 +19,7 @@ ruleTester.run("no-comments", noComments, {
     "// @ts-ignore\nconst a = 1;",
     "// @ts-nocheck\nconst a = 1;",
     "// fallow-ignore-next-line unused-export\nconst a = 1;",
+    "// fallow-ignore-file unused-export\nconst a = 1;",
     "// prettier-ignore\nconst a = 1;",
     "/** @jsxImportSource react */\nconst a = 1;",
     '/// <reference types="nativewind/types" />\nconst a = 1;',
@@ -62,6 +63,36 @@ ruleTester.run("no-comments", noComments, {
     {
       code: "// global store for the sheet\nconst a = 1;",
       output: "const a = 1;",
+      errors: comment,
+    },
+    {
+      code: "// eslint-style names\nconst a = 1;",
+      output: "const a = 1;",
+      errors: comment,
+    },
+    {
+      code: "// @ts-ignored earlier\nconst a = 1;",
+      output: "const a = 1;",
+      errors: comment,
+    },
+    {
+      code: "// fallow-ignored on purpose\nconst a = 1;",
+      output: "const a = 1;",
+      errors: comment,
+    },
+    {
+      code: "const a = <View>{/* icon */}<Icon /></View>;",
+      output: "const a = <View><Icon /></View>;",
+      errors: comment,
+    },
+    {
+      code: "const a = <Text>a {/* why */}b</Text>;",
+      output: "const a = <Text>a b</Text>;",
+      errors: comment,
+    },
+    {
+      code: "const a = 1 /* why\n*/ const b = 2",
+      output: "const a = 1\nconst b = 2",
       errors: comment,
     },
   ],
