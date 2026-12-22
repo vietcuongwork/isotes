@@ -6,16 +6,12 @@ import { Text, View } from "react-native";
 
 interface TripAvatarStackProps {
   members: Member[];
-  /** Merged over the default `card` ring, e.g. "bg-ink-100" on an ink-100 row */
   ringClassName?: string;
-  /** Merged over the default `ink-100` "+N" disc, e.g. "bg-ink-200" on an ink-100 row */
   overflowClassName?: string;
 }
 
-// NOTE - no token for the 2pt ring, falling back to p-[2px] (Trips board)
 const RING = "bg-card p-[2px]";
 const DISC = "h-space-8 w-space-8";
-// NOTE - no token for a 12/16 semibold initial, falling back to text-initial-md (12, 600)
 const INITIAL = "text-initial-md";
 
 export function getAvatarStack<T>(
@@ -24,12 +20,10 @@ export function getAvatarStack<T>(
 ): { visible: T[]; overflow: number } {
   if (members.length <= maxDiscs) return { visible: members, overflow: 0 };
 
-  // The last disc becomes "+N", so one fewer person fits
   const shown = maxDiscs - 1;
   return { visible: members.slice(0, shown), overflow: members.length - shown };
 }
 
-// Later discs overlap earlier ones by 8, as on the board
 export default function TripAvatarStack(props: TripAvatarStackProps) {
   const { members, ringClassName, overflowClassName } = props;
   const { visible, overflow } = getAvatarStack(members);

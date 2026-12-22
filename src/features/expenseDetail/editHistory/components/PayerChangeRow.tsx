@@ -17,7 +17,6 @@ function Payer(props: { person: PersonView; isBefore?: boolean }) {
 
   return (
     <View className="shrink flex-row items-center gap-space-2">
-      {/* NOTE - no token for the 24pt avatar, falling back to h-[24px] w-[24px] */}
       <Avatar
         label={getInitial(person.name)}
         color={person.color}

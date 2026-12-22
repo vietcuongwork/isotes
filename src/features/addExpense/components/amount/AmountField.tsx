@@ -47,8 +47,6 @@ interface RateLineProps {
   onPress: () => void;
 }
 
-// No lineHeight in the style: iOS draws single-line TextInput text low when it is
-// set ([[Learn_react-native_textinput-lineheight-ios]]); `height` carries the 52 instead
 const hero = textStyle("hero-amount");
 const amountInputStyle = {
   fontFamily: hero.fontFamily,
@@ -58,7 +56,6 @@ const amountInputStyle = {
   height: hero.lineHeight,
 };
 
-/** Opens Paid in; tinted while the amount is in another currency. */
 function CurrencyChip(props: CurrencyChipProps) {
   const { lens, trip, onPress } = props;
 
@@ -73,13 +70,11 @@ function CurrencyChip(props: CurrencyChipProps) {
           : `Currency, ${lens.name}, the trip currency. Double-tap to change.`
       }
       onPress={onPress}
-      // NOTE - no token for the 40pt chip height, falling back to h-[40px]
       className={cn(
         "h-[40px] flex-row items-center gap-space-1 rounded-md pl-space-3 pr-space-2",
         foreign ? "bg-shine-100" : "bg-ink-100",
       )}
     >
-      {/* NOTE - the board draws the code at 14/20 weight 600, which has no role: snapped to label (weight 500) */}
       <Text
         className={cn(
           "text-label",
@@ -97,7 +92,6 @@ function CurrencyChip(props: CurrencyChipProps) {
   );
 }
 
-/** "= ¥3,240 · €1 = ¥162.0 · Edit rate" (or "· offline rate"), or "Add a rate"; opens the rate sheet. */
 function RateLine(props: RateLineProps) {
   const { paid, trip, onPress } = props;
 
@@ -106,7 +100,6 @@ function RateLine(props: RateLineProps) {
   const sourceKind = useExpenseSheetStore((s) => s.rateSource.kind);
 
   const isLoading = sourceKind === "loading";
-  // Steps 2 and 3 of the starting rate (spec, "Screen copy")
   const isOffline = sourceKind === "cached" || sourceKind === "trip";
 
   const rate = parseRateInput(rateInput);
@@ -127,10 +120,8 @@ function RateLine(props: RateLineProps) {
     offline: isOffline,
   });
 
-  // Not a button while the lookup runs: nothing to edit yet
   if (isLoading) {
     return (
-      // NOTE - no token for the 44pt line minimum, falling back to min-h-[44px]
       <View
         accessible
         accessibilityLabel="Getting the exchange rate"
@@ -146,14 +137,12 @@ function RateLine(props: RateLineProps) {
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      // NOTE - no token for the 44pt line minimum, falling back to min-h-[44px]
       className="min-h-[44px] flex-row flex-wrap items-center gap-space-2"
     >
       {savedAs === null ? (
         <Text className="text-ink-900 text-caption">Add a rate</Text>
       ) : (
         <>
-          {/* NOTE - the board draws the value at 13/20 weight 500, which has no role: snapped to caption (weight 400) */}
           <Text className="text-ink-900 text-caption">{`= ${savedAs}`}</Text>
           <Text className="text-ink-500 text-caption">·</Text>
           <Text className="text-ink-500 text-caption">{rateText}</Text>
@@ -172,7 +161,6 @@ function ErrorText(props: { message: string }) {
   return (
     <View className="flex-row items-center gap-space-2">
       <CircleAlert size={16} color={colors.owe[600]} />
-      {/* NOTE - the board draws the error at 13/20 weight 500, which has no role: snapped to caption (weight 400) */}
       <Text className="text-owe-600 text-caption">{props.message}</Text>
     </View>
   );
@@ -194,14 +182,12 @@ export default function AmountField(props: AmountFieldProps) {
       <View className="flex-row items-center">
         <CurrencyChip lens={lens} trip={trip} onPress={onCurrencyPress} />
 
-        {/* Amount: number pad from the sheet's KeyboardHost; groups "1,234.5" as you type */}
         <NumberPadInput
           className="ml-space-3 flex-1 text-ink-900"
           style={amountInputStyle}
           placeholder={placeholder}
           placeholderTextColor={colors.ink[300]}
           cursorColor={colors.ink[900]}
-          // iOS draws the caret in selectionColor
           selectionColor={colors.ink[900]}
           value={amount}
           onChangeText={setAmount}

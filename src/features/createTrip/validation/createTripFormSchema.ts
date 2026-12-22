@@ -7,7 +7,6 @@ const tripNameSchema = z
 
 const descriptionSchema = z.string().optional();
 
-// Keep in sync with Currency (src/types/TCreateTrip.ts) by hand.
 const currencySchema = z.object({
   name: z.string(),
   code: z.string(),

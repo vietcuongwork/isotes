@@ -4,7 +4,6 @@ import {
   formatTripDateLine,
 } from "@/domain/tripFormat";
 
-// createdAt is stored in Unix seconds (schema default `unixepoch()`)
 const toUnixSeconds = (date: Date) => Math.floor(date.getTime() / 1000);
 
 describe("formatTripDateLine", () => {
@@ -26,7 +25,6 @@ describe("formatTripDateLine", () => {
     );
   });
 
-  // Both sides of local midnight, so a UTC year check fails in any non-UTC zone
   it("uses the local calendar year around New Year", () => {
     const newYearsDay = new Date(2026, 0, 1, 10, 0);
     const lateOnDec31 = toUnixSeconds(new Date(2025, 11, 31, 23, 30));

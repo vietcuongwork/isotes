@@ -6,7 +6,6 @@ import type {
 } from "expo-router/js-tabs";
 import { Pressable, Text, View } from "react-native";
 
-// ExpensesScreen draws the docked FAB in the space this route leaves free
 const FAB_ROUTE = "expense";
 
 interface TabButtonProps {
@@ -46,7 +45,6 @@ export default function FloatingTabBar(props: BottomTabBarProps) {
   const isFabRoute = state.routes[state.index]?.name === FAB_ROUTE;
 
   return (
-    // NOTE - no token for 96 (20 gutter + 64 fab-docked + 12 gap), falling back to right-[96px]
     <View
       className={cn(
         "absolute bottom-space-8 left-space-5 h-space-16 flex-row items-center justify-around rounded-pill bg-card px-space-2 shadow-lifted",
@@ -58,7 +56,6 @@ export default function FloatingTabBar(props: BottomTabBarProps) {
         const label = options.title ?? route.name;
         const focused = index === state.index;
 
-        // Same event and label as the default bar, so listeners and the flows' selectors keep working
         const handlePress = () => {
           const event = navigation.emit({
             type: "tabPress",

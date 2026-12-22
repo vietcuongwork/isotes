@@ -19,7 +19,6 @@ interface SplitSheetProps {
   currency: Currency;
 }
 
-// NOTE - the board stops the sheet 72 below the window top (844 - 772); the sheet measures its gap from the safe area
 const TOP_GAP_FROM_WINDOW = 72;
 
 export default function SplitSheet(props: SplitSheetProps): ReactElement {
@@ -61,7 +60,6 @@ export default function SplitSheet(props: SplitSheetProps): ReactElement {
                 key={row.id}
                 accessible
                 accessibilityLabel={row.accessibilityLabel}
-                // NOTE - no token for the 56pt row height, falling back to min-h-[56px] (MemberListRow's)
                 className="min-h-[56px] flex-row items-center gap-space-3 rounded-md bg-ink-50 px-space-3"
               >
                 <Avatar label={row.initial} color={row.color} />

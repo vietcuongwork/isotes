@@ -172,7 +172,6 @@ describe("getChangedKinds", () => {
     expect(getChangedKinds(a, b)).toEqual(kinds);
   });
 
-  // €20 on a yen trip, split by amounts: you €8, Ana €12
   const euros = (rate: number, you: number, ana: number) =>
     snapshot({
       amount: you + ana,
@@ -285,7 +284,7 @@ describe("getSaveRows", () => {
     activity: ACTIVITIES[1],
     date: "2026-10-12",
     splitMethod: "equally",
-    createdAt: at(12, 8) / 1000, // seconds, as the column stores it
+    createdAt: at(12, 8) / 1000,
     splits: [
       {
         id: "s1",
@@ -425,7 +424,6 @@ describe("getRateLine", () => {
   ) => snapshot({ amount, paidCurrencyCode, paidAmount, rate });
   const inYen = snapshot({ amount: 3240 });
 
-  // The spec's table (Edit history), one row each; null where the table has no Rate line
   it.each<[string, ExpenseSnapshot, ExpenseSnapshot, string | null]>([
     ["trip currency only", inYen, snapshot({ amount: 4000 }), null],
     [
@@ -683,7 +681,6 @@ describe("getShareRows", () => {
       "· 1 share",
       null,
     ]);
-    // Ana's share didn't move: no change to show
     expect(rows(snapshot(), shares)?.[1].delta).toBe("");
   });
 
@@ -744,9 +741,7 @@ describe("getPositionLine", () => {
 
   it("is null when your share didn't move", () => {
     expect(line(snapshot(), snapshot({ description: "Lunch" }))).toBeNull();
-    // Only the payer changed: the detail screen shows what you owe
     expect(line(snapshot(), anaPaid())).toBeNull();
-    // You were out and still are
     expect(
       line(anaPaid({ splits: without }), anaPaid({ splits: without })),
     ).toBeNull();

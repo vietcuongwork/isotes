@@ -28,14 +28,12 @@ export default function PeopleScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-ink-50" edges={["top"]}>
-      {/* Back */}
       <View className="px-space-5 pt-space-2">
         <BackButton onPress={() => router.back()} />
       </View>
 
       <ScrollView onScrollBeginDrag={closeOpenRow}>
         <View className="gap-space-4 px-space-5 pb-space-8 pt-space-6">
-          {/* Title */}
           <Text
             accessibilityRole="header"
             className="text-ink-900 text-display"
@@ -43,7 +41,6 @@ export default function PeopleScreen() {
             {tripName} <Text className="text-ink-400">people</Text>
           </Text>
 
-          {/* Roster */}
           <View className="rounded-lg bg-card shadow-card">
             <View className="overflow-hidden rounded-lg">
               {summaries.map((person, index) => (
@@ -62,14 +59,11 @@ export default function PeopleScreen() {
             </View>
           </View>
 
-          {/* Add person */}
-          {/* //NOTE - no token for the 52pt row height, falling back to min-h-[52px] */}
           <AddPerson
             rowClassName="min-h-[52px] rounded-lg px-space-4"
             onPress={handleAddPersonPress}
           />
 
-          {/* Swipe hint */}
           {showSwipeHint && (
             <View className="flex-row items-center gap-space-2 px-space-1">
               <ChevronsLeft
@@ -85,7 +79,6 @@ export default function PeopleScreen() {
         </View>
       </ScrollView>
 
-      {/* Undo toast */}
       {removed && (
         <UndoToast
           key={removed.id}

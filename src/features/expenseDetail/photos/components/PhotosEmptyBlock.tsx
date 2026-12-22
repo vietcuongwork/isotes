@@ -6,10 +6,8 @@ interface PhotosEmptyBlockProps {
   onPress: () => void;
 }
 
-// The dashed "Add a photo" block shown while an expense has no photos (canvas 08 Main)
 export default function PhotosEmptyBlock({ onPress }: PhotosEmptyBlockProps) {
   return (
-    // NOTE - no token for the 120pt block height or the 1.5pt dashed border, falling back to h-[120px] and border-[1.5px] (the Main board's values)
     <Pressable
       onPress={onPress}
       accessibilityRole="button"

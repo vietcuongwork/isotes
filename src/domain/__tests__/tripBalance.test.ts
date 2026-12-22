@@ -143,7 +143,6 @@ describe("getTripCardState", () => {
     ).toBe("square");
   });
 
-  // Amounts are stored as floats, so a settled trip can carry dust
   it("rounds the balance to the currency's decimals first", () => {
     const stateOf = (balance: number, decimalDigits: number) =>
       getTripCardState({

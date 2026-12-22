@@ -41,8 +41,6 @@ export default function AddExpenseBottomSheet(
 
   const endEdit = useExpenseSheetStore((s) => s.endEdit);
   const safeAreaInsets = useSafeAreaInsets();
-  // An edit save's result, acted on once the close animation ends, so the
-  // closing sheet keeps showing the edited values. why: [[Feat_edit-expense_review]] findings 2, 7
   const settledRef = useRef<EditSaveResult | null>(null);
 
   const hookMode: ExpenseSheetHookMode =
@@ -58,9 +56,9 @@ export default function AddExpenseBottomSheet(
 
   const handleAfterClose = () => {
     const settled = settledRef.current;
-    if (!settled) return; // a plain close keeps the edit draft
+    if (!settled) return;
     settledRef.current = null;
-    endEdit(); // the saved draft goes, and the parked Add draft comes back
+    endEdit();
     if (settled.kind === "updated" && mode.kind === "edit") {
       AccessibilityInfo.announceForAccessibility(`${settled.title} updated`);
       mode.onSaved(settled.expenseId);
@@ -83,9 +81,6 @@ export default function AddExpenseBottomSheet(
   );
 }
 
-// Its own component so per-open state (the restored-draft banner, captured at
-// mount; the activity picker) starts fresh on every open: the sheet unmounts
-// its children while hidden, but AddExpenseBottomSheet itself stays mounted
 function AddExpenseContent(props: {
   onClose: () => void;
   mode: ExpenseSheetHookMode;
@@ -110,13 +105,9 @@ function AddExpenseContent(props: {
   const [isDateOpen, setDateOpen] = useState(false);
   const [isPaidInOpen, setPaidInOpen] = useState(false);
   const [isRateOpen, setRateOpen] = useState(false);
-  // Two modal sheets can't present at once, so a lookup that finds no rate
-  // before Paid in has finished closing opens the rate sheet after it
   const rateAfterPaidInRef = useRef(false);
   const isPaidInClosedRef = useRef(true);
 
-  // No Keyboard.dismiss() before opening anything: a tap outside a text input
-  // already closes either keyboard, and opening a sheet blurs the field (B10)
   const handleDateFieldPress = () => {
     setActivityPickerOpen(false);
     setDateOpen(true);
@@ -140,7 +131,6 @@ function AddExpenseContent(props: {
     setRateOpen(true);
   };
 
-  // A foreign pick looks its rate up; only "none" opens the empty rate sheet
   const handlePaidInPicked = (foreign: boolean) => {
     rateAfterPaidInRef.current = false;
     if (!foreign) return;
@@ -154,15 +144,11 @@ function AddExpenseContent(props: {
   return (
     <>
       <BottomSheetScrollView>
-        {/*NOTE - position:relative → stacking parent for the picker scrim.
-             The scrim + the Activity/Date row are direct siblings here; their
-             zIndex is what floats the row (and its popover) above the dim. */}
         <View className="relative">
           {isDraftRestored && (
             <RestoredDraftBanner onStartOver={handleStartOver} />
           )}
 
-          {/* Amount and description */}
           <View className="gap-space-4 px-space-5 pt-space-4">
             <AmountField
               error={amountError}
@@ -179,7 +165,6 @@ function AddExpenseContent(props: {
             onDateFieldPress={handleDateFieldPress}
           />
 
-          {/* Paid by Field */}
           <View className="px-space-5 pt-space-4">
             <PaidAndSplitSection />
           </View>
@@ -216,7 +201,6 @@ function AddExpenseContent(props: {
         )}
       </BottomSheetScrollView>
 
-      {/* Modal sheet: a sibling of the scroll view, not inside its content */}
       <AddDateBottomSheet
         visible={isDateOpen}
         onClose={() => setDateOpen(false)}

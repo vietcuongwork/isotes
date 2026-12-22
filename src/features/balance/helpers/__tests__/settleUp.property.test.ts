@@ -3,8 +3,6 @@ import * as fc from "fast-check";
 import { MemberNet } from "@/domain/tripBalance";
 import { settleUp } from "@/features/balance/helpers/settleUp";
 
-// 1–8 members whose nets sum to zero in minor units: random integers, with the
-// last one set to minus the sum of the others
 const input = fc
   .record({
     decimalDigits: fc.constantFrom(0, 2),

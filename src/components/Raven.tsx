@@ -3,7 +3,6 @@ import { Image } from "expo-image";
 type RavenPose =
   "relaxed" | "happy" | "peeking" | "sleeping" | "confused" | "sad" | "lantern";
 
-// aspectRatio = pixel width / height of each WebP (DESIGN.md "The raven")
 const POSES = {
   relaxed: {
     source: require("@/assets/images/raven/raven-relaxed.webp"),
@@ -38,7 +37,6 @@ const POSES = {
 interface RavenProps {
   pose: RavenPose;
   height: number;
-  /** Omit for decoration: the raven is then hidden from VoiceOver. */
   accessibilityLabel?: string;
 }
 

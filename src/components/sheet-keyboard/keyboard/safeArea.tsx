@@ -11,17 +11,6 @@ export interface EdgeInsets {
   bottom: number;
 }
 
-/**
- * Safe-area insets from React Native core alone.
- *
- * Core has no numeric inset API, so an invisible full-screen SafeAreaView is
- * laid out and the position of its padded child is read back.
- *
- * Trade-off: core SafeAreaView is deprecated (RN 0.81+) and warns once when
- * first accessed. Passing `safeAreaInsets` (e.g. from
- * react-native-safe-area-context) to KeyboardHost / BottomSheet skips the
- * probe entirely, so the module is never touched.
- */
 export function useSafeAreaInsets(override: EdgeInsets | undefined) {
   const [frame, setFrame] = useState<{ top: number; height: number } | null>(
     null,

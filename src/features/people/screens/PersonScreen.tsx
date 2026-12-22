@@ -30,7 +30,6 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-// get, owe and square badge tones; square is the board's shine pair
 const BADGE_CLASS: Record<
   Exclude<TripCardState, "empty">,
   { pill: string; text: string }
@@ -49,7 +48,6 @@ function PersonExpenseList(props: {
   const { rows, isOwner } = props;
   return (
     <>
-      {/* List header */}
       <View className="flex-row justify-between px-space-1 pb-space-2">
         <Text className="text-ink-500 text-micro">Expenses</Text>
         <Text className="text-ink-500 text-micro">
@@ -90,7 +88,6 @@ function RemoveFooter(props: {
   const { canRemove, stayReason, onRemove } = props;
   return (
     <View className="border-t border-ink-200 bg-ink-50 px-space-5 pb-space-8 pt-space-3">
-      {/* NOTE - no token for the 52pt pill height, falling back to h-[52px] (as the People board's Add person row) */}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Remove from trip"
@@ -149,7 +146,6 @@ export default function PersonScreen() {
   const scrollRef = useRef<ScrollView>(null);
   const hasScrolledRef = useRef(false);
 
-  // The section's y is known once it lays out; jump there once, for "See all"
   const handlePaymentsLayout = (event: LayoutChangeEvent) => {
     if (!scrollToPayments || hasScrolledRef.current) return;
     hasScrolledRef.current = true;
@@ -170,7 +166,7 @@ export default function PersonScreen() {
     if (mode) setSheetMode(mode);
   };
 
-  if (!person) return null; // the hook's effect goes back to People
+  if (!person) return null;
 
   const { name, isOwner, expenseCount } = person;
   const stayReason = `${name} is in ${formatExpenseCount(expenseCount)}, so they stay in the trip`;
@@ -178,14 +174,11 @@ export default function PersonScreen() {
   return (
     <>
       <SafeAreaView className="flex-1 bg-ink-50" edges={["top"]}>
-        {/* Back */}
         <View className="px-space-5 pt-space-2">
           <BackButton onPress={() => router.back()} />
         </View>
 
-        {/* Top */}
         <View className="items-center gap-space-2 px-space-5 pt-space-4">
-          {/* Avatar, tapped to edit */}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Edit ${name}`}
@@ -198,7 +191,6 @@ export default function PersonScreen() {
               innerViewClassName="h-space-16 w-space-16"
               textClassName="text-initial-xl"
             />
-            {/* NOTE - no token for the 32pt badge and its 2pt border (board values), falling back to h-[32px] w-[32px] border-2 */}
             <View className="absolute -bottom-space-1 -right-space-1 h-[32px] w-[32px] items-center justify-center rounded-pill border-2 border-ink-50 bg-ink-100">
               <Pencil size={16} strokeWidth={1.75} color={colors.ink[900]} />
             </View>
@@ -212,7 +204,6 @@ export default function PersonScreen() {
           <View className="flex-row items-center gap-space-2">
             <Text className="text-ink-500 text-caption">{count}</Text>
             {badge && (
-              // NOTE - no token for the badge's 2pt vertical padding, falling back to py-[2px]
               <View
                 className={cn(
                   "rounded-pill px-space-3 py-[2px]",
@@ -245,7 +236,6 @@ export default function PersonScreen() {
             onEditPayment={handleEditPayment}
           />
           {rows.length === 0 ? (
-            /* Empty */
             <View className="gap-space-2">
               <Text className="text-ink-900 text-label">
                 Not in any expense yet
@@ -255,7 +245,6 @@ export default function PersonScreen() {
                   ? "Expenses you're part of show up here."
                   : `Expenses ${name} is part of show up here.`}
               </Text>
-              {/* NOTE - no token for the raven's 96pt height and -20 right lean (board) */}
               <View className="-mr-[20px] self-end">
                 <Raven pose="peeking" height={96} />
               </View>
@@ -311,7 +300,6 @@ export default function PersonScreen() {
           onAfterClose={qr.handleAfterClose}
         />
       )}
-      {/* A sibling of the avatar button, not a child: touches in a Modal bubble through React parents */}
       <PersonBottomSheet
         visible={isEditOpen}
         onClose={() => setEditOpen(false)}

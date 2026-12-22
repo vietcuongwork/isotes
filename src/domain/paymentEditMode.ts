@@ -8,7 +8,6 @@ import { formatDisplayAmount, roundToDecimals } from "@/utils/currency";
 
 type EditMode = Extract<PaymentSheetMode, { kind: "edit" }>;
 
-// The edit sheet's mode for one payment, or null when its payer or payee left the trip
 export function getPaymentEditMode(input: {
   payment: TPayment;
   expenses: Expense[];
@@ -48,7 +47,6 @@ export function getPaymentEditMode(input: {
   return { kind: "edit", payment, payer, payee, owedWithout, afterText };
 }
 
-// Free mode's default payee: the other member owed the most; a tie goes to People order, owner first
 export function pickDefaultPayee(
   nets: MemberNet[],
   members: Member[],

@@ -1,5 +1,3 @@
-// isotes extensions to numberPadLogic (kept apart from numberPadLogic.test.ts,
-// which stays diffable against the reference repo)
 import {
   applyNumberPadKey,
   EditState,
@@ -45,7 +43,7 @@ describe("maxIntegerDigits", () => {
   });
 
   it("allows a selection replace that keeps the integer part within the cap", () => {
-    const selected = at("1234", 1, 3); // "23" selected
+    const selected = at("1234", 1, 3);
     expect(applyNumberPadKey(selected, "9", opts)).toEqual(at("194", 2));
   });
 
@@ -74,7 +72,6 @@ describe("grouping helpers", () => {
   });
 
   it("toRawCaret counts the non-comma characters before the caret", () => {
-    // "1,234": 0|1|,|2|3|4
     expect([0, 1, 2, 3, 4, 5].map((c) => toRawCaret("1,234", c))).toEqual([
       0, 1, 1, 2, 3, 4,
     ]);
@@ -84,7 +81,7 @@ describe("grouping helpers", () => {
     expect([0, 1, 2, 3, 4].map((c) => toDisplayCaret("1234", c))).toEqual([
       0, 1, 3, 4, 5,
     ]);
-    expect(toDisplayCaret("1234567.8", 7)).toBe(9); // after "7", before "."
+    expect(toDisplayCaret("1234567.8", 7)).toBe(9);
   });
 
   it("round-trips every caret position", () => {
@@ -114,34 +111,28 @@ describe("grouping option", () => {
   });
 
   it("keeps the caret on its digit when a comma appears", () => {
-    // "123|" + "4" -> "1,234|" (caret 3 -> 5)
     expect(applyNumberPadKey(at("123"), "4", opts)).toEqual(at("1,234", 5));
-    // "1|,234" + "5" -> "15|,234"
     expect(applyNumberPadKey(at("1,234", 1), "5", opts)).toEqual(
       at("15,234", 2),
     );
   });
 
   it("keeps the caret on its digit when a comma disappears", () => {
-    // "1,234|" backspace -> "123|"
     expect(applyNumberPadKey(at("1,234"), "backspace", opts)).toEqual(
       at("123", 3),
     );
-    // "12,3|45" backspace -> "1,2|45" (raw "12345" caret 3 -> "1245" caret 2)
     expect(applyNumberPadKey(at("12,345", 4), "backspace", opts)).toEqual(
       at("1,245", 3),
     );
   });
 
   it("delete right after a comma removes the digit before it", () => {
-    // "1,|234" -> "|234"
     expect(applyNumberPadKey(at("1,234", 2), "backspace", opts)).toEqual(
       at("234", 0),
     );
   });
 
   it("replaces a selection that spans a comma", () => {
-    // "1[,23]4" selected, type 9 -> raw "1" + "9" + "4" = "194"
     expect(applyNumberPadKey(at("1,234", 1, 4), "9", opts)).toEqual(
       at("194", 2),
     );
@@ -149,8 +140,8 @@ describe("grouping option", () => {
 
   it("returns the same state for a rejected key", () => {
     const s = at("1,234.56");
-    expect(applyNumberPadKey(s, "7", opts)).toBe(s); // 3rd decimal
-    expect(applyNumberPadKey(s, ".", opts)).toBe(s); // 2nd point
+    expect(applyNumberPadKey(s, "7", opts)).toBe(s);
+    expect(applyNumberPadKey(s, ".", opts)).toBe(s);
   });
 
   it("caps the integer part at maxIntegerDigits counted without commas", () => {
@@ -161,15 +152,13 @@ describe("grouping option", () => {
   it.each([
     ["1,234.56", "1,234.56"],
     ["1234.56", "1,234.56"],
-    ["1,234", "1,234"], // not 1.234: with grouping "," is always a separator
+    ["1,234", "1,234"],
     ["$ 12,345.6", "12,345.6"],
     ["007", "7"],
   ])("sanitizes a paste of %p to %p", (pasted, expected) => {
     expect(sanitizeNumericText(pasted, opts)).toBe(expected);
   });
 
-  // The parent stores what formatAmountInput produces; if the two disagree,
-  // NumberPadInput reads the parent's echo as a reformat and drops the caret.
   it.each([
     "",
     "0",

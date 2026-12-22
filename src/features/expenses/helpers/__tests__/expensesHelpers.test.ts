@@ -7,8 +7,6 @@ import {
 } from "@/features/expenses/helpers/expensesHelpers";
 import { Expense, Split } from "@/types/TExpense";
 
-// expensesHelpers → tripsHelpers → expenseHelpers imports the draft store; the real
-// store pulls flash-calendar → flash-list ESM, which Jest doesn't transform
 jest.mock("@/stores/useExpenseSheetStore", () => ({ draftInitialState: {} }));
 
 const expense = (id: string, date: string, amount: number): Expense => ({
@@ -49,7 +47,6 @@ describe("groupExpensesByDay", () => {
     ]);
   });
 
-  // Amounts are real columns, so the total carries float dust until it's formatted
   it("sums decimal amounts to within float precision", () => {
     const [day] = groupExpensesByDay([
       expense("tea", "2026-10-12", 0.1),
@@ -119,7 +116,6 @@ describe("getTripSummary", () => {
     });
   });
 
-  // 0.1 + 0.2 − 0.3 leaves 5.55e-17, which must read as square and show as 0
   it("rounds float dust to the currency's decimals, so it's all square", () => {
     const expenses = [
       paid("you", 0.1, { mai: 0.1 }),

@@ -29,25 +29,18 @@ import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function BalanceScreen() {
-  // One open row at a time, local like the board's; null when all are closed
   const [openId, setOpenId] = useState<string | null>(null);
-  // All square folds the per-person card until a tap; local like openId
   const [unfolded, setUnfolded] = useState(false);
-  // What the payment sheet shows (a settle-up row or a tapped payment); null while it's closed
   const [sheetMode, setSheetMode] = useState<PaymentSheetMode | null>(null);
-  // The raven drops only right after the clearing save; leaving Balance ends it (A5)
   const [celebrate, setCelebrate] = useState(false);
   const openDrawer = useTripDrawerStore((state) => state.open);
   const { trip, members, expenses, payments, view } = useBalanceScreen();
   const paymentToast = usePaymentToast();
   const qr = usePaymentQrFlow();
   const router = useRouter();
-  // StatusBar props merge in mount order, so dark text only while on top
   const isFocused = useIsFocused();
-  // Reset during render on blur (state from props), so a revisit shows the still raven
   if (!isFocused && celebrate) setCelebrate(false);
 
-  // A removed member's row can't stay open
   const openMemberId = view ? getOpenMemberId(view.people, openId) : null;
   const folded =
     view?.body.kind === "allSquare" && !unfolded
@@ -56,7 +49,6 @@ export default function BalanceScreen() {
 
   const handleToggle = (memberId: string) =>
     setOpenId(memberId === openMemberId ? null : memberId);
-  // The toast names the payment's own members, whichever mode saved it
   const handlePaymentSaved = (
     payment: TPayment,
     result: { cleared: boolean },
@@ -104,10 +96,7 @@ export default function BalanceScreen() {
     <SafeAreaView edges={["top", "left", "right"]} className="flex-1 bg-ink-50">
       {isFocused && <StatusBar style="dark" />}
 
-      {/* Menu row, copied from ExpensesScreen */}
       <View className="px-space-5">
-        {/* //NOTE - no token for the 44pt touch target, falling back to h-[44px] w-[44px] */}
-        {/* //NOTE - no token for 10, falling back to -ml-[10px]: (44 target − 24 icon) / 2 lines the icon up with the gutter */}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Open menu"
@@ -118,10 +107,8 @@ export default function BalanceScreen() {
         </Pressable>
       </View>
 
-      {/* Waits for the trip, like Expenses */}
       {trip && view && (
         <ScrollView
-          // NOTE - no token for 120 (64 tab bar + 32 bottom offset + 24 space-6), falling back to pb-[120px]
           contentContainerClassName="gap-space-8 px-space-5 pb-[120px] pt-space-3"
           showsVerticalScrollIndicator={false}
         >
@@ -205,18 +192,15 @@ export default function BalanceScreen() {
           key={paymentToast.toast.payment.id}
           message={paymentToast.toast.message}
           onUndo={paymentToast.undo}
-          // NOTE - no token for 108 (64 tab bar + 32 bottom offset + 12), the Main board's toast, falling back to bottom-[108px]
           bottomClassName="bottom-[108px]"
         />
       )}
 
-      {/* Draws over the payment toast when both are pending */}
       {qr.toast && (
         <UndoToast
           key={qr.toast.memberId}
           message={qr.toast.message}
           onUndo={qr.undo}
-          // NOTE - no token for 108, the payment toast's offset above, falling back to bottom-[108px]
           bottomClassName="bottom-[108px]"
         />
       )}

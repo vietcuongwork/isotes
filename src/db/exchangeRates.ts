@@ -14,7 +14,6 @@ function pairIs({ paid, trip }: Pair) {
   );
 }
 
-// Each 200 response writes or replaces its pair and date's row
 export async function upsertExchangeRate(row: NewExchangeRate) {
   await db
     .insert(exchangeRates)
@@ -40,7 +39,6 @@ export async function getExchangeRate(
   return row ? transformExchangeRateRow(row) : null;
 }
 
-// The pair's latest date, the offline fallback (spec, step 2)
 export async function getNewestExchangeRate(
   params: Pair,
 ): Promise<ExchangeRate | null> {

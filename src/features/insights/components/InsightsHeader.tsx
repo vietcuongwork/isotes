@@ -19,7 +19,6 @@ export default function InsightsHeader(props: InsightsHeaderProps) {
         <Text className="text-ink-500 text-caption">{subtitle}</Text>
       </View>
       {share && (
-        // NOTE - no token for the 44pt touch target, falling back to h-[44px] w-[44px]
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Share insights as an image"

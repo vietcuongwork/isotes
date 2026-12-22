@@ -3,7 +3,7 @@ import { create } from "zustand";
 
 interface AddPersonState {
   name: string;
-  selectedColor: MemberColor | null; // null: not picked yet
+  selectedColor: MemberColor | null;
   setName: (name: string) => void;
   setSelectedColor: (color: MemberColor) => void;
   reset: () => void;

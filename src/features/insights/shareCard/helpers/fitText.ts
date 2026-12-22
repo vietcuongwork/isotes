@@ -1,6 +1,5 @@
 type Measure = (text: string, size: number) => number;
 
-// The first size whose width fits, else the last (smallest) one
 export function fitText(args: {
   text: string;
   maxWidth: number;
@@ -12,8 +11,6 @@ export function fitText(args: {
   return fitting ?? sizes[sizes.length - 1];
 }
 
-// The text, or its longest prefix plus "…" that fits. Cuts by code point, so
-// a character outside the basic plane is never split.
 export function truncate(args: {
   text: string;
   maxWidth: number;

@@ -6,13 +6,10 @@ import { qrGrid } from "@/components/paymentQr/helpers/qrGrid";
 import { qrSquares } from "@/components/paymentQr/helpers/qrSquares";
 import { colors } from "@/themes/color";
 
-// The app's first on-screen Skia canvas: one path, one rect per dark module
 export default function PaymentQrCode(props: { text: string; size: number }) {
   const { text, size } = props;
   const { path, scale } = useMemo(() => {
     const grid = qrGrid(text);
-    // Laid out in device pixels: whole points gave a real payment code side 0
-    // in the 40pt thumbnail. A grid denser than that keeps side 1 and shrinks
     const pixels = Math.max(size * PixelRatio.get(), grid.length);
     const builder = Skia.PathBuilder.Make();
     for (const s of qrSquares({ grid, size: pixels })) {

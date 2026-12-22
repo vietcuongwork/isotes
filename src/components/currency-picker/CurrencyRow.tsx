@@ -6,18 +6,15 @@ import CurrencyTile from "./CurrencyTile";
 
 interface CurrencyRowProps {
   currency: Currency;
-  /** The line under the name; also the label's last part. */
   caption: string;
   selected: boolean;
   onPress: () => void;
 }
 
-/** One currency in the sheet's list; a long name wraps and the row grows past 56. */
 export default function CurrencyRow(props: CurrencyRowProps) {
   const { currency, caption, selected, onPress } = props;
 
   return (
-    // NOTE - no token for the 56pt row minimum, falling back to min-h-[56px]
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected }}

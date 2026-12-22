@@ -24,7 +24,6 @@ export default function SelectionSummaryBar(props: SelectionSummaryBarProps) {
       label: "Everyone",
       onPress: () => selectMembers(members.map((member) => member.id)),
     },
-    // "None" only makes sense while someone is selected
     ...(selectedCount > 0
       ? [{ label: "None", onPress: () => setSelectedMemberIds([]) }]
       : []),
@@ -68,7 +67,6 @@ export default function SelectionSummaryBar(props: SelectionSummaryBarProps) {
       };
     }
 
-    // "equally"
     return {
       label: `${selectedCount} of ${members.length} selected`,
       actions: selectionActions,
@@ -76,13 +74,11 @@ export default function SelectionSummaryBar(props: SelectionSummaryBarProps) {
   })();
 
   return (
-    // NOTE - no token for the 32pt row height, falling back to min-h-[32px] (the board's)
     <View className="min-h-[32px] flex-row items-center justify-between">
       <Text className="text-ink-500 text-micro">{label}</Text>
       {actions.length > 0 && (
         <View className="flex-row gap-space-4">
           {actions.map((action) => (
-            // NOTE - no token for the 32pt action height, falling back to h-[32px]
             <Pressable
               key={action.label}
               accessibilityRole="button"

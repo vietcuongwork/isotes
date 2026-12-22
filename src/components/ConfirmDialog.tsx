@@ -9,9 +9,7 @@ interface ConfirmDialogProps {
   actLabel: string;
   onCancel: () => void;
   onAct: () => void;
-  /** Dims the act button while its work runs, so a second tap does nothing */
   actDisabled?: boolean;
-  /** "failure" shows the Sad raven and a primary act pill, for a Try again prompt */
   variant?: "confirm" | "failure";
 }
 
@@ -28,7 +26,6 @@ const VARIANTS = {
   },
 } as const;
 
-// DESIGN.md "Dialog": the confirm variant (Confused raven, owe act pill) and the failure variant (Sad raven, primary act pill).
 export default function ConfirmDialog(props: ConfirmDialogProps) {
   const {
     title,
@@ -45,12 +42,10 @@ export default function ConfirmDialog(props: ConfirmDialogProps) {
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onCancel}>
       <View className="flex-1 items-center justify-center bg-scrim px-space-5">
-        {/* RN has no alertdialog role; alert is the nearest */}
         <View
           role="alert"
           className="w-full items-center rounded-xl bg-card p-space-6 shadow-lifted"
         >
-          {/* Raven: Confused or Sad by variant, decorative (no label) */}
           <View className="mb-space-4">
             <Raven pose={look.pose} height={140} />
           </View>
@@ -59,9 +54,7 @@ export default function ConfirmDialog(props: ConfirmDialogProps) {
             {body}
           </Text>
 
-          {/* Actions */}
           <View className="mt-space-6 flex-row gap-space-3">
-            {/* NOTE - no token for the 52pt pill height, falling back to h-[52px] */}
             <Pressable
               onPress={onCancel}
               accessibilityRole="button"
@@ -69,7 +62,6 @@ export default function ConfirmDialog(props: ConfirmDialogProps) {
             >
               <Text className="text-ink-900 text-body">{cancelLabel}</Text>
             </Pressable>
-            {/* NOTE - no token for the 52pt pill height, falling back to h-[52px] (as above) */}
             <Pressable
               onPress={onAct}
               disabled={actDisabled}

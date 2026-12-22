@@ -14,7 +14,6 @@ export const tripsRelations = relations(trips, ({ many }) => ({
   payments: many(payments),
 }));
 
-// many(payments) on trips infers its keys from this one()
 export const paymentsRelations = relations(payments, ({ one }) => ({
   trip: one(trips, {
     fields: [payments.tripId],

@@ -48,7 +48,6 @@ export default function TripSwitcherItem(props: TripSwitcherItemProps) {
     decimalDigits,
   });
   const meta = formatSwitcherMeta(code, members.length, expenseCount);
-  // A trip with nothing logged shows no position, so it doesn't read as settled
   const position =
     state === "empty"
       ? null
@@ -61,7 +60,6 @@ export default function TripSwitcherItem(props: TripSwitcherItemProps) {
         };
 
   return (
-    // NOTE - no token for the 44pt touch target, falling back to min-h-[44px]
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
@@ -74,7 +72,6 @@ export default function TripSwitcherItem(props: TripSwitcherItemProps) {
         isCurrent && "bg-shine-100",
       )}
     >
-      {/* Name, meta and position */}
       <View className="flex-1">
         <Text className="text-ink-900 text-body">{trip.name}</Text>
         <Text className="text-ink-500 text-caption">{meta}</Text>

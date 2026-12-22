@@ -1,5 +1,3 @@
-// isotes additions to the ported sheet (kept apart from integration.test.tsx,
-// which stays diffable against the reference repo)
 import { formatAmountInput } from "@/utils/currency";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import React, { useState } from "react";
@@ -142,7 +140,6 @@ describe("keyboardAppearance", () => {
   });
 });
 
-// ── grouped NumberPadInput (helpers mirror integration.test.tsx) ────────────
 async function until(check: () => void, timeoutMs = 3000) {
   const deadline = Date.now() + timeoutMs;
   for (;;) {
@@ -165,7 +162,6 @@ const padUp = () =>
   });
 const press = (label: string) => fireEvent.press(screen.getByLabelText(label));
 
-/** Stores what the app stores: the parent re-formats every change, like AmountField. */
 function Amount() {
   const [amount, setAmount] = useState("");
   return (
@@ -198,17 +194,14 @@ describe("grouped NumberPadInput", () => {
     await fireEvent(amount(), "focus");
     await padUp();
     for (const key of ["1", "2", "3", "4"]) await press(key);
-    // "1,2|34": the user taps between 2 and 3
     await fireEvent(amount(), "selectionChange", {
       nativeEvent: { selection: { start: 3, end: 3 } },
     });
     await press("5");
     expect(amount().props.value).toBe("12,534");
-    // caret right after the 5, not jumped to the end by the echoed value
     expect(amount().props.selection).toEqual({ start: 4, end: 4 });
-    await press("Decimal point"); // "125.|34": still valid, 2 decimals
+    await press("Decimal point");
     expect(amount().props.value).toBe("125.34");
-    // Delete acts on press-in (hold-to-repeat), so send what a touch sends
     await fireEvent(screen.getByLabelText("Delete"), "pressIn");
     await fireEvent(screen.getByLabelText("Delete"), "pressOut");
     expect(amount().props.value).toBe("12,534");
@@ -217,7 +210,6 @@ describe("grouped NumberPadInput", () => {
 
   it("sanitizes and groups a paste", async () => {
     await render(<Amount />);
-    // No focus needed (and none wanted: a pad sliding in would outlive the file)
     await fireEvent.changeText(amount(), "1234567.891");
     expect(amount().props.value).toBe("1,234,567.89");
   });

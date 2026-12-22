@@ -64,7 +64,6 @@ export default function TripCard(props: TripCardProps) {
   });
   const now = new Date();
   const spent = formatDisplayAmount(totalAmount, symbol, decimalDigits);
-  // A trip with nothing logged shows no badge, so it doesn't read as settled
   const badge =
     state === "empty"
       ? null
@@ -90,7 +89,6 @@ export default function TripCard(props: TripCardProps) {
       ].join(", ")}
       className="gap-space-4 rounded-lg bg-card p-space-4 shadow-card"
     >
-      {/* Name, date and people */}
       <View className="flex-row items-start justify-between gap-space-3">
         <View className="flex-1 gap-space-1">
           <Text numberOfLines={2} className="text-ink-900 text-heading">
@@ -103,7 +101,6 @@ export default function TripCard(props: TripCardProps) {
         <TripAvatarStack members={members} />
       </View>
 
-      {/* Spent and position */}
       <View className="flex-row items-center justify-between border-t border-ink-100 pt-space-3">
         <View>
           <Text className="text-ink-500 text-micro">Spent</Text>

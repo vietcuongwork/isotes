@@ -23,7 +23,6 @@ describe("convertToTrip", () => {
   });
 
   it("rounds a fractional yen total half up", () => {
-    // 12.34 × 162.5 = 2005.25
     expect(convertToTrip(12.34, 162.5, 0)).toBe(2005);
   });
 
@@ -42,13 +41,11 @@ describe("convertToTrip", () => {
 
 describe("floorToTrip", () => {
   it("floors a split share to the trip's minor unit", () => {
-    // 12 × 162.5 = 1950, 8.33 × 162.5 = 1353.625
     expect(floorToTrip(12, 162.5, 0)).toBe(1950);
     expect(floorToTrip(8.33, 162.5, 0)).toBe(1353);
   });
 
   it("keeps a whole result whole despite float noise", () => {
-    // 0.29 × 100 is 28.999999999999996 in floats
     expect(floorToTrip(0.29, 100, 0)).toBe(29);
     expect(floorToTrip(1.15, 1, 2)).toBe(1.15);
   });

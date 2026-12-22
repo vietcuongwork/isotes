@@ -46,7 +46,7 @@ describe("planTransition", () => {
   });
 
   it("pad -> system with a shorter system keyboard: the pad slides out (nothing would cover it)", () => {
-    const plan = planTransition("pad", "system", PAD, 0); // e.g. hardware keyboard: no software keyboard
+    const plan = planTransition("pad", "system", PAD, 0);
     expect(plan.padFloor).toEqual({ to: 0, mode: "animate" });
     expect(plan.padShown).toEqual({ to: 0, mode: "animate" });
     expect(plan.settledInset).toBe(0);

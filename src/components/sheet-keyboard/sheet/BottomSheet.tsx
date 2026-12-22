@@ -50,60 +50,25 @@ type CloseVariant = "x" | "done";
 type TitleSize = "heading" | "title";
 
 export interface BottomSheetProps {
-  /** Controlled. The sheet animates in and out. It stays mounted, and its children unmount when hidden. */
   visible: boolean;
-  /** Backdrop tap, drag down, pull past the top, or hardware back. Set `visible` to false in response. */
   onClose: () => void;
   children: ReactNode;
   title?: string;
-  /** What VoiceOver reads for the title row when it should say more than `title`. */
   titleAccessibilityLabel?: string;
-  /**
-   * Snap mode: the heights the sheet rests at (px, or '%' of the window height). Drag the
-   * handle between them; dragging below the lowest closes. Omit for dynamic mode: the sheet
-   * sizes to its content and, once that no longer fits, stops growing and the content scrolls.
-   * Either way the sheet is clamped to the space above the keyboard and below the top safe area.
-   */
   snapPoints?: readonly SnapPoint[];
-  /** Snap mode: index of the point to open at. Default 0 (lowest). */
   initialSnap?: number;
-  /** Snap mode: called when the sheet settles on another point. */
   onSnapChange?: (index: number) => void;
-  /**
-   * Called once the sheet has closed and its modal is gone. Move VoiceOver focus back to the
-   * control that opened it here (AccessibilityInfo.sendAccessibilityEvent(ref, 'focus')).
-   */
   onAfterClose?: () => void;
-  /** Minimum gap kept below the top safe area. */
   topGap?: number;
   closeOnBackdropPress?: boolean;
-  /** An X at the end of the title row that closes the sheet, like a backdrop tap. Needs `title`. */
   showCloseButton?: boolean;
-  /** VoiceOver label of the X (`showCloseButton`). The backdrop keeps "Close sheet". */
   closeAccessibilityLabel?: string;
-  /**
-   * "done" draws a "Done" text button where the X sits. It keeps `testID="sheet-close"`
-   * and, like the X, needs `showCloseButton` and `title`. Its label is always "Done".
-   */
   closeVariant?: CloseVariant;
-  /** A trailing word after `title` in ink-400. VoiceOver reads both as one header. */
   titleAccent?: string;
-  /** The title's type role: "heading" (20/28, the default) or "title" (28/32). */
   titleSize?: TitleSize;
-  /** Real insets (e.g. from react-native-safe-area-context). Skips the core SafeAreaView probe. */
   safeAreaInsets?: EdgeInsets;
 }
 
-/**
- * Modal bottom sheet built from core primitives. It hosts the keyboard
- * (system or number pad) and stays docked to the screen bottom: keyboards
- * slide over its content, which scrolls above them. Its top only rises when
- * its resting height would leave too little visible above a keyboard.
- *
- * Native- and JS-driven values never share a node:
- *   slide    translateY (native-driven: open, close, drag)
- *   surface  height = resting height + raise (JS-driven layout)
- */
 export function BottomSheet({
   visible,
   onClose,
@@ -126,7 +91,6 @@ export function BottomSheet({
   const { height: windowHeight } = useWindowDimensions();
   const [mounted, setMounted] = useState(visible);
   const [slide] = useState(() => new Animated.Value(windowHeight));
-  // Reduce Motion: open and close fade (`appear`) instead of sliding; snap changes jump.
   const reduceMotion = useReduceMotion();
   const [appear] = useState(() => new Animated.Value(1));
   const headerRef = useRef<View>(null);
@@ -137,10 +101,6 @@ export function BottomSheet({
     latest.current = { reduceMotion, onAfterClose };
   });
 
-  // Opening is a tap outside any text input, so the keyboard closes and stays closed. iOS
-  // remembers the first responder when a Modal is presented and restores it when the Modal goes
-  // away, which would reopen the keyboard after this sheet closes. So blur first, and present a
-  // frame later, once nothing is focused.
   useEffect(() => {
     if (!visible || mounted) return;
     const focused = TextInput.State.currentlyFocusedInput();
@@ -153,7 +113,6 @@ export function BottomSheet({
     if (!mounted) return;
     const fade = latest.current.reduceMotion;
     if (visible) {
-      // Once open, VoiceOver starts on the sheet's title (it would otherwise stay on the opener).
       const focusTitle = ({ finished }: { finished: boolean }) => {
         if (finished && headerRef.current)
           AccessibilityInfo.sendAccessibilityEvent(headerRef.current, "focus");
@@ -173,20 +132,19 @@ export function BottomSheet({
           ...SHEET_OPEN,
           useNativeDriver: true,
         }).start((result) => {
-          // The native view sometimes keeps its start transform (sheet stays below the screen); send the end value again.
           if (result.finished) slide.setValue(0);
           focusTitle(result);
         });
       }
       return;
     }
-    Keyboard.dismiss(); // whichever keyboard is up animates down alongside the sheet
+    Keyboard.dismiss();
     const closed = ({ finished }: { finished: boolean }) => {
       if (!finished) return;
-      slide.setValue(windowHeight); // ready for the next open, whichever way it animates
+      slide.setValue(windowHeight);
       appear.setValue(1);
       setMounted(false);
-      requestAnimationFrame(() => latest.current.onAfterClose?.()); // after the modal is gone
+      requestAnimationFrame(() => latest.current.onAfterClose?.());
     };
     if (fade)
       Animated.timing(appear, {
@@ -213,7 +171,6 @@ export function BottomSheet({
       }).start();
   };
 
-  /** The parent owns `visible`. If it ignores the request, snap back instead of freezing mid-drag. */
   const requestClose = () => {
     onClose();
     requestAnimationFrame(() => {
@@ -273,7 +230,6 @@ interface SheetLayoutProps {
   onSnapChange?: (index: number) => void;
   topGap: number;
   slide: Animated.Value;
-  /** Opacity of sheet and backdrop (animated only with Reduce Motion). */
   appear: Animated.Value;
   reduceMotion: boolean;
   headerRef: RefObject<View | null>;
@@ -318,7 +274,6 @@ function SheetLayout({
 
   const room = Math.max(0, windowHeight - safeArea.top - topGap);
 
-  // Snap mode. `snapHeight` is the sheet's own height (JS-driven layout, animated by drags and snaps).
   const snaps = useMemo(
     () =>
       snapPoints?.length
@@ -336,7 +291,6 @@ function SheetLayout({
       ),
   );
 
-  // Dynamic mode: natural height = header + scroll content (which ends in the home indicator's padding).
   const [headerHeight, setHeaderHeight] = useState(0);
   const [contentHeight, setContentHeight] = useState(0);
   const natural =
@@ -345,8 +299,6 @@ function SheetLayout({
       : Infinity;
 
   const preferredHeight = snaps ? snaps[snapIndex] : natural;
-  // Docked in both modes: keyboards slide over the sheet and the scroll view insets its content.
-  // The sheet only grows (raise) to keep the header and a usable strip above a keyboard.
   const geometry = useMemo<SheetGeometry>(
     () => ({
       preferredHeight,
@@ -357,23 +309,13 @@ function SheetLayout({
     [preferredHeight, room, safeArea.bottom, headerHeight],
   );
 
-  // Raise, moving *linearly* in the inset over the current keyboard transition (see
-  // sheetMath.Segment): following the clamped geometry made the top edge start late and move
-  // 1:1 with the keyboard.
-  //
-  // Swapping segments must be atomic *and* happen before the transition's first frame:
-  //  - several setValue calls on one mapping rendered a torn in-between frame (-85pt);
-  //  - a segment in React state can commit a frame late, and a stale segment maps backwards
-  //    when the inset reverses into its range (+11pt blip).
-  // So there are two slots: the new segment is written into the inactive one (weight 0, so
-  // those writes can't show), then a single setValue on `pick` flips to it.
   const [slots] = useState(() => {
     const slot = () => ({
       from: new Animated.Value(0),
       raise: new Animated.Value(0),
       raiseSlope: new Animated.Value(0),
     });
-    return { a: slot(), b: slot(), pick: new Animated.Value(0) }; // pick: 0 -> a, 1 -> b
+    return { a: slot(), b: slot(), pick: new Animated.Value(0) };
   });
   const live = useRef<{ slot: "a" | "b"; segment: Segment | null }>({
     slot: "a",
@@ -391,10 +333,6 @@ function SheetLayout({
       Animated.multiply(map(slots.b), slots.pick),
     );
   }, [inset, slots]);
-  // Snap mode: the snap height (animated by drags) plus raise. Dynamic mode sets no height: layout
-  // sizes the sheet from its content in the same pass as any content change, so the sheet never
-  // trails its content by a frame. While a keyboard raises it, a floor of natural + raise holds it
-  // up; at rest the floor is 0, so a stale natural can't hold the sheet at an old height.
   const surfaceHeight = useMemo(
     () => (snaps ? Animated.add(snapHeight, raise) : undefined),
     [snaps, snapHeight, raise],
@@ -423,13 +361,11 @@ function SheetLayout({
       slot.from.setValue(segment.from);
       slot.raise.setValue(segment.raise[0]);
       slot.raiseSlope.setValue(slope(segment.raise));
-      slots.pick.setValue(next === "b" ? 1 : 0); // the one atomic switch
+      slots.pick.setValue(next === "b" ? 1 : 0);
       live.current = { slot: next, segment };
     };
     const now = currentInset();
-    show(nextSegment(null, now, now, geometry)); // geometry changed (mount, safe area): re-anchor here
-    // A keyboard leaving while a field stays focused is a hand-off to the other keyboard: hold the
-    // raise, so the next keyboard moves the top once instead of it dropping and rising again.
+    show(nextSegment(null, now, now, geometry));
     const handingOff = (to: number) =>
       to === 0 && !!TextInput.State.currentlyFocusedInput();
     const offStart = onTransitionStart(({ from, to }) =>
@@ -437,7 +373,6 @@ function SheetLayout({
         nextSegment(live.current.segment, from, to, geometry, handingOff(to)),
       ),
     );
-    // A held raise with no keyboard following (e.g. a hardware keyboard) drops once nothing is focused.
     const offSettled = onSettled(() => {
       const held =
         live.current.segment && segmentValue(live.current.segment, 0) > 0;
@@ -452,11 +387,8 @@ function SheetLayout({
       offStart();
       offSettled();
     };
-    // Stable host functions only: the context value itself changes when `padUp` flips, and
-    // re-subscribing mid-transition re-anchored and froze the sheet height.
   }, [currentInset, onTransitionStart, onSettled, geometry, slots]);
 
-  /** Snap mode: settle on `index`, carrying the release velocity (px/ms, + = down). */
   const settleOn = useCallback(
     (index: number, velocity = 0) => {
       if (!snaps) return;
@@ -495,7 +427,6 @@ function SheetLayout({
 
   const sheetApi = useMemo<SheetApi>(
     () => ({
-      // Pulling the content down past its top: one snap point down, or close from the lowest.
       pullDown: () =>
         snaps && snapIndex > 0 ? settleOn(snapIndex - 1) : onRequestClose(),
       viewportDelta: (from, to) => viewportDelta(from, to, geometry),
@@ -517,15 +448,10 @@ function SheetLayout({
     [slide, appear, windowHeight],
   );
 
-  // VoiceOver: there is no visible close button and the backdrop is hidden from VoiceOver while
-  // the sheet is modal, so the handle and the escape gesture (two-finger Z) close it: the
-  // keyboard first if one is up, then the sheet. With several snap points the handle is
-  // adjustable (swipe up / down: expand / collapse).
   const adjustable = !!snaps && snaps.length > 1;
   const closeButton = showCloseButton && !!title;
   const doneButton = closeButton && closeVariant === "done";
   const largeTitle = titleSize === "title";
-  // Centre the X circle or Done on the title's own line
   const closeTop =
     TITLE_ROW_TOP + (largeTitle ? TITLE_LINE.title : TITLE_LINE.heading) / 2;
   const closeKeyboardOrSheet = () =>
@@ -541,13 +467,6 @@ function SheetLayout({
     else if (action === "activate") closeKeyboardOrSheet();
   };
 
-  // Drag to dismiss on the handle and header only, so it never competes with the ScrollView.
-  // The header claims the touch on start: on Fabric/iOS onMoveShouldSetResponder
-  // was never consulted for it (verified in the simulator), so a move-based
-  // claim never started a drag. Nothing in the header is tappable, so claiming
-  // early costs nothing; a plain tap releases with dy = 0 and snaps back.
-  // The close X (showCloseButton) is a sibling laid over the header, not a
-  // child, so it never negotiates with this claim.
   const onResponderGrant = (e: GestureResponderEvent) => {
     const { pageY, timestamp } = e.nativeEvent;
     drag.current = { y0: pageY, lastY: pageY, lastT: timestamp, vy: 0 };
@@ -556,11 +475,10 @@ function SheetLayout({
     const { pageY, timestamp } = e.nativeEvent;
     const d = drag.current;
     const dt = timestamp - d.lastT;
-    if (dt > 0) d.vy = 0.7 * ((pageY - d.lastY) / dt) + 0.3 * d.vy; // px/ms, smoothed
+    if (dt > 0) d.vy = 0.7 * ((pageY - d.lastY) / dt) + 0.3 * d.vy;
     d.lastY = pageY;
     d.lastT = timestamp;
     if (snaps) {
-      // Between snap points the sheet resizes; below the lowest it slides towards closing.
       const g = dragGeometry(snaps[snapIndex], pageY - d.y0, snaps);
       snapHeight.setValue(g.height);
       slide.setValue(g.translate);
@@ -570,7 +488,7 @@ function SheetLayout({
   };
   const onResponderRelease = (e: GestureResponderEvent) => {
     const dy = e.nativeEvent.pageY - drag.current.y0;
-    if (Math.abs(dy) < 6) dismissKeyboard(); // a tap on the header is a tap outside any text input
+    if (Math.abs(dy) < 6) dismissKeyboard();
     if (snaps) {
       const target = chooseSnap(snaps[snapIndex] - dy, drag.current.vy, snaps);
       if (target === "close") onRequestClose();
@@ -711,22 +629,16 @@ function SheetLayout({
   );
 }
 
-// NOTE - no token for an icon size, falling back to 20 (DESIGN.md field icon)
 const CLOSE_ICON = 20;
-// NOTE - no token for the 44pt touch target, falling back to 44 (DESIGN.md text button height)
 const CLOSE_CIRCLE = 44;
-// NOTE - no token for the 44pt Done touch target, falling back to 44 (DESIGN.md text button height)
 const DONE_HEIGHT = 44;
-// NOTE - no token for the Done width, falling back to 64 (~42 text + 12 gap + 10 spare)
 const DONE_RESERVE = 64;
-// Title row's top: 12 header pad + 4 grabber + 10 gap, then centred on the role's own line
 const TITLE_ROW_TOP = 12 + 4 + 10;
 const TITLE_LINE = {
   heading: roles.heading.line,
   title: roles.title.line,
 } as const;
 
-// The Ink & Shine `sheet` component; spacing.js stores px strings, so sizes are numbers here.
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   backdrop: {
@@ -740,7 +652,7 @@ const styles = StyleSheet.create({
   anchor: { position: "absolute", left: 0, right: 0, bottom: 0 },
   surface: {
     backgroundColor: tokens.card,
-    borderTopLeftRadius: 28, // = rounded-xl token
+    borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     boxShadow: boxShadow.lifted,
     overflow: "hidden",
@@ -748,7 +660,7 @@ const styles = StyleSheet.create({
   header: {
     alignItems: "center",
     paddingTop: 12,
-    paddingHorizontal: 20, // = px-5
+    paddingHorizontal: 20,
   },
   grabber: {
     width: 40,
@@ -765,9 +677,8 @@ const styles = StyleSheet.create({
   },
   titleLarge: textStyle("title"),
   titleAccent: { color: tokens.ink[400] },
-  titleBesideClose: { paddingRight: CLOSE_CIRCLE + 12 }, // circle + gap
+  titleBesideClose: { paddingRight: CLOSE_CIRCLE + 12 },
   titleBesideDone: { paddingRight: DONE_RESERVE },
-  // right 8 + 12 side padding puts the text's end at space-5, like the X's edge
   done: {
     position: "absolute",
     right: 8,
@@ -776,7 +687,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   doneText: { ...textStyle("amount"), color: tokens.ink[900] },
-  // right: 20 is space-5. `top` is set inline from the title's size
   close: {
     position: "absolute",
     right: 20,

@@ -2,9 +2,6 @@ import { RATE_MAX_DECIMALS } from "@/domain/currencyLens";
 import { Expense, ExpenseDraft } from "@/types/TExpense";
 import { formatAmountInput } from "@/utils/currency";
 
-// A saved expense as the sheet's fields would hold it, so editing starts from
-// what's stored. Under the lens the amounts are the paid ones, in the paid
-// currency's decimals ("20.00"), and the rate is the stored number.
 export function getDraftFromExpense(
   expense: Expense,
   decimalDigits: number,

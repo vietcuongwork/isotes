@@ -41,7 +41,6 @@ function makeExpense(id: string, shares: Record<string, number>): Expense {
   };
 }
 
-// Created in this order, but named so that name order differs from it
 const ZED = makeMember("zed", "Zed", 1);
 const AMY = makeMember("amy", "Amy", 2);
 const BO = makeMember("bo", "Bo", 3);

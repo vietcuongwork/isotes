@@ -45,12 +45,8 @@ interface BackButtonProps {
 }
 
 const RATE_MAX_INTEGER_DIGITS = 9;
-// The pad slides over a docked sheet, so the sheet is tall enough to keep the
-// field, note, summary and button above it; its top edge matches Paid in's
 const SHEET_TOP = 100;
 
-// No lineHeight in the style: iOS draws single-line TextInput text low when it is
-// set ([[Learn_react-native_textinput-lineheight-ios]]); the field's height centres it
 const rateText = textStyle("title");
 const rateInputStyle = {
   fontFamily: rateText.fontFamily,
@@ -59,7 +55,6 @@ const rateInputStyle = {
   fontVariant: rateText.fontVariant,
 };
 
-/** "You paid" and "Saved as", read by VoiceOver as one line. */
 function RateSummary(props: RateSummaryProps) {
   const { paidLabel, savedLabel } = props;
 
@@ -81,7 +76,6 @@ function RateSummary(props: RateSummaryProps) {
   );
 }
 
-/** Puts the cached rate for the expense's date back over a typed or saved one. */
 function BackButton(props: BackButtonProps) {
   const { label, onPress } = props;
 
@@ -90,18 +84,14 @@ function BackButton(props: BackButtonProps) {
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      // NOTE - no token for the board's 44pt row height, falling back to h-[44px]
       className="h-[44px] flex-row items-center justify-center gap-space-2"
     >
       <RotateCcw size={20} strokeWidth={1.75} color={colors.ink[700]} />
-      {/* NOTE - the board draws 16/24 weight 500, which has no role: snapped to body (weight 400) */}
       <Text className="text-ink-700 text-body">{label}</Text>
     </Pressable>
   );
 }
 
-// Its own component so the typed rate starts from the saved one on every open:
-// the sheet unmounts its children while hidden
 function ExchangeRateContent(props: { onClose: () => void }): ReactElement {
   const { onClose } = props;
 
@@ -113,7 +103,6 @@ function ExchangeRateContent(props: { onClose: () => void }): ReactElement {
   const trip = useExpenseSheetStore((s) => s.currency);
   const paid = useExpenseSheetStore(selectLensCurrency);
   const isEditing = useExpenseSheetStore((s) => s.editingExpenseId !== null);
-  // Only "Use this rate" writes it back; Close keeps the previous rate
   const [text, setText] = useState(rateInput);
   const known = useKnownRate({ paid: paid.code, trip: trip.code, date });
 
@@ -140,7 +129,6 @@ function ExchangeRateContent(props: { onClose: () => void }): ReactElement {
           trip.decimalDigits,
         );
 
-  // Offered only over a rate the user chose, never over a fetch or fallback
   const backLabel =
     known && (rateSource.kind === "typed" || rateSource.kind === "saved")
       ? getBackLabel({
@@ -170,10 +158,8 @@ function ExchangeRateContent(props: { onClose: () => void }): ReactElement {
   return (
     <BottomSheetScrollView>
       <View className="gap-space-4 px-space-5 pb-space-5 pt-space-2">
-        {/* Rate: one paid unit = the typed trip amount */}
         <View className="flex-row items-center gap-space-3">
           <Text className="text-ink-900 text-title">{`${paid.symbol}1 =`}</Text>
-          {/* NOTE - no token for the 56pt field and its 1.5pt border, falling back to h-[56px] and border-[1.5px] (this field's own size) */}
           <View className="h-[56px] flex-1 flex-row items-center gap-space-1 rounded-md border-[1.5px] border-ink-900 bg-ink-100 px-space-4">
             <Text className="text-ink-500 text-title">{trip.symbol}</Text>
             <NumberPadInput
@@ -183,7 +169,6 @@ function ExchangeRateContent(props: { onClose: () => void }): ReactElement {
               placeholder="0"
               placeholderTextColor={colors.ink[300]}
               cursorColor={colors.ink[900]}
-              // iOS draws the caret in selectionColor
               selectionColor={colors.ink[900]}
               value={text}
               onChangeText={setText}
@@ -194,7 +179,6 @@ function ExchangeRateContent(props: { onClose: () => void }): ReactElement {
           </View>
         </View>
 
-        {/* An offline rate's note is drawn darker (board state `offline`) */}
         <Text
           className={cn(
             "text-caption",
@@ -206,7 +190,6 @@ function ExchangeRateContent(props: { onClose: () => void }): ReactElement {
 
         <RateSummary paidLabel={paidLabel} savedLabel={savedLabel} />
 
-        {/* Actions: the Back row sits 4 under "Use this rate" (board) */}
         <View className="gap-space-1">
           <PrimaryButton
             label="Use this rate"
@@ -220,7 +203,6 @@ function ExchangeRateContent(props: { onClose: () => void }): ReactElement {
   );
 }
 
-/** The rate a foreign expense converts at, typed by hand. */
 export default function ExchangeRateBottomSheet(
   props: ExchangeRateBottomSheetProps,
 ): ReactElement {

@@ -13,32 +13,32 @@ import { TPayment, TransferRow } from "@/types/TPayment";
 import { formatDisplayAmount, roundToDecimals } from "@/utils/currency";
 
 export type NetChip = { tone: "get" | "owe"; text: string };
-export const BAR_HALF_WIDTH = 32; // board: 64 wide, the center line at 32
-const MIN_BAR_WIDTH = 4; // a small nonzero net still shows (planning)
+export const BAR_HALF_WIDTH = 32;
+const MIN_BAR_WIDTH = 4;
 
 export type PersonBalanceRow = {
   member: Member;
   tone: "get" | "owe" | "square";
-  amount: string; // "+¥1,500" | "−¥1,500" | "¥0"
+  amount: string;
   word: "gets back" | "owes" | "square";
-  barWidth: number; // 0 when square
-  label: string; // "Linh, owes ¥1,500" | "You, gets back ¥1,500" | "Mai, square"
-  detail: string; // "Paid ¥3,000 · share ¥1,000 · sent ¥500"
+  barWidth: number;
+  label: string;
+  detail: string;
   history: PaymentHistoryView;
-  canRecord: boolean; // tone owe: the open row offers "Record a payment"
+  canRecord: boolean;
 };
 type BalanceBody =
   | { kind: "oneMember" }
   | { kind: "noExpenses" }
-  | { kind: "allSquare"; foldedLabel: string; paymentCount: number } // "3 people, all square"
+  | { kind: "allSquare"; foldedLabel: string; paymentCount: number }
   | { kind: "balances" };
 type BalanceView = {
-  subtitle: string; // "¥96,000 across 14 expenses" | "No expenses yet"
-  chip: NetChip | null; // "You get back ¥12,300" | "You owe ¥2,100" | null when square
+  subtitle: string;
+  chip: NetChip | null;
   transfers: TransferRow[];
   people: PersonBalanceRow[];
   body: BalanceBody;
-  nets: MemberNet[]; // unrounded, People tab order; the payment sheet's clearing check
+  nets: MemberNet[];
 };
 
 export function getBalanceView(input: {
@@ -53,7 +53,6 @@ export function getBalanceView(input: {
   const money = (amount: number) =>
     formatDisplayAmount(amount, symbol, decimalDigits);
 
-  // People tab order, so settleUp's ties go to You first
   const members = sortOwnerFirst(input.members);
   const nets = members.map((m) => ({
     memberId: m.id,
@@ -102,7 +101,6 @@ export function getBalanceView(input: {
   return { subtitle, chip, transfers, people, body, nets };
 }
 
-// Which state the screen draws below the header
 function getBody(input: {
   memberCount: number;
   expenseCount: number;
@@ -111,7 +109,6 @@ function getBody(input: {
 }): BalanceBody {
   const { memberCount, expenseCount, paymentCount, people } = input;
   if (memberCount < 2) return { kind: "oneMember" };
-  // A payments-only net still shows (Autopilot decisions)
   if (expenseCount === 0 && paymentCount === 0) return { kind: "noExpenses" };
   if (people.every((p) => p.tone === "square"))
     return {
@@ -122,7 +119,6 @@ function getBody(input: {
   return { kind: "balances" };
 }
 
-// The open row's member, or null once that member has no row (removed)
 export function getOpenMemberId(
   rows: PersonBalanceRow[],
   openId: string | null,
@@ -130,7 +126,6 @@ export function getOpenMemberId(
   return rows.some((r) => r.member.id === openId) ? openId : null;
 }
 
-// One row per person in People tab order; bars scale to the largest net
 function getPersonRows(input: {
   members: Member[];
   nets: { memberId: string; net: number }[];
@@ -192,7 +187,6 @@ function getPersonRows(input: {
   });
 }
 
-// "Paid ¥3,000 · share ¥1,000": what they paid out, and their split rows
 function getPaidAndShare(
   member: Member,
   expenses: Expense[],
@@ -218,7 +212,6 @@ function getSubtitle(
   return `${money(total)} across ${formatExpenseCount(expenses.length)}`;
 }
 
-// No chip when your rounded net is zero
 function getOwnerChip(
   roundedNet: number,
   money: (amount: number) => string,

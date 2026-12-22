@@ -15,7 +15,6 @@ export default function TripsList(props: TripsListProps) {
   return (
     <ScrollView
       className="flex-1"
-      // NOTE - no token for 120 (56 pill + 40 bottom offset + 24 space-6), falling back to pb-[120px]
       contentContainerClassName="gap-space-3 px-space-5 pb-[120px]"
       showsVerticalScrollIndicator={false}
     >

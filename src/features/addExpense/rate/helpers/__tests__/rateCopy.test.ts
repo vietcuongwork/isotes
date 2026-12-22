@@ -142,7 +142,6 @@ describe("getRateNote", () => {
     });
   });
 
-  // Sources whose copy doesn't name a date read the same on a back-dated expense
   it.each([
     [
       "trip",

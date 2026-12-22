@@ -7,13 +7,10 @@ type Trigger = {
   name: string;
   installed: string;
   checked: string;
-  // "major" for decisions that only revisit on an SDK upgrade
   part: "full" | "major";
   then: string;
 };
 
-// Decisions whose "Revisit when" is a dependency version. A failure means the
-// dependency moved: do the re-check in `then`, then set `checked`.
 const TRIGGERS: Trigger[] = [
   {
     name: "react-native",

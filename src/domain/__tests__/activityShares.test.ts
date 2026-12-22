@@ -47,7 +47,6 @@ describe("activityShares", () => {
   });
 
   it("keeps ACTIVITIES order on a tie and gives the leftover point to the first row", () => {
-    // 33.33 each floors to 33; the one leftover point goes to the earliest equal remainder
     expect(
       summary([
         makeExpense("transport", 1),

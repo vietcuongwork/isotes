@@ -14,17 +14,14 @@ interface CurrencyChipProps {
   onPress: () => void;
 }
 
-/** DESIGN.md `chip` / `chip-selected`, the code in `label` and the symbol in `caption`. */
 function CurrencyChip(props: CurrencyChipProps) {
   const { currency, selected, onPress } = props;
   const inkClass = selected ? "text-shine-700" : "text-ink-900";
 
   return (
-    // NOTE - no token for the 44pt chip height, falling back to h-[44px]
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      // Rows read "{name}, {code}, {symbol}"; a chip drops the symbol so each has its own label
       accessibilityLabel={`${currency.name}, ${currency.code}`}
       onPress={onPress}
       className={cn(
@@ -38,7 +35,6 @@ function CurrencyChip(props: CurrencyChipProps) {
   );
 }
 
-/** "From your trips": nothing when there are no currencies. */
 export default function RecentCurrencyChips(props: RecentCurrencyChipsProps) {
   const { currencies, selectedCode, onSelect } = props;
 

@@ -1,8 +1,6 @@
 import Raven from "@/components/Raven";
 import { Text, View } from "react-native";
 
-// Copies ExpenseEmpty's layout: text on the left, the peeking raven leaning
-// in from the right edge (board 39–45)
 export default function NoExpensesState() {
   return (
     <View className="flex-row items-end gap-space-3">
@@ -12,7 +10,6 @@ export default function NoExpensesState() {
           Balances show up here once the trip has an expense.
         </Text>
       </View>
-      {/* NOTE - no token for the board's 23pt bleed past the gutter, falling back to -mr-[23px] */}
       <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"

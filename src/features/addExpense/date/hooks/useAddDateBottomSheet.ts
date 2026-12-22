@@ -25,8 +25,6 @@ export default function useAddDateBottomSheet(
   const yesterday = toDateId(
     new Date(new Date(today).setDate(new Date(today).getDate() - 1)),
   );
-  //NOTE - "Today"/"Yesterday" always offered; a third pill for the current
-  // selection only when it's neither of those.
   const pills = [
     { id: today, label: "Today" },
     { id: yesterday, label: "Yesterday" },

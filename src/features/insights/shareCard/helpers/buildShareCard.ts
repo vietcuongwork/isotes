@@ -7,7 +7,7 @@ import { formatDisplayAmount } from "@/utils/currency";
 export type SharePose = "happy" | "sleeping";
 
 interface ShareBar {
-  ratio: number; // the day's total ÷ the biggest day's total
+  ratio: number;
   marked: boolean;
 }
 
@@ -50,7 +50,6 @@ type SpendingView = Extract<InsightsView, { kind: "oneDay" | "days" }>;
 const WIDE_GAP_AFTER_DAYS = 14;
 const LIST_ROWS = 4;
 
-// The view folds only past 5 activities, so join its rows and fold again at 4
 function buildActivities(view: SpendingView): ShareCardModel["activities"] {
   const all = [...view.activities.rows, ...(view.activities.more?.rows ?? [])];
   const rest = all.slice(LIST_ROWS);
@@ -91,7 +90,6 @@ function buildPeople(
   };
 }
 
-// "2026-10-12" as "Oct 12", from a local-midnight date
 function formatDateLabel(dateId: string): string {
   const [year, month, day] = dateId.split("-").map(Number);
   return new Date(year, month - 1, day).toLocaleDateString("en-US", {
@@ -123,7 +121,6 @@ export function buildShareCard(args: {
     people: buildPeople(view, format),
   };
 
-  // The hero card has no chart, so the bar fields stay empty
   if (view.kind === "oneDay") {
     return {
       ...shared,

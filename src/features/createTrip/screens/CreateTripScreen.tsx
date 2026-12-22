@@ -14,10 +14,7 @@ import {
   useCreateTripScreen,
 } from "../hooks/useCreateTripScreen";
 
-// Create rests 40 above the bottom edge; with the keyboard up it moves by the
-// keyboard's height, and 24 more back down leaves it 16 (space-4) above the keyboard
 const CREATE_STICKY_OFFSET = { closed: 0, opened: 40 - 16 };
-// A focused field stops above Create: 52 button + 16 under it + 16 over it
 const FIELD_BOTTOM_OFFSET = 52 + 16 + 16;
 
 function CreateTripContent(props: { codes: string[]; onBack: () => void }) {
@@ -40,12 +37,9 @@ function CreateTripContent(props: { codes: string[]; onBack: () => void }) {
         bottomOffset={FIELD_BOTTOM_OFFSET}
         ref={scrollViewRef}
       >
-        {/* //NOTE - no token for 108 (52 button + 40 bottom offset + 16 space-4), falling back to pb-[108px] */}
         <View className="px-space-5 pb-[108px] pt-space-2">
-          {/* Back */}
           <BackButton onPress={onBack} />
 
-          {/* Title */}
           <Text
             accessibilityRole="header"
             className="mt-space-6 text-ink-900 text-display"
@@ -66,7 +60,6 @@ function CreateTripContent(props: { codes: string[]; onBack: () => void }) {
         </View>
       </KeyboardAwareScrollView>
 
-      {/* Create, 40 above the screen's bottom edge as on the board, riding above the keyboard */}
       <View className="absolute bottom-space-10 left-space-5 right-space-5">
         <KeyboardStickyView offset={CREATE_STICKY_OFFSET}>
           <PrimaryButton
@@ -82,15 +75,12 @@ function CreateTripContent(props: { codes: string[]; onBack: () => void }) {
 
 export default function CreateTripScreen() {
   const { codes, onBack } = useCreateTripScreen();
-  // StatusBar props merge in mount order and the pushed trip keeps this
-  // screen mounted, so dark text is rendered only while Create trip is on top
   const isFocused = useIsFocused();
 
   return (
     <SafeAreaView className="flex-1 bg-ink-50" edges={["top"]}>
       {isFocused && <StatusBar style="dark" />}
 
-      {/* The bare ink-50 page until the trips' currency codes load */}
       {codes && <CreateTripContent codes={codes} onBack={onBack} />}
     </SafeAreaView>
   );

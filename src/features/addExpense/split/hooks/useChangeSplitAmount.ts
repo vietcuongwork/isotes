@@ -1,8 +1,5 @@
 import { useExpenseSheetStore } from "@/stores/useExpenseSheetStore";
 
-// Split → Amounts rows' change handler (via useSplitBottomSheet): clearing a
-// field deselects the member, typing into a deselected member's field
-// selects them again.
 export default function useChangeSplitAmount() {
   const selectedMemberIds = useExpenseSheetStore((s) => s.selectedMemberIds);
   const setSelectedMemberIds = useExpenseSheetStore(

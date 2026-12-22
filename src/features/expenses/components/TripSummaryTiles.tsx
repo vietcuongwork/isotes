@@ -7,7 +7,6 @@ import { cn } from "@/utils/cn";
 import { formatDisplayAmount } from "@/utils/currency";
 import { Text, View } from "react-native";
 
-// get, owe and square are flat tints; empty is a plain card, so it doesn't read as settled
 const POSITION_CLASSES = {
   get: { tile: "bg-get-100", text: "text-get-600" },
   owe: { tile: "bg-owe-100", text: "text-owe-600" },
@@ -44,7 +43,6 @@ function getPositionLabel(state: TripCardState): string {
   }
 }
 
-// The word carries the sign for owe, so only get shows one
 function getPositionValue(
   state: TripCardState,
   balance: number,
@@ -99,7 +97,6 @@ export default function TripSummaryTiles(props: TripSummaryTilesProps) {
 
   return (
     <View className="gap-space-2">
-      {/* Trip total, across both columns */}
       <View
         accessible
         accessibilityLabel={`Trip total ${totalText}, ${countText}`}
@@ -124,7 +121,6 @@ export default function TripSummaryTiles(props: TripSummaryTilesProps) {
         </Text>
       </View>
 
-      {/* Your share and your position */}
       <View className="flex-row gap-space-2">
         <AmountTile
           label="Your share"
@@ -134,8 +130,6 @@ export default function TripSummaryTiles(props: TripSummaryTilesProps) {
           valueClassName={isEmpty ? "text-ink-500" : "text-ink-900"}
         />
         <AmountTile
-          // remount per state: adding shadow-card's CSS variables to a mounted
-          // tile trips css-interop's upgrade warning, which threw on trip home
           key={state}
           label={getPositionLabel(state)}
           value={getPositionValue(state, balance, currency)}

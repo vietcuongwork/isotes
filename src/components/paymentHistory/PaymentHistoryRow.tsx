@@ -11,7 +11,6 @@ interface PaymentHistoryRowProps {
   onPress: (row: PaymentRowView) => void;
 }
 
-// One payment as an ink-50 tile; a tap opens it in the payment sheet
 export default function PaymentHistoryRow(props: PaymentHistoryRowProps) {
   const { row, onPress } = props;
   const { payer } = row;

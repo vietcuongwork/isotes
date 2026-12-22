@@ -12,15 +12,10 @@ import { useLiveQuery } from "drizzle-orm/expo-sqlite";
 import { useGlobalSearchParams } from "expo-router";
 import { useMemo } from "react";
 
-// One live query per concern, as useExpensesScreen does (ADR 0005)
 export default function useInsightsScreen() {
-  // The tab bar opens this tab with no params of its own, so tripId comes
-  // from the parent [tripId] segment in the URL
   const { tripId } = useGlobalSearchParams<{ tripId: string }>();
 
   const { data: tripRow, error } = useLiveQuery(getTripById(tripId));
-  // A list query's data starts as [], so updatedAt tells the first read
-  // apart from a trip with no members or no expenses
   const { data: memberRows, updatedAt: membersReadAt } = useLiveQuery(
     getMembersByTripId(tripId),
   );
@@ -41,7 +36,6 @@ export default function useInsightsScreen() {
     [expenseRows],
   );
 
-  // Read on each render, so a screen left open past midnight moves on
   const today = toDateId(new Date());
   const view =
     expensesReadAt && membersReadAt

@@ -4,7 +4,6 @@ import { formatExpenseCount } from "@/domain/tripFormat";
 import { TripCardData } from "@/types/TTrips";
 import { foldForSearch } from "@/utils/text";
 
-// A trip with no owner member has nobody to be the viewer, so its balance is 0
 export function getTripCardData(
   input: ReturnType<typeof transformTripWithRelationsRow>,
 ): TripCardData {

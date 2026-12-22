@@ -15,18 +15,12 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import TripsList from "../components/TripList";
 
-// NOTE - no token for body without its line height, falling back to body's
-// font and size: iOS draws single-line TextInput text low when lineHeight is
-// set ([[Learn_react-native_textinput-lineheight-ios]])
 const body = textStyle("body");
 
-// Fade-in of the list when the first read lands: DESIGN.md components.skeleton
 const LIST_FADE_MS = 200;
 
-// NOTE - no token for these name-bar widths (board C), falling back to percent strings
 const SKELETON_NAME_WIDTHS = ["64%", "52%", "72%", "58%"] as const;
 
-// The row sits outside the labelled view, so VoiceOver still reads "Ongoing"
 function TripsLoading() {
   return (
     <SkeletonProvider>
@@ -59,16 +53,11 @@ export default function TripsScreen() {
     <SafeAreaView className="flex-1 bg-ink-50" edges={["top"]}>
       {isFocused && <StatusBar style="dark" />}
 
-      {/* Header */}
-      {/* //NOTE - no token for 112 (96 board header + 16 pt-space-4), falling back to min-h-[112px] */}
-      {/* Keeps the header's height without the raven; Yoga counts padding inside minHeight */}
       <View className="min-h-[112px] flex-row items-end justify-between px-space-5 pt-space-4">
         <Text accessibilityRole="header" className="text-ink-900 text-display">
           Your <Text className="text-ink-400">trips</Text>
         </Text>
-        {/* One raven per screen: the empty state brings the sleeping one */}
         {!hasNoTrips && (
-          // NOTE - no token for the board's 23pt bleed past the gutter, falling back to -mr-[23px]
           <View className="-mr-[23px]">
             <Raven pose="peeking" height={96} />
           </View>
@@ -79,7 +68,6 @@ export default function TripsScreen() {
 
       {!hasNoTrips && (
         <>
-          {/* Search */}
           <View className="mx-space-5 mt-space-6 h-space-12 flex-row items-center gap-space-2 rounded-md bg-ink-100 px-space-4">
             <Search size={20} color={colors.ink[500]} />
             <TextInput
@@ -91,8 +79,6 @@ export default function TripsScreen() {
               accessibilityLabel="Search trips"
               clearButtonMode="while-editing"
               returnKeyType="search"
-              // A recycled view can carry the trip name's line height; this sends a paragraph
-              // style without one (react-native#59132, [[Investigate_textinput-recycled-placeholder-others]])
               lineBreakModeIOS="tail"
               autoCorrect={false}
               className="h-full flex-1 text-ink-900"
@@ -100,7 +86,6 @@ export default function TripsScreen() {
             />
           </View>
 
-          {/* Placeholders show until the first read lands. After it, trips exist, so an empty list means the query matched none */}
           {listedTrips === undefined ? (
             <TripsLoading />
           ) : listedTrips.length === 0 ? (
@@ -119,18 +104,15 @@ export default function TripsScreen() {
         </>
       )}
 
-      {/* New trip, floating 40 above the screen's bottom edge as on the board */}
       <View className="absolute bottom-space-10 left-0 right-0 items-center">
         <Pressable
           accessibilityRole="button"
           onPress={() => router.push(EXPO_ROUTER.CREATE_TRIP)}
-          // NOTE - no token for the 56pt pill height, falling back to h-[56px] (board)
           className="h-[56px] flex-row items-center gap-space-3 rounded-pill bg-ink-900 pl-space-4 pr-space-6 shadow-lifted"
         >
           <View className="h-space-8 w-space-8 items-center justify-center rounded-pill bg-card">
             <Plus size={20} strokeWidth={2} color={colors.ink[900]} />
           </View>
-          {/* //NOTE - no token for a button label; amount has the same spec (Outfit 500 16/24) */}
           <Text className="text-card text-amount">New trip</Text>
         </Pressable>
       </View>

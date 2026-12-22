@@ -6,7 +6,6 @@ import { colors } from "@/themes/color";
 import { Member } from "@/types/TExpense";
 
 interface PaymentQrAddRowProps {
-  // "link" sits in a Balance row; "card" is the Person screen's
   variant: "link" | "card";
   member: Member;
   onPress: () => void;
@@ -19,7 +18,6 @@ export default function PaymentQrAddRow(props: PaymentQrAddRowProps) {
 
   if (variant === "link") {
     return (
-      // NOTE - no token for the 44pt touch target, falling back to min-h-[44px]
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}

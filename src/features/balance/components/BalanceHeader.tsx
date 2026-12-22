@@ -14,7 +14,6 @@ export default function BalanceHeader(props: BalanceHeaderProps) {
 
   return (
     <View className="gap-space-6">
-      {/* Title and total line */}
       <View className="gap-space-1">
         <Text className="text-ink-900 text-display">
           {tripName} <Text className="text-ink-400">balance</Text>
@@ -23,7 +22,6 @@ export default function BalanceHeader(props: BalanceHeaderProps) {
       </View>
 
       {chip && (
-        // NOTE - no token for the chip's 28 height, falling back to h-[28px]
         <View
           className={cn(
             "h-[28px] items-center justify-center self-start rounded-pill px-space-3",

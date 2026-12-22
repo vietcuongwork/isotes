@@ -29,13 +29,11 @@ export default function SplitMethodControl(): ReactElement {
             onPress={() => setSplitMethod(method.id)}
             accessibilityRole="tab"
             accessibilityState={{ selected: isSelected }}
-            //NOTE - no token, h-[36px] is the board's segment height
             className={cn(
               "h-[36px] flex-1 items-center justify-center rounded-sm",
               isSelected && "bg-ink-900",
             )}
           >
-            {/* NOTE - the board draws the selected label at 14/20 weight 600, which has no role: snapped to label (weight 500) */}
             <Text
               className={cn(
                 "text-label",

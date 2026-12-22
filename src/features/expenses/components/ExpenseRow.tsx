@@ -20,7 +20,6 @@ function getNetLine(
   viewerNet: number,
   currency: Currency,
 ): { text: string; isLent: boolean } | null {
-  // Amounts are real columns, so float dust must not show as "you lent ₫0"
   const net = roundToDecimals(viewerNet, currency.decimalDigits);
   if (net === 0) return null;
 

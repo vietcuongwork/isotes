@@ -12,8 +12,6 @@ interface PhotosSectionProps {
   onOpen: (index: number) => void;
 }
 
-// The photos block under the position line: the empty block, or the header
-// and the fan
 export default function PhotosSection({
   photos,
   pendingIds,

@@ -9,12 +9,10 @@ import { useExpenseSheetStore } from "@/stores/useExpenseSheetStore";
 import type { Expense, ExpenseDraft, Member } from "@/types/TExpense";
 import useAddExpenseBottomSheet from "../useAddExpenseBottomSheet";
 
-// The seam: the database writes, replaced by promises the test settles
 jest.mock("@/db/expenses", () => ({
   insertExpenseWithSplits: jest.fn(),
   updateExpenseWithSplits: jest.fn(),
 }));
-// The hook and store pull flash-calendar → flash-list ESM, which Jest doesn't transform
 jest.mock("@marceloterreiro/flash-calendar", () => ({
   toDateId: () => "2026-01-01",
 }));
@@ -52,7 +50,6 @@ const saved: Expense = {
   paid: null,
 };
 
-// An edit draft whose amount differs from the saved expense, so Save is on
 function startEditWithChange(changes: Partial<ExpenseDraft> = {}) {
   useExpenseSheetStore.getState().startEdit(saved.id, {
     ...getDraftFromExpense(saved, 2),
@@ -86,7 +83,6 @@ it("saves once when Save is pressed again while the first save is pending", asyn
   );
 
   await act(async () => {
-    // Both presses use the same render, as two taps inside one frame do
     const first = result.current.handleSubmit();
     const second = result.current.handleSubmit();
     finishInsert();
@@ -127,7 +123,7 @@ it("updates once when Save changes is pressed again while the first save is pend
 describe("after an edit is saved", () => {
   it.each([
     ["Dinner", "Dinner"],
-    ["", "Food"], // no description: the activity's label
+    ["", "Food"],
   ])(
     "reports %j with the title %j, then closes",
     async (description, title) => {
@@ -158,7 +154,6 @@ describe("after an edit is saved", () => {
 
   it("reports not-found and closes when the expense is gone", async () => {
     startEditWithChange();
-    // Deleted elsewhere while the sheet was open
     jest
       .mocked(updateExpenseWithSplits)
       .mockResolvedValue({ kind: "not-found" });

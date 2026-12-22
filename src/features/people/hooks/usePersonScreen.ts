@@ -30,8 +30,7 @@ export default function usePersonScreen() {
   const expenses = useExpenseSheetStore((s) => s.expenses);
   const currency = useExpenseSheetStore((s) => s.currency);
   const deletePerson = useDeletePerson();
-  const leavingRef = useRef(false); // the footer sets it before its delete
-  // Payments aren't in the expense sheet store, so this screen reads its own
+  const leavingRef = useRef(false);
   const { data: paymentRows } = useLiveQuery(getPaymentsByTripId(tripId));
   const payments = useMemo(
     () => (paymentRows ?? []).map(transformPaymentRow),
@@ -86,17 +85,16 @@ export default function usePersonScreen() {
   const ownerId = getOwnerId(members);
 
   const handleRemove = async () => {
-    leavingRef.current = true; // the live query will drop them; the missing-person effect must not go back too
+    leavingRef.current = true;
     try {
-      await deletePerson(memberId, ownerId); // sets the toast's person on success; "not-found" sets nothing
+      await deletePerson(memberId, ownerId);
       router.dismissTo(EXPO_ROUTER.PEOPLE(tripId));
     } catch (error) {
-      leavingRef.current = false; // spec: the screen stays, the error logs in dev
+      leavingRef.current = false;
       throw error;
     }
   };
 
-  // No path reaches a missing person today; a removal sets leavingRef and navigates itself
   useEffect(() => {
     if (!person && !leavingRef.current) router.back();
   }, [person]);

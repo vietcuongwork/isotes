@@ -13,10 +13,7 @@ import { useLiveQuery } from "drizzle-orm/expo-sqlite";
 import { useGlobalSearchParams } from "expo-router";
 import { useMemo } from "react";
 
-// One live query per concern (ADR 0005). Balance has no draft, so no store writes.
 export default function useBalanceScreen() {
-  // Global, not local: a tab other than the first gets no params from the
-  // tab bar, so its local tripId is undefined. why: [[Debug_balance-tab-trip-id]]
   const { tripId } = useGlobalSearchParams<{ tripId: string }>();
 
   const { data: tripRow, error } = useLiveQuery(getTripById(tripId));

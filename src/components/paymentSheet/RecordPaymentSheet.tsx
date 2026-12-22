@@ -44,18 +44,14 @@ type PaymentSavedHandler = Parameters<
 
 interface RecordPaymentSheetProps {
   visible: boolean;
-  // null once the opener clears it; the sheet keeps the last one while it slides out
   mode: PaymentSheetMode | null;
   tripId: string;
   currency: Currency;
-  /** Every member's net now, so the save can tell if it clears the trip */
   nets: MemberNet[];
   onClose: () => void;
   onSaved?: PaymentSavedHandler;
 }
 
-// No lineHeight on a single-line TextInput: iOS draws the text low
-// ([[Learn_react-native_textinput-lineheight-ios]]); `height` carries the 28
 const amountText = textStyle("amount-lg");
 const amountInputStyle = {
   fontFamily: amountText.fontFamily,
@@ -64,10 +60,7 @@ const amountInputStyle = {
   height: amountText.lineHeight,
 };
 
-// Multiline (a UITextView) sets no lineHeight: two lines' height, then it scrolls (A6)
 const body = textStyle("body");
-// NOTE - measured with idb on the simulator: a two-line note at body 16 without
-// lineHeight is 40.33pt tall (48 with the old lineHeight 24), rounded up half a point
 const NOTE_MAX_HEIGHT = 40.5;
 const noteInputStyle = {
   fontFamily: body.fontFamily,
@@ -92,7 +85,6 @@ const RESULT_TONES = {
   },
 };
 
-// SettleUpCard's TransferAvatar: 32 pt, the initial in initial-md
 function PairAvatar(props: { member: Member }) {
   const { member } = props;
   return (
@@ -139,10 +131,7 @@ function NoteField(props: { note: string; onChange: (note: string) => void }) {
   return (
     <View className="min-h-space-12 flex-row items-center gap-space-2 rounded-md bg-ink-100 px-space-4 py-space-3">
       <TextAlignStart size={20} strokeWidth={1.75} color={colors.ink[500]} />
-      {/* BottomSheetTextInput: waits for the number pad to leave before raising the
-        system keyboard */}
       <BottomSheetTextInput
-        // A multiline field's label merges with its placeholder ("Note Note (optional)")
         testID="payment-note"
         value={note}
         onChangeText={onChange}
@@ -150,7 +139,6 @@ function NoteField(props: { note: string; onChange: (note: string) => void }) {
         placeholderTextColor={colors.ink[500]}
         accessibilityLabel="Note"
         multiline
-        // The wrapper's "tail" default truncates a multiline field to one line
         lineBreakModeIOS="wordWrapping"
         cursorColor={colors.ink[900]}
         selectionColor={colors.ink[900]}
@@ -161,7 +149,6 @@ function NoteField(props: { note: string; onChange: (note: string) => void }) {
   );
 }
 
-// Opens the child date sheet; defaults to today
 function DateRow(props: { date: string; onPress: () => void }) {
   const { date, onPress } = props;
   const label = formatDateLabel(date);
@@ -181,7 +168,6 @@ function DateRow(props: { date: string; onPress: () => void }) {
   );
 }
 
-// Inside the amount field: refills the transfer; shine while the amount equals it
 function FullAmountChip(props: { isFull: boolean; onPress: () => void }) {
   const { isFull, onPress } = props;
   return (
@@ -211,13 +197,11 @@ function OverMessage(props: { message: string }) {
       className="flex-row items-center gap-space-1"
     >
       <CircleAlert size={16} strokeWidth={1.75} color={colors.owe[600]} />
-      {/* NOTE - the board draws 13/20 regular in owe red: caption */}
       <Text className="text-owe-600 text-caption">{props.message}</Text>
     </View>
   );
 }
 
-// The tinted line of the shared PositionLine: read by VoiceOver as one sentence
 function ResultLine(props: { result: RecordPaymentResult }) {
   const { result } = props;
   const tone = RESULT_TONES[result.tone];
@@ -228,14 +212,12 @@ function ResultLine(props: { result: RecordPaymentResult }) {
     <View
       accessible
       accessibilityLabel={sentence}
-      // NOTE - no token for the 48pt height, falling back to min-h-[48px]
       className={cn(
         "-mt-space-2 min-h-[48px] flex-row items-center gap-space-2 rounded-md px-space-4 py-space-3",
         tone.fill,
       )}
     >
       <tone.Icon size={20} strokeWidth={1.75} color={tone.color} />
-      {/* NOTE - no token for 14/20 regular and 600: label with the family in style */}
       <Text style={styles.lead} className={cn("shrink text-label", tone.text)}>
         {result.tone === "square" ? (
           result.text
@@ -249,7 +231,6 @@ function ResultLine(props: { result: RecordPaymentResult }) {
   );
 }
 
-// One required choice, Cash preselected; the selected one in shine
 function HowChoice(props: {
   method: PaymentMethod;
   onChange: (method: PaymentMethod) => void;
@@ -269,7 +250,6 @@ function HowChoice(props: {
             onPress={() => onChange(option.id)}
             accessibilityRole="radio"
             accessibilityState={{ checked }}
-            // NOTE - no token for the 44pt option height, falling back to h-[44px]
             className={cn(
               "h-[44px] flex-1 items-center justify-center rounded-md",
               checked ? "bg-shine-100" : "bg-ink-100",
@@ -290,7 +270,6 @@ function HowChoice(props: {
   );
 }
 
-// Free mode: who gets paid. A 3-column grid; each chip pads 4 so the gaps are 8
 function PayeeChips(props: {
   payees: Member[];
   payeeId: string;
@@ -314,7 +293,6 @@ function PayeeChips(props: {
                 accessibilityRole="radio"
                 accessibilityLabel={payee.name}
                 accessibilityState={{ checked }}
-                // NOTE - no token for the 44pt chip height, falling back to h-[44px]
                 className={cn(
                   "h-[44px] flex-row items-center justify-center gap-space-2 rounded-md px-space-2",
                   checked ? "bg-shine-100" : "bg-ink-100",
@@ -345,8 +323,6 @@ function PayeeChips(props: {
   );
 }
 
-// Its own component so the amount and choices start fresh on every open: the
-// sheet unmounts its children while hidden, but RecordPaymentSheet stays mounted
 function RecordPaymentContent(props: {
   mode: PaymentSheetMode;
   tripId: string;
@@ -394,7 +370,6 @@ function RecordPaymentContent(props: {
     }
   };
 
-  // Unmounting with the pad up sends no blur, so let the backdrop work again
   useEffect(() => () => onPadChange(false), [onPadChange]);
 
   return (
@@ -418,11 +393,9 @@ function RecordPaymentContent(props: {
             />
           )}
 
-          {/* Amount */}
           <View className="gap-space-2">
             <Text className="text-ink-500 text-micro">Amount</Text>
             <View
-              // NOTE - no token for the 1.5pt over border, falling back to border-[1.5px]
               className={cn(
                 "h-space-12 flex-row items-center gap-space-1 rounded-md bg-ink-100 pl-space-4 pr-space-2",
                 view.isOver && "border-[1.5px] border-owe-600",
@@ -437,7 +410,6 @@ function RecordPaymentContent(props: {
                 className="flex-1 text-ink-900"
                 style={amountInputStyle}
                 cursorColor={colors.ink[900]}
-                // iOS draws the caret in selectionColor
                 selectionColor={colors.ink[900]}
                 value={amountInput}
                 onChangeText={setAmountInput}
@@ -455,14 +427,12 @@ function RecordPaymentContent(props: {
             {view.overMessage && <OverMessage message={view.overMessage} />}
           </View>
 
-          {/* How */}
           <View className="gap-space-2">
             <Text className="text-ink-500 text-micro">How</Text>
             <HowChoice method={method} onChange={setMethod} />
             <NoteField note={note} onChange={setNote} />
           </View>
 
-          {/* Date */}
           <View className="gap-space-2">
             <Text className="text-ink-500 text-micro">Date</Text>
             <DateRow date={date} onPress={() => setDateOpen(true)} />
@@ -476,9 +446,7 @@ function RecordPaymentContent(props: {
             disabled={!canSave}
           />
 
-          {/* Delete, edit mode only */}
           {mode.kind === "edit" && (
-            // NOTE - no token for the 44pt link height, falling back to h-[44px]
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Delete payment"
@@ -504,7 +472,6 @@ function RecordPaymentContent(props: {
         />
       )}
 
-      {/* Child sheet: a sibling of the scroll view, not inside its content */}
       <PaymentDateSheet
         visible={isDateOpen}
         date={date}
@@ -521,11 +488,9 @@ export default function RecordPaymentSheet(
   const { visible, mode, tripId, currency, nets, onClose, onSaved } = props;
 
   const [shownMode, setShownMode] = useState(mode);
-  // A tap outside does nothing while the pad is up (spec, Sheet closing)
   const [isPadUp, setIsPadUp] = useState(false);
   const safeAreaInsets = useSafeAreaInsets();
 
-  // Keep the last mode through the close animation (state from props)
   if (mode && mode !== shownMode) setShownMode(mode);
 
   return (

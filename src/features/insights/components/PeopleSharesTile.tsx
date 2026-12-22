@@ -32,11 +32,8 @@ function PersonRow(props: {
       accessibilityRole="button"
       accessibilityLabel={`${member.name}, ${amountText}`}
       onPress={onPress}
-      // NOTE - no token for the 52 row height, falling back to h-[52px]
       className="h-[52px] flex-row items-center gap-space-3"
     >
-      {/* Avatar's default size is rem-based, 28 under NativeWind's 14 px rem */}
-      {/* NOTE - no token for the 32 avatar, falling back to h-[32px] w-[32px] */}
       <Avatar
         label={getInitial(member.name)}
         color={member.memberColor}
@@ -54,11 +51,9 @@ function PersonRow(props: {
             {amountText}
           </Text>
         </View>
-        {/* NOTE - no token for the 8 track height, falling back to h-[8px] */}
         <View className="h-[8px] overflow-hidden rounded-pill bg-ink-100">
           <View
             className="h-full rounded-pill"
-            // NOTE - no token for a derived width: amount ÷ largest share
             style={{
               width: `${widthRatio * 100}%`,
               backgroundColor: colors.member[member.memberColor],

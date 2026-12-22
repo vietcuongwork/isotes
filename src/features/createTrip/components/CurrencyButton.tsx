@@ -9,7 +9,6 @@ interface CurrencyButtonProps {
   onPress: () => void;
 }
 
-/** The trip's currency as one card button; opens the currency sheet. */
 export default function CurrencyButton(props: CurrencyButtonProps) {
   const { value, onPress } = props;
 

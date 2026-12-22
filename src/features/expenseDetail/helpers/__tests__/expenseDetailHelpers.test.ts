@@ -345,13 +345,13 @@ describe("getSplitSheet", () => {
 
 describe("getIndexAfterDelete", () => {
   it("lands on the expense above, or the new first", () => {
-    expect(getIndexAfterDelete(0, 3)).toBe(0); // first
-    expect(getIndexAfterDelete(2, 3)).toBe(1); // middle or last
-    expect(getIndexAfterDelete(3, 3)).toBe(2); // last of four
+    expect(getIndexAfterDelete(0, 3)).toBe(0);
+    expect(getIndexAfterDelete(2, 3)).toBe(1);
+    expect(getIndexAfterDelete(3, 3)).toBe(2);
   });
 
   it("is null when nothing remains", () => {
-    expect(getIndexAfterDelete(0, 0)).toBeNull(); // only
+    expect(getIndexAfterDelete(0, 0)).toBeNull();
   });
 });
 

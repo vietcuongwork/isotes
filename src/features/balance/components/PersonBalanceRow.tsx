@@ -37,7 +37,6 @@ interface PersonBalanceRowProps {
   onOpenQr: () => void;
 }
 
-// Copied from PersonRow, not imported: features don't import each other (ADR 0018)
 const TONE_TEXT: Record<Row["tone"], string> = {
   get: "text-get-600",
   owe: "text-owe-600",
@@ -66,8 +65,6 @@ export default function PersonBalanceRow(props: PersonBalanceRowProps) {
 
   return (
     <Animated.View
-      // Under Reduce Motion the transition left the rows below in place,
-      // over the open detail; without it they move at once
       layout={reduceMotion ? undefined : LinearTransition}
       className={cn(!isFirst && "border-t border-ink-100")}
     >
@@ -92,8 +89,6 @@ export default function PersonBalanceRow(props: PersonBalanceRowProps) {
         </Text>
         <BalanceBar tone={row.tone} width={row.barWidth} />
 
-        {/* Amount and word */}
-        {/* //NOTE - no token for the board's 76 amount column, falling back to min-w-[76px] */}
         <View className="min-w-[76px] items-end">
           <Text
             className={cn("text-amount", TONE_TEXT[row.tone])}
@@ -106,7 +101,6 @@ export default function PersonBalanceRow(props: PersonBalanceRowProps) {
         <Chevron size={20} color={colors.ink[500]} />
       </Pressable>
 
-      {/* Open: paid and share, the Person link, and the payment history */}
       {isOpen && (
         <Animated.View
           entering={FadeIn}
@@ -126,7 +120,6 @@ export default function PersonBalanceRow(props: PersonBalanceRowProps) {
           ) : (
             <PaymentQrAddRow variant="link" member={member} onPress={onAddQr} />
           )}
-          {/* //NOTE - no token for the 44pt touch target, falling back to h-[44px] */}
           <Pressable
             accessibilityRole="link"
             onPress={onSeeExpenses}
@@ -140,7 +133,6 @@ export default function PersonBalanceRow(props: PersonBalanceRowProps) {
             <SquareBadge text={history.badge.text} sub={history.badge.sub} />
           )}
 
-          {/* Newest payments, at most 3 */}
           {history.preview.length > 0 ? (
             <View className="gap-space-2">
               {history.preview.map((payment) => (
@@ -159,18 +151,15 @@ export default function PersonBalanceRow(props: PersonBalanceRowProps) {
             </View>
           )}
 
-          {/* Record a payment on the left (owing rows), See all on the right */}
           {(row.canRecord || history.seeAll) && (
             <View className="flex-row items-center">
               {row.canRecord && (
-                // //NOTE - no token for the 44pt touch target, falling back to h-[44px]
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Record a payment from ${member.isOwner ? "you" : member.name}`}
                   onPress={onRecordPayment}
                   className="h-[44px] justify-center"
                 >
-                  {/* //NOTE - no token for the 36pt pill height or the 1.5pt border, falling back to h-[36px] border-[1.5px] */}
                   <View className="h-[36px] flex-row items-center gap-space-1 rounded-pill border-[1.5px] border-ink-900 px-space-4">
                     <Plus size={16} color={colors.ink[900]} />
                     <Text className="text-ink-900 text-label">
@@ -180,7 +169,6 @@ export default function PersonBalanceRow(props: PersonBalanceRowProps) {
                 </Pressable>
               )}
               {history.seeAll && (
-                // //NOTE - no token for the 44pt touch target, falling back to h-[44px]
                 <Pressable
                   accessibilityRole="link"
                   onPress={onSeeAllPayments}

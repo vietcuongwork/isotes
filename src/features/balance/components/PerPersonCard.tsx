@@ -19,11 +19,9 @@ interface PerPersonCardProps {
   onEditPayment: (row: PaymentRowView) => void;
   onAddQr: (member: Member) => void;
   onOpenQr: (member: Member) => void;
-  // All square: one folded row until a tap unfolds the full rows
   folded?: { label: string; onUnfold: () => void };
 }
 
-// "3 people, all square" over overlapping avatars (board 99–111)
 function FoldedRow(props: {
   people: Row[];
   label: string;
@@ -38,7 +36,6 @@ function FoldedRow(props: {
       onPress={onUnfold}
       className="flex-row items-center gap-space-3 py-space-3"
     >
-      {/* Avatar stack: each after the first overlaps by 8, ringed in card */}
       <View className="flex-row">
         {people.map(({ member }, i) => (
           <Avatar

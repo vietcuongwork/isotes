@@ -24,8 +24,6 @@ interface PaymentQrViewProps {
   onAfterClose: () => void;
 }
 
-// Its own component so the brightness follows the sheet's children: raised
-// while the code is on screen, restored when they unmount
 function ViewBody(
   props: Pick<PaymentQrViewProps, "member" | "onReplace" | "onRemove">,
 ) {
@@ -39,14 +37,11 @@ function ViewBody(
         Scan it with a banking app. isotes doesn&apos;t move money.
       </Text>
       {member.paymentQr && (
-        // NOTE - no token for the QR's white ground, falling back to numberPad.key
         <View className="self-center rounded-lg border border-ink-200 bg-numberPad-key p-space-4">
-          {/* NOTE - no token for the board's 248 code, falling back to size 248 */}
           <PaymentQrCode text={member.paymentQr} size={248} />
         </View>
       )}
 
-      {/* Member strip */}
       <View className="flex-row items-center gap-space-3 rounded-md bg-ink-50 p-space-3">
         <Avatar
           label={getInitial(member.name)}
@@ -63,9 +58,7 @@ function ViewBody(
         </Text>
       </View>
 
-      {/* Actions: the text row sits 8 under the pill, not the body's 24 */}
       <View className="gap-space-2">
-        {/* NOTE - no token for the 52pt pill height, falling back to h-[52px] */}
         <Pressable
           accessibilityRole="button"
           onPress={share}
@@ -75,7 +68,6 @@ function ViewBody(
           <Text className="text-ink-900 text-body">Share QR</Text>
         </Pressable>
         <View className="flex-row">
-          {/* NOTE - no token for the 44pt touch target, falling back to h-[44px] */}
           <Pressable
             accessibilityRole="button"
             onPress={onReplace}
@@ -83,7 +75,6 @@ function ViewBody(
           >
             <Text className="text-ink-700 text-label">Replace QR</Text>
           </Pressable>
-          {/* NOTE - no token for the 44pt touch target, falling back to h-[44px] */}
           <Pressable
             accessibilityRole="button"
             onPress={onRemove}

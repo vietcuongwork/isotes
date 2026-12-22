@@ -25,7 +25,6 @@ export default function useEditHistory(input: {
   const countLabel = getEditedCountLabel(revisions.length).toLowerCase();
 
   return {
-    // False until the query answers: the link only shows for an expense with a revision
     isReady: revisions.length > 0,
     subtitle: `${getExpenseTitle(expense)} · ${countLabel}`,
     rows: getSaveRows({ revisions, expense, members, currency, uses24h }),

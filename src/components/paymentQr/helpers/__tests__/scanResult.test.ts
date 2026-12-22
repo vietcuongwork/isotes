@@ -2,7 +2,6 @@ import type { BarcodeScanningResult } from "expo-camera";
 
 import { toScanResult } from "../scanResult";
 
-// toScanResult reads `data` only
 function scanned(data: string) {
   return { type: "qr", data } as BarcodeScanningResult;
 }

@@ -10,7 +10,6 @@ import {
 } from "lucide-react-native";
 import { Activity } from "@/types/TExpense";
 
-//NOTE - order = grid order in ACTIVITYPicker (2 cols, top-to-bottom then wrap)
 export const ACTIVITIES: Activity[] = [
   { id: "lodging", label: "Lodging", Icon: Bed },
   { id: "food", label: "Food", Icon: Utensils },

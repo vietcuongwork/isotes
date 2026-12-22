@@ -10,11 +10,8 @@ import { Pressable, Text, View } from "react-native";
 import PersonBottomSheet from "./PersonBottomSheet";
 
 interface AddPersonProps {
-  /** The roster search; a non-blank query turns the label into Add “{query}” */
   query?: string;
-  /** Merged last onto the row, for a screen that draws it at another size */
   rowClassName?: string;
-  /** Runs before the sheet opens, e.g. to close a swiped row */
   onPress?: () => void;
 }
 
@@ -26,11 +23,9 @@ export default function AddPerson(props: AddPersonProps) {
   const members = useExpenseSheetStore((s) => s.members);
 
   const prefill = sanitizeNameInput(query.trim());
-  // An exact match offers the plain row: prefilling a duplicate would open the sheet already blocked
   const isExactMatch = findMemberByName(members, prefill) !== undefined;
   const name = isExactMatch ? "" : query.trim();
 
-  // A one-off write, not a derived value: deriving the name from the query would make typing snap back
   const handlePress = () => {
     onPress?.();
     if (name) setName(prefill);
@@ -40,7 +35,6 @@ export default function AddPerson(props: AddPersonProps) {
   return (
     <>
       <View className="gap-space-2">
-        {/* //NOTE - no token for the 56pt row height and the 1.5pt dashed border, falling back to min-h-[56px] and border-[1.5px] */}
         <Pressable
           onPress={handlePress}
           accessibilityRole="button"
@@ -60,8 +54,6 @@ export default function AddPerson(props: AddPersonProps) {
           </Text>
         )}
       </View>
-      {/* A sibling, not a child: touches inside a Modal still bubble through its
-          React parents, so inside the Pressable they would re-press the button */}
       <PersonBottomSheet visible={isOpen} onClose={() => setOpen(false)} />
     </>
   );

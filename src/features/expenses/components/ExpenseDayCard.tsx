@@ -18,15 +18,11 @@ interface ExpenseDayCardProps {
   viewerMemberId: string;
   currency: Currency;
   now: Date;
-  /** Each row's bottom edge from the card's top, header included */
   onRowLayout?: (expenseId: string, bottom: number) => void;
 }
 
-// One card per day, so the day has one shadow instead of a seam between rows
 export default function ExpenseDayCard(props: ExpenseDayCardProps) {
   const { day, members, viewerMemberId, currency, now, onRowLayout } = props;
-  // Rows lay out inside the white card, so their bottoms are reported once
-  // the card's own top is known too, whichever layout arrives first
   const rowsTop = useRef<number | undefined>(undefined);
   const rowBottoms = useRef(new Map<string, number>());
   const reportRows = () => {
@@ -39,7 +35,6 @@ export default function ExpenseDayCard(props: ExpenseDayCardProps) {
 
   return (
     <View className="gap-space-2">
-      {/* Day header */}
       <View className="flex-row items-baseline justify-between">
         <Text accessibilityRole="header" className="text-ink-900 text-heading">
           {formatDayHeader(day.dateId, now)}

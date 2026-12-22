@@ -17,8 +17,6 @@ interface PaymentDateSheetProps {
   onClose: () => void;
 }
 
-// Its own component so the shown month resets to the selected date on every
-// open: the sheet unmounts its children while hidden
 function PaymentDateContent(props: {
   date: string;
   onSelect: (dateId: string) => void;
@@ -31,7 +29,6 @@ function PaymentDateContent(props: {
   const yesterday = toDateId(
     new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1),
   );
-  // Today and Yesterday always; a third pill for a selection that is neither
   const pills = [
     { id: today, label: "Today" },
     { id: yesterday, label: "Yesterday" },
@@ -46,7 +43,6 @@ function PaymentDateContent(props: {
   };
 
   return (
-    // Dynamic mode sizes the sheet from this scroll view's content
     <BottomSheetScrollView>
       <View className="gap-space-4 px-space-5 pb-space-5">
         <QuickPickPills
@@ -65,7 +61,6 @@ function PaymentDateContent(props: {
   );
 }
 
-// The payment's child date sheet: Add expense's pills and calendar, any date allowed
 export default function PaymentDateSheet(
   props: PaymentDateSheetProps,
 ): ReactElement {

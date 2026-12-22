@@ -13,7 +13,6 @@ export default function PaidAndSplitSection(): ReactElement {
 
   return (
     <>
-      {/* Panel */}
       <View className="gap-space-2 rounded-lg bg-ink-50 px-space-3 pb-space-3 pt-space-1">
         <PayerRow onPress={() => setPaidByOpen(true)} />
         <SplitMethodControl />
@@ -21,7 +20,6 @@ export default function PaidAndSplitSection(): ReactElement {
         <SplitSummary variant="section" />
       </View>
 
-      {/* Modal sheets: outside the panel, so its gap doesn't count them */}
       <PaidByBottomSheet
         visible={isPaidByOpen}
         onClose={() => setPaidByOpen(false)}

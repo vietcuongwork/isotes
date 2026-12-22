@@ -18,7 +18,6 @@ import {
   type SkTypefaceFontProvider,
 } from "@shopify/react-native-skia";
 
-// Card size in points (the boards) and the export scale: 360 × 450 at 3× is 1080 × 1350
 const CARD_WIDTH = 360;
 const CARD_HEIGHT = 450;
 const SCALE = 3;
@@ -90,7 +89,6 @@ function strokePaint(color: string, width: number) {
   return paint;
 }
 
-// A paragraph that sits on one line, cut with an ellipsis past `width`
 function makeParagraph(
   fonts: SkTypefaceFontProvider,
   text: string,
@@ -118,7 +116,6 @@ function makeParagraph(
   return paragraph;
 }
 
-// The natural width of a text on one line, for truncating and right-aligning
 function measureText(
   fonts: SkTypefaceFontProvider,
   text: string,
@@ -159,7 +156,6 @@ function drawHeader(
     HEADER_TEXT_WIDTH,
   ).paint(canvas, PADDING, top + TITLE.lineHeight + 4);
 
-  // Raven fitted into its 96 box by its own aspect ratio, centred
   const raven = ravens[model.pose];
   const ratio = raven.width() / raven.height();
   const fitWidth = ratio >= 1 ? RAVEN_BOX : RAVEN_BOX * ratio;
@@ -177,7 +173,6 @@ function drawHeader(
   );
 }
 
-// "SPENT": Outfit 600, 11/16, 0.08 em tracking, uppercase, ink-500
 function drawLabel(
   canvas: SkCanvas,
   fonts: SkTypefaceFontProvider,
@@ -224,7 +219,6 @@ function drawStats(
   }
 }
 
-// One-day hero: label, the amount shrunk to fit the content width, the count
 function drawHero(
   canvas: SkCanvas,
   fonts: SkTypefaceFontProvider,
@@ -297,7 +291,6 @@ function drawBars(
     );
   });
 
-  // The average line: 2 pt, dashed, ink-500
   const averageY = bottom - CHART_HEIGHT * model.avgRatio;
   const line = strokePaint(colors.ink[500], 2);
   line.setPathEffect(Skia.PathEffect.MakeDash([4, 4], 0));
@@ -346,7 +339,6 @@ function drawRow(
 ) {
   const centerY = y + ROW_HEIGHT / 2;
   canvas.drawCircle(x + DOT / 2, centerY, DOT / 2, fillPaint(row.dot));
-  // The ring sits inside the dot's edge: 1 pt wide, so its radius is 3.5
   if (row.ring) {
     canvas.drawCircle(
       x + DOT / 2,

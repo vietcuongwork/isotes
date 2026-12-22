@@ -29,7 +29,6 @@ const split = (memberId: string, individualAmount: number): Split => ({
   shares: null,
   paidIndividualAmount: null,
 });
-// You pay 9,000; Tom's share is 3,000 (Mai, not listed, takes the rest)
 const dinner: Expense = {
   id: "e1",
   tripId: "t1",
@@ -54,7 +53,6 @@ const pay = (id: string, amount: number, createdAt: number): TPayment => ({
   date: "2026-12-09",
   createdAt,
 });
-// Tom paid 1,000 + 1,000 + 500 + 500: square now
 const payments = [
   pay("p1", 1_000, 1),
   pay("p2", 1_000, 2),

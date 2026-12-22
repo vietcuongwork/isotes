@@ -15,7 +15,6 @@ describe("getDefaultCurrency", () => {
   });
 
   it("gives the newest trip's currency", () => {
-    // codes arrive newest trip first
     expect(getDefaultCurrency(["VND", "AUD"], CURRENCY_OPTIONS).name).toBe(
       "Vietnamese Dong",
     );
@@ -40,7 +39,6 @@ describe("getRecentCurrencies", () => {
   });
 
   it("gives each trip currency once, newest trip first", () => {
-    // codes arrive newest trip first
     const recent = getRecentCurrencies(
       ["VND", "AUD", "VND", "AUD"],
       CURRENCY_OPTIONS,

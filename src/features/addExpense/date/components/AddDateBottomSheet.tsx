@@ -37,15 +37,12 @@ export default function AddDateBottomSheet(
   );
 }
 
-// Its own component so the shown month resets to the selected date on every
-// open: the sheet unmounts its children while hidden
 function AddDateContent(props: { today: string }): ReactElement {
   const { monthId, setMonthId, pills, selectedDate, handleSelectDate } =
     useAddDateBottomSheet({ today: props.today });
 
   return (
     <>
-      {/* Dynamic mode sizes the sheet from this scroll view's content */}
       <BottomSheetScrollView>
         <View className="gap-space-4 px-space-5 pb-space-5">
           <QuickPickPills
@@ -54,7 +51,6 @@ function AddDateContent(props: { today: string }): ReactElement {
             onSelect={handleSelectDate}
           />
 
-          {/* Month grid */}
           <DateCalendar
             calendarMonthId={monthId}
             selectedDateId={selectedDate}

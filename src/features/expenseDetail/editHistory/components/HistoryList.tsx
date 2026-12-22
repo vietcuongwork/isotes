@@ -6,7 +6,6 @@ import { View } from "react-native";
 
 export default function HistoryList(props: { rows: HistoryRow[] }) {
   const { rows } = props;
-  // One save open at a time
   const [openId, setOpenId] = useState<string | null>(null);
 
   return (

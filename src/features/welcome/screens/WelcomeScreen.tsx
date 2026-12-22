@@ -12,30 +12,21 @@ import {
 
 export default function WelcomeScreen() {
   const router = useRouter();
-  // StatusBar props merge in mount order and a pushed screen keeps this one
-  // mounted, so dark text is rendered only while Welcome is on top.
   const isFocused = useIsFocused();
   const insets = useSafeAreaInsets();
 
   return (
     <SafeAreaView className="flex-1 bg-ink-50" edges={["top"]}>
       {isFocused && <StatusBar style="dark" />}
-      {/* Scrolls only when Dynamic Type outgrows the screen */}
       <ScrollView
         contentContainerClassName="grow px-space-5 pt-space-4"
-        // bottom inset inside the content, so the ScrollView (it clips) reaches
-        // the screen edge and can't cut the arrow's shadow short on screen.
-        // NOTE - no token in a style sum, falling back to 16 (space-4)
         contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}
         showsVerticalScrollIndicator={false}
       >
-        {/* Raven area: takes the height the copy leaves */}
         <View className="flex-1 items-center justify-center">
-          {/* //NOTE - no token for an illustration height, falling back to 176 (board) */}
           <Raven pose="relaxed" height={176} />
         </View>
 
-        {/* Copy and actions */}
         <View className="gap-space-4">
           <Text className="text-ink-500 text-micro">
             No account · no paywall · stays on this phone
@@ -50,14 +41,11 @@ export default function WelcomeScreen() {
           </Text>
 
           <View className="flex-row items-center justify-between gap-space-4 pt-space-4">
-            {/* //NOTE - no token for the 44pt touch target, falling back to min-h-[44px] */}
             <Pressable
               accessibilityRole="button"
               onPress={() => router.push(EXPO_ROUTER.TRIPS)}
-              // shrinks so large Dynamic Type wraps the label, not pushes the arrow off
               className="min-h-[44px] shrink justify-center"
             >
-              {/* //NOTE - no token for a text button label; amount has the same spec (Outfit 500 16/24) */}
               <Text className="text-ink-700 text-amount">
                 {"I've used it before"}
               </Text>

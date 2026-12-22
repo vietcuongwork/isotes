@@ -20,13 +20,10 @@ const deps = {
   remove: deletePhotoFiles,
 };
 
-// The add path of the photos block: the action sheet, the library picker, and
-// the cards that show a spinner while their copy runs
 export default function usePhotoAdd(expenseId: string, free: number) {
   const [pendingIds, setPendingIds] = useState<string[]>([]);
   const [failed, setFailed] = useState(false);
   const [cameraDenied, setCameraDenied] = useState(false);
-  // A second tap on the sheet's choices does nothing while a save runs
   const savingRef = useRef(false);
 
   const save = async (assets: ImagePickerAsset[]) => {
@@ -48,11 +45,8 @@ export default function usePhotoAdd(expenseId: string, free: number) {
         mediaTypes: ["images"],
         quality: 0.7,
         allowsMultipleSelection: true,
-        // Never 0, which means the system maximum
         selectionLimit: free,
-        // Pick order is position order
         orderedSelection: true,
-        // iCloud-only photos download first (spec Q12)
         shouldDownloadFromNetwork: true,
       });
       if (picked.canceled) return;
@@ -76,7 +70,6 @@ export default function usePhotoAdd(expenseId: string, free: number) {
         return;
       }
       if (step === "ask") {
-        // iOS asks once. A no leaves the page as it was
         const asked = await requestCameraPermissionsAsync();
         if (!asked.granted) return;
       }
@@ -87,7 +80,6 @@ export default function usePhotoAdd(expenseId: string, free: number) {
       if (shot.canceled) return;
       await save(shot.assets);
     } catch (error) {
-      // The simulator has no camera, so the launch throws there
       if (__DEV__) console.warn("[photos] camera failed", error);
     } finally {
       savingRef.current = false;

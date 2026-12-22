@@ -3,13 +3,9 @@ import { Expense, Member } from "@/types/TExpense";
 export interface PersonShare {
   member: Member;
   amount: number;
-  // amount ÷ the largest amount, 0 when everyone is at 0
   widthRatio: number;
 }
 
-// Each member's share is the sum of their splits' individualAmount, already
-// in the trip currency. Rows go by amount, then member createdAt, so members
-// with no share end up last at 0.
 export function buildPeopleShares({
   expenses,
   members,

@@ -17,17 +17,15 @@ type Step =
       mode: "add" | "replace";
     };
 
-// One per screen, not per row: the sheets sit at screen level
 export default function usePaymentQrFlow() {
   const [step, setStep] = useState<Step>({ kind: "idle" });
   const [visible, setVisible] = useState(false);
-  // run once the open sheet has gone, so the picker never presents over it
   const afterCloseRef = useRef<(() => void) | null>(null);
   const removeToast = useQrRemoveToast();
 
   const pick = async (member: Member, mode: "add" | "replace") => {
     const result = await readQrFromPhoto();
-    if (result.kind === "cancelled") return; // nothing changes (spec)
+    if (result.kind === "cancelled") return;
     setStep({ kind: "preview", member, result, mode });
     setVisible(true);
   };
@@ -73,7 +71,7 @@ export default function usePaymentQrFlow() {
     save: async () => {
       if (step.kind !== "preview" || step.result.kind !== "found") return;
       await setMemberPaymentQr({ id: step.member.id, text: step.result.text });
-      closeThen(null); // no success toast (DESIGN.md Save feedback)
+      closeThen(null);
     },
     close: () => closeThen(null),
     handleAfterClose,

@@ -1,4 +1,3 @@
-/** @jest-environment node */
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
@@ -14,7 +13,6 @@ import * as schema from "../schema";
 
 const MIGRATIONS_FOLDER = path.resolve(__dirname, "../../../drizzle");
 
-// An in-memory database with every migration applied
 function freshDb() {
   const db = drizzle(new Database(":memory:"), {
     schema: { ...schema, ...relations },
@@ -23,7 +21,6 @@ function freshDb() {
   return db;
 }
 
-// `jest.mock` hoists above the imports, and `mock`-prefixed variables may be read lazily
 let mockDb = freshDb();
 jest.mock("../client", () => ({
   get db() {

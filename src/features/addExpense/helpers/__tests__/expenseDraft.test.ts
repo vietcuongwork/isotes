@@ -123,7 +123,6 @@ describe("getDraftFromExpense", () => {
   describe("an expense paid in another currency", () => {
     const euro = CURRENCY_OPTIONS.find((c) => c.code === "EUR")!;
 
-    // €20 at ¥162, split by amounts: Ana €12 (¥1,944), You €8 (¥1,296)
     function savedInEuros(rate: number): Expense {
       const expense = saved(3240, "amounts", [
         ["ana", 1944, null],

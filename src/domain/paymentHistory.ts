@@ -6,29 +6,27 @@ import { roundToDecimals } from "@/utils/currency";
 export type PaymentHistoryEntry = {
   payment: TPayment;
   role: "sent" | "got";
-  afterNet: number | null; // payer's net right after it, rounded; null when got
+  afterNet: number | null;
 };
 
 export type PaymentHistory = {
-  entries: PaymentHistoryEntry[]; // newest first
+  entries: PaymentHistoryEntry[];
   sent: number;
   got: number;
-  squareOn: string | null; // latest dateId an owing net reached 0
-  owingAgainSince: string | null; // only while the net is negative now
+  squareOn: string | null;
+  owingAgainSince: string | null;
 };
 
 type Event =
   | { kind: "expense"; date: string; createdAt: number; expense: Expense }
   | { kind: "payment"; date: string; createdAt: number; payment: TPayment };
 
-// On one date the expenses come first, then payments; each kind by createdAt
 function compareEvents(a: Event, b: Event): number {
   if (a.date !== b.date) return a.date < b.date ? -1 : 1;
   if (a.kind !== b.kind) return a.kind === "expense" ? -1 : 1;
   return a.createdAt - b.createdAt;
 }
 
-// Walks the trip's events in order, tracking one member's running net
 export function getPaymentHistory(input: {
   expenses: Expense[];
   payments: TPayment[];

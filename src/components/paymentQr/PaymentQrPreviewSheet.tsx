@@ -26,7 +26,6 @@ interface PaymentQrPreviewSheetProps {
   onAfterClose: () => void;
 }
 
-// The code redrawn from its text, and whose it is: the user's check before saving
 function FoundBody(props: {
   member: Member;
   text: string;
@@ -39,13 +38,10 @@ function FoundBody(props: {
   return (
     <>
       <Text className="text-ink-500 text-caption">{caption}</Text>
-      {/* NOTE - no token for the QR's white ground, falling back to numberPad.key */}
       <View className="self-center rounded-lg border border-ink-200 bg-numberPad-key p-space-4">
-        {/* NOTE - no token for the board's 216 code, falling back to size 216 */}
         <PaymentQrCode text={text} size={216} />
       </View>
 
-      {/* Member strip */}
       <View className="flex-row items-center gap-space-3 rounded-md bg-ink-50 p-space-3">
         <Avatar
           label={getInitial(member.name)}
@@ -66,7 +62,6 @@ function FoundBody(props: {
 
       <View className="gap-space-2">
         <PrimaryButton label="Save QR" onPress={onSave} />
-        {/* NOTE - no token for the 52pt pill height, falling back to h-[52px] */}
         <Pressable
           accessibilityRole="button"
           onPress={onChooseAnother}
@@ -84,8 +79,6 @@ function NotFoundBody(props: { message: string; onChooseAnother: () => void }) {
 
   return (
     <>
-      {/* Photo placeholder */}
-      {/* NOTE - no token for the board's 216 square, falling back to h-[216px] w-[216px] */}
       <View className="h-[216px] w-[216px] items-center justify-center self-center rounded-lg bg-ink-100">
         <ImageIcon size={48} color={colors.ink[300]} />
       </View>

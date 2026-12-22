@@ -21,7 +21,6 @@ export default function usePeopleScreen() {
   const expenses = useExpenseSheetStore((s) => s.expenses);
   const currency = useExpenseSheetStore((s) => s.currency);
   const [openRowId, setOpenRowId] = useState<string | null>(null);
-  // Payments aren't in the expense sheet store, so this screen reads its own
   const { data: paymentRows } = useLiveQuery(getPaymentsByTripId(tripId));
   const payments = useMemo(
     () => (paymentRows ?? []).map(transformPaymentRow),
@@ -58,7 +57,7 @@ export default function usePeopleScreen() {
 
   const handleRowPress = (memberId: string) => {
     if (openRowId !== null) {
-      setOpenRowId(null); // a tap with a row open only closes it
+      setOpenRowId(null);
       return;
     }
     router.push(EXPO_ROUTER.PERSON(tripId, memberId));
@@ -66,25 +65,25 @@ export default function usePeopleScreen() {
 
   const handleRemove = async (memberId: string) => {
     setOpenRowId(null);
-    setHiddenIds((ids) => new Set(ids).add(memberId)); // the swipe hides at once; stays hidden on success
+    setHiddenIds((ids) => new Set(ids).add(memberId));
     try {
-      await deletePerson(memberId, ownerId); // sets the toast's person on success
+      await deletePerson(memberId, ownerId);
     } catch (error) {
-      unhide(memberId); // the row comes back in its old place
-      throw error; // logs in dev as an unhandled rejection, like insertMember's callers
+      unhide(memberId);
+      throw error;
     }
   };
 
   const handleUndo = async () => {
-    const member = takeForUndo(); // null on a second tap
+    const member = takeForUndo();
     if (!member) return;
     await restoreMember(member);
-    unhide(member.id); // a failed restore throws first, so the person stays gone
+    unhide(member.id);
   };
 
   const handleAddPersonPress = () => {
     setOpenRowId(null);
-    dismissToast(); // opening Add person ends the toast
+    dismissToast();
   };
 
   return {

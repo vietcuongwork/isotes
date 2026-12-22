@@ -8,7 +8,6 @@ import { useEffect } from "react";
 export default function TabLayout() {
   const closeDrawer = useTripDrawerStore((state) => state.close);
 
-  // The store is global, so a drawer left open would reopen on the next trip
   useEffect(() => {
     return () => closeDrawer();
   }, [closeDrawer]);
@@ -48,7 +47,6 @@ export default function TabLayout() {
           }}
         />
       </Tabs>
-      {/* After Tabs, so it covers the tab bar */}
       <TripDrawer />
     </>
   );

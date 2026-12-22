@@ -18,7 +18,6 @@ const snapshot = {
   people: [{ id: "m-a", name: "Ana", color: "sand" }],
 };
 const row = { id: "r1", expenseId: "e-a", createdAt: 1000, snapshot };
-// The same snapshot as version 2 reads it: paid in the trip currency
 const snapshotV2 = {
   ...snapshot,
   version: 2,

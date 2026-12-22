@@ -7,13 +7,11 @@ interface DayPreviewProps {
   preview: DayPreviewData;
 }
 
-// The day's preview above the bar's context menu
 export default function DayPreview(props: DayPreviewProps) {
   const { preview } = props;
   const { width } = useWindowDimensions();
 
   return (
-    // NOTE - no token for the preview width: window − 2 × space-5 (20), 350 on the 390 board
     <View
       style={{ width: width - 40 }}
       className="gap-space-1 bg-card p-space-4"
@@ -24,7 +22,6 @@ export default function DayPreview(props: DayPreviewProps) {
       </Text>
       <View className="mt-space-2">
         {preview.rows.map((row) => (
-          // NOTE - no token for the 52 row height (board LongPressDay), falling back to h-[52px]
           <View
             key={row.id}
             className="h-[52px] flex-row items-center gap-space-3 border-t border-ink-100"

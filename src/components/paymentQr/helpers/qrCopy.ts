@@ -1,6 +1,5 @@
 import { Member } from "@/types/TExpense";
 
-// Every string the flow shows, so owner wording lives in one place
 export function qrCopy(member: Pick<Member, "name" | "isOwner">) {
   const { name, isOwner } = member;
   const whose = isOwner ? "Your" : `${name}'s`;

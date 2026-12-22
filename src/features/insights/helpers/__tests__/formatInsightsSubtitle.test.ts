@@ -44,7 +44,6 @@ describe("formatInsightsSubtitle", () => {
   });
 
   it("counts the calendar days of the span, gaps included", () => {
-    // 14 spending days across 40 calendar days
     const dates = [3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16]
       .map((day) => `2026-11-${String(day).padStart(2, "0")}`)
       .concat("2026-12-12");

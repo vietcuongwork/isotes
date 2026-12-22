@@ -39,7 +39,6 @@ function DrawerAction(props: DrawerActionProps) {
   const { icon: Icon, label, onPress } = props;
 
   return (
-    // NOTE - no token for the 44pt touch target, falling back to min-h-[44px]
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -61,21 +60,15 @@ export default function TripDrawer() {
   const trips = useTripSwitcher(isOpen, tripId);
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  // The root Stack's trip route, only while this renders in the tabs layout
   const route = useRoute();
   const rootNavigation = useNavigation("/");
   const router = useRouter();
 
-  // NOTE - no token in a style sum, falling back to 64 (space-16) peek, 360 max (DESIGN.md Sizing)
   const panelWidth = Math.min(width - 64, 360);
 
-  // router.replace becomes a tab jump on this route, so the root Stack's route
-  // is replaced directly; the old trip unmounts for ADR 0004's draft reset.
-  // why: [[Investigate_drawer-switch-replace]]
   const handleSelect = (selectedTripId: string) => {
     close();
     if (selectedTripId === tripId) return;
-    // The Expenses tab reads tripId from its own params, as expo-router nests them
     rootNavigation.dispatch(
       StackActions.replace(route.name, {
         tripId: selectedTripId,
@@ -90,7 +83,6 @@ export default function TripDrawer() {
     router.push(EXPO_ROUTER.CREATE_TRIP);
   };
 
-  // Replaces this screen with Trips when Trips isn't under it (a deep link)
   const handleAllTrips = () => {
     close();
     router.dismissTo(EXPO_ROUTER.TRIPS);
@@ -99,7 +91,6 @@ export default function TripDrawer() {
   if (!isOpen) return null;
 
   return (
-    // Without collapsable={false}, removing this view cuts the children's exit animations short
     <View
       collapsable={false}
       accessibilityViewIsModal
@@ -112,7 +103,6 @@ export default function TripDrawer() {
         style={StyleSheet.absoluteFill}
       >
         <View className="flex-1 bg-scrim">
-          {/* Only the strip beside the panel takes taps, so its bounds match what's tappable */}
           <Pressable
             testID="drawer-scrim"
             accessibilityRole="button"
@@ -132,8 +122,6 @@ export default function TripDrawer() {
           style={{ paddingTop: insets.top }}
           className="flex-1 rounded-r-xl bg-card px-space-5 pb-space-8 shadow-lifted"
         >
-          {/* //NOTE - no token for the 44pt touch target, falling back to h-[44px] w-[44px] */}
-          {/* //NOTE - no token for 10, falling back to -ml-[10px]: (44 target − 24 icon) / 2 lines the icon up with the gutter */}
           <Pressable
             testID="drawer-close"
             accessibilityRole="button"
@@ -150,7 +138,6 @@ export default function TripDrawer() {
           >
             Your trips
           </Text>
-          {/* grow-0: the list takes its content's height, and scrolls once that's taller than the room left */}
           <FlatList
             data={trips}
             keyExtractor={(data) => data.trip.id}
@@ -166,7 +153,6 @@ export default function TripDrawer() {
             showsVerticalScrollIndicator={false}
           />
 
-          {/* Actions, pinned below the list */}
           <View className="mt-space-4 gap-space-1 border-t border-ink-100 pt-space-3">
             <DrawerAction
               icon={Plus}

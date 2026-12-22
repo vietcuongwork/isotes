@@ -40,19 +40,13 @@ interface CurrencyPickerBottomSheetProps {
   title: string;
   closeAccessibilityLabel: string;
   selectedCode: string;
-  /** Drawn above the sections; search hides it. */
   header?: ReactNode;
-  /** A line under the search field. */
   intro?: string;
-  /** Fixed sections above the A to Z groups; search hides them. */
   sections: CurrencyPickerSection[];
-  /** The caption of an A to Z or search row; the symbol when omitted. */
   getCaption?: (currency: Currency) => string;
-  /** A currency left out of the A to Z groups, shown in a section instead. */
   excludeCode?: string;
   onSelect: (currency: Currency) => void;
   onClose: () => void;
-  /** Runs once the sheet has finished closing. */
   onAfterClose?: () => void;
 }
 
@@ -71,7 +65,6 @@ interface CurrencySectionProps {
   rows: CurrencyPickerRow[];
   selectedCode: string;
   onSelect: (currency: Currency) => void;
-  /** Only the A to Z sections report their y, for the pinned letter. */
   onHeaderLayout?: (label: string, y: number) => void;
 }
 
@@ -93,16 +86,12 @@ interface CurrencyNoMatchesProps {
   onClear: () => void;
 }
 
-// The Sheet board's top edge sits 100 below the screen's top
 const SHEET_TOP = 100;
 const CURRENCY_GROUPS = groupCurrenciesByLetter(CURRENCY_OPTIONS);
 
 const LETTER_HEADER_CLASS =
   "bg-card pb-space-1 pt-space-5 text-ink-500 text-micro";
 
-// NOTE - no token for body without its line height, falling back to body's
-// font and size: iOS draws single-line TextInput text low when lineHeight is
-// set ([[Learn_react-native_textinput-lineheight-ios]])
 const body = textStyle("body");
 const searchTextStyle = {
   fontFamily: body.fontFamily,
@@ -115,7 +104,6 @@ function CurrencySection(props: CurrencySectionProps) {
   const { label, rows, selectedCode, onSelect, onHeaderLayout } = props;
 
   return (
-    // The section starts with its header, so its y is the header's y in the list
     <View onLayout={(e) => onHeaderLayout?.(label, e.nativeEvent.layout.y)}>
       <Text accessibilityRole="header" className={LETTER_HEADER_CLASS}>
         {label}
@@ -137,7 +125,6 @@ function CurrencySearchField(props: CurrencySearchFieldProps) {
   const { query, onChangeQuery } = props;
 
   return (
-    // mt-space-1: the header leaves 8 under the 44 X, so the field sits 12 (space-3) below it
     <View className="mx-space-5 mt-space-1 h-space-12 flex-row items-center gap-space-2 rounded-md bg-ink-100 px-space-4">
       <Search size={20} strokeWidth={1.75} color={colors.ink[500]} />
       <BottomSheetTextInput
@@ -153,8 +140,6 @@ function CurrencySearchField(props: CurrencySearchFieldProps) {
         style={searchTextStyle}
       />
       {query.trim() !== "" && (
-        // NOTE - no token for the 44pt tap target, falling back to h-[44px] w-[44px]
-        // -mr-space-3 eats into the field's 16 padding, as the board's -12 margin does
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Clear search"
@@ -183,7 +168,6 @@ function CurrencyNoMatches(props: CurrencyNoMatchesProps) {
       <Text className="text-center text-ink-500 text-caption">
         Try a code like EUR, or a symbol like €.
       </Text>
-      {/* //NOTE - no token for the 44pt button height, falling back to h-[44px] */}
       <Pressable
         accessibilityRole="button"
         testID="currency-no-matches-clear"
@@ -223,7 +207,6 @@ function CurrencyResults(props: CurrencyResultsProps) {
   );
 }
 
-// Its own component so per-open state resets: the sheet unmounts its children while hidden
 function CurrencySheetContent(props: CurrencySheetContentProps) {
   const {
     selectedCode,
@@ -240,11 +223,8 @@ function CurrencySheetContent(props: CurrencySheetContentProps) {
   const headerYs = useRef(new Map<string, number>());
   const scrollY = useRef(0);
 
-  // A query of only spaces still shows the chips and letters, as on the board
   const searching = query.trim() !== "";
 
-  // An overlay, since stickyHeaderIndices can't reach the headers
-  // why: [[Debug_sheet-sticky-header-indices]]
   const updatePinnedLetter = () => {
     const headers = CURRENCY_GROUPS.flatMap(({ letter }) => {
       const y = headerYs.current.get(letter);
@@ -274,7 +254,6 @@ function CurrencySheetContent(props: CurrencySheetContentProps) {
         </Text>
       )}
 
-      {/* List, with the pinned letter placed against its top */}
       <View className="flex-1">
         <BottomSheetScrollView onScroll={handleScroll}>
           <View className="px-space-5">
@@ -322,7 +301,6 @@ function CurrencySheetContent(props: CurrencySheetContentProps) {
           </View>
         </BottomSheetScrollView>
 
-        {/* Pinned letter, drawn over the list; the in-flow header carries the role */}
         {!searching && pinnedLetter && (
           <View
             pointerEvents="none"

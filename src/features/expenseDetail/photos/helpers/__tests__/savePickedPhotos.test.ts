@@ -4,7 +4,6 @@ import { savePickedPhotos } from "../savePickedPhotos";
 
 type Deps = Parameters<typeof savePickedPhotos>[0]["deps"];
 
-// Every dep is a jest.fn so a test can read its calls; `over` swaps one in
 function makeDeps(over: Partial<{ [K in keyof Deps]: jest.Mock }> = {}) {
   let n = 0;
   return {

@@ -6,7 +6,6 @@ import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-// One family per font file, so the weight never depends on a file's own metadata
 const FONT_SOURCES = {
   "Fraunces-Regular": [require("@/assets/fonts/Fraunces_72pt-Regular.ttf")],
   "Fraunces-Medium": [require("@/assets/fonts/Fraunces_72pt-Medium.ttf")],
@@ -38,7 +37,6 @@ export function useShareInsightsImage(args: UseShareInsightsImageArgs) {
     };
   }, []);
 
-  // The guard lives in a ref-held closure, so the pending flag survives renders
   const latest = useRef({ fonts, happy, sleeping, tripId, buildModel });
   useEffect(() => {
     latest.current = { fonts, happy, sleeping, tripId, buildModel };
@@ -71,8 +69,6 @@ export function useShareInsightsImage(args: UseShareInsightsImageArgs) {
               return file.uri;
             },
             share: (uri) => {
-              // shareAsync settles only when the sheet closes, so the disc
-              // drops its spinner as the sheet opens; the guard stays pending
               setBuilding(false);
               return Sharing.shareAsync(uri, {
                 UTI: "public.png",

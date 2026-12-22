@@ -6,17 +6,15 @@ export interface DayTotal {
 }
 
 export interface DaySeries {
-  days: DayTotal[]; // spending days only, oldest first
+  days: DayTotal[];
   total: number;
-  average: number; // total / days.length
-  highlightDateId: string; // the biggest day, the earlier on a tie
+  average: number;
+  highlightDateId: string;
   firstDateId: string;
   lastDateId: string;
-  spanDays: number; // calendar days from firstDateId to lastDateId, both included
+  spanDays: number;
 }
 
-// Steps in local time from the Y/M/D parts, as parseDateId does, so a
-// daylight-saving change can't repeat or skip a day.
 function addDays(dateId: string, count: number): string {
   const [year, month, day] = dateId.split("-").map(Number);
   const date = new Date(year, month - 1, day + count);
@@ -33,7 +31,6 @@ function totalsByDate(expenses: Expense[]): Map<string, number> {
   return totals;
 }
 
-// Calendar days from first to last, both included
 function countSpanDays(first: string, last: string): number {
   let count = 1;
   for (let dateId = first; dateId < last; dateId = addDays(dateId, 1)) {
@@ -42,14 +39,12 @@ function countSpanDays(first: string, last: string): number {
   return count;
 }
 
-// The earlier day wins a tie, because days run oldest first
 function findBiggestDay(days: DayTotal[]): string {
   return days.reduce((biggest, day) =>
     day.total > biggest.total ? day : biggest,
   ).dateId;
 }
 
-// Only called with at least one expense. Date ids compare as strings.
 export function buildDaySeries({
   expenses,
 }: {

@@ -4,7 +4,6 @@ import { tabularNums } from "@/themes/typography";
 import { Plus } from "lucide-react-native";
 import { Text, View } from "react-native";
 
-// The expense as first saved. It never expands
 export default function CreatedRow(props: { row: CreatedHistoryRow }) {
   const { row } = props;
 
@@ -14,7 +13,6 @@ export default function CreatedRow(props: { row: CreatedHistoryRow }) {
       accessibilityLabel={row.accessibilityLabel}
       className="flex-row items-center gap-space-3 rounded-md bg-ink-50 p-space-3"
     >
-      {/* NOTE - no token for the 32pt circle, falling back to h-[32px] w-[32px] */}
       <View className="h-[32px] w-[32px] items-center justify-center rounded-pill bg-ink-100">
         <Plus size={16} strokeWidth={2} color={colors.ink[900]} />
       </View>

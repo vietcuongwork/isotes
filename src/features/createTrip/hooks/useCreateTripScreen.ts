@@ -14,8 +14,6 @@ import {
   createTripFormSchema,
 } from "../validation/createTripFormSchema";
 
-// codes is null until the one-shot read resolves; the screen mounts the form
-// only then, so useForm's default currency is right on its first render
 export function useCreateTripScreen() {
   const [codes, setCodes] = useState<string[] | null>(null);
 

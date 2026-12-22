@@ -9,8 +9,6 @@ export type InsertExpensePhotoResult =
   | { kind: "full" }
   | { kind: "not-found" };
 
-// Adds a photo at the next free position. The callback is synchronous so both
-// drivers run it between begin and commit
 export async function insertExpensePhoto(input: {
   id: string;
   expenseId: string;
@@ -44,7 +42,6 @@ export async function insertExpensePhoto(input: {
   });
 }
 
-// FROM is expense_photos, so a live query of this re-runs on photo writes only (ADR 0005)
 export function getPhotosByTripId(tripId: string) {
   return db
     .select({
@@ -63,8 +60,6 @@ export function getPhotosByTripId(tripId: string) {
 type RemoveExpensePhotoResult =
   { kind: "removed"; fileName: string } | { kind: "not-found" };
 
-// Deletes one photo row and closes up the positions to 0..n-2. The caller
-// deletes the file after this commits
 export async function removeExpensePhoto(
   id: string,
 ): Promise<RemoveExpensePhotoResult> {
@@ -99,7 +94,6 @@ export async function removeExpensePhoto(
   });
 }
 
-// Every file name any row names, for the launch sweep
 export async function getAllPhotoFileNames(): Promise<string[]> {
   const rows = await db
     .select({ fileName: expensePhotos.fileName })

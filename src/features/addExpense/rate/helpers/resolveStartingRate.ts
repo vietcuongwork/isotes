@@ -9,14 +9,12 @@ interface StartingRate {
   rateSource: RateSource;
 }
 
-// Frankfurter updates today's rate during the day (spec, step 1)
 const TODAY_RATE_MAX_AGE_MS = 60 * 60_000;
 
 function toRateInput(rate: number): string {
   return formatAmountInput(String(rate), RATE_MAX_DECIMALS);
 }
 
-// A past date's row never expires; today's is fresh under 60 minutes
 export function isCachedRateFresh(params: {
   cached: ExchangeRate | null;
   today: string;
@@ -28,17 +26,13 @@ export function isCachedRateFresh(params: {
   return now - cached.fetchedAt < TODAY_RATE_MAX_AGE_MS;
 }
 
-// The rate the draft starts from after a pick (spec, "Where the starting rate
-// comes from"): fresh, then newest cached, then the trip's last rate, then none
 export function resolveStartingRate(params: {
   now: number;
   today: string;
-  // the lookup date (getLookupDate)
   date: string;
   cached: ExchangeRate | null;
   newestCached: ExchangeRate | null;
   tripRate: number | null;
-  // null when a fresh cached row made the fetch unneeded
   fetched: FetchRateResult | null;
 }): StartingRate {
   const { now, today, date, cached, newestCached, tripRate, fetched } = params;
@@ -66,7 +60,6 @@ export function resolveStartingRate(params: {
   return { rateInput: "", rateSource: { kind: "none" } };
 }
 
-// Frankfurter answers a future date with its today, so the cache key caps it too
 export function getLookupDate(expenseDate: string, today: string): string {
   return expenseDate < today ? expenseDate : today;
 }
