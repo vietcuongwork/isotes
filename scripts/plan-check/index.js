@@ -1,14 +1,11 @@
-// pnpm plan:check [--autopilot] <planning-note.md>
+// pnpm plan:check <planning-note.md>
 // Checks the facts a planning note's code blocks rely on before the plan is approved:
 //   - every class name Tailwind (with this repo's config and theme) can't build, and every
 //     rem-based size (NativeWind's rem is 14 px, so `h-11` is not 44 pt; write `h-[44px]`)
 //   - every `@/` import whose file is missing and not named in the plan as a new file,
 //     and every named import the file doesn't export
 //   - every package import, with its installed version for the "Facts used" list
-// With --autopilot, also fails each task whose Verify line names something a headless run
-// can't do (computer use, Device Hub, a real iPhone, VoiceOver, Plannotator), and each task
-// whose code imports a package that isn't installed.
-// Exits 1 when a class, file or export is missing. Why: most review "context" deviations were
+// Exits 1 when a class, file, export or package is missing. Why: most review "context" deviations were
 // facts a plan's snippet assumed that the installed code would have shown.
 const fs = require("fs");
 const path = require("path");
@@ -18,17 +15,13 @@ const {
   inlineClassNames,
   imports,
   packageName,
-  verifyLines,
-  autopilotBlocks,
   deletedPaths,
 } = require("./extract");
 
 const root = process.cwd(); // pnpm runs scripts from the repo root
-const args = process.argv.slice(2);
-const autopilot = args.includes("--autopilot");
-const note = args.find((a) => a !== "--autopilot");
+const note = process.argv[2];
 if (!note) {
-  console.error("usage: pnpm plan:check [--autopilot] <planning-note.md>");
+  console.error("usage: pnpm plan:check <planning-note.md>");
   process.exit(2);
 }
 const markdown = fs.readFileSync(note, "utf8");
@@ -85,8 +78,6 @@ function resolveAlias(from) {
 }
 
 function checkImports(list) {
-  const pkg = require(path.join(root, "package.json"));
-  const deps = { ...pkg.dependencies, ...pkg.devDependencies };
   const seen = new Set();
   for (const { from, names } of list) {
     if (from.startsWith("@/")) {
@@ -123,41 +114,12 @@ function checkImports(list) {
       const manifest = path.join(root, "node_modules", name, "package.json");
       if (fs.existsSync(manifest))
         version = JSON.parse(fs.readFileSync(manifest, "utf8")).version;
-      if (!deps[name] && version === "not installed")
-        fail(`package missing: ${name}`);
+      if (version === "not installed")
+        fail(`package missing: ${name} (install it at plan approval)`);
       else
         console.log(
           `package ${name}@${version}: check every API the plan calls against this version's docs`,
         );
-    }
-  }
-}
-
-/** Fails what a headless run can't do, by task number. */
-function checkAutopilot() {
-  for (const { task, text } of verifyLines(markdown)) {
-    for (const term of autopilotBlocks(text))
-      fail(`T${task}: Verify needs ${term}, which a headless run can't do`);
-  }
-  const chunks = markdown.split(/^(?=- \[[ x]\] \*\*T\d+\b)/m);
-  for (const chunk of chunks) {
-    const task = chunk.match(/^- \[[ x]\] \*\*T(\d+)\b/)?.[1];
-    if (!task) continue;
-    const names = new Set();
-    for (const { from } of imports(codeBlocks(chunk).join("\n"))) {
-      if (from.startsWith("@/") || from.startsWith(".")) continue;
-      if (from.startsWith("node:")) continue;
-      const name = packageName(from);
-      if (names.has(name)) continue;
-      names.add(name);
-      try {
-        require.resolve(name, { paths: [root] });
-      } catch {
-        if (!fs.existsSync(path.join(root, "node_modules", name)))
-          fail(
-            `T${task}: package ${name} isn't installed (install it at plan approval)`,
-          );
-      }
     }
   }
 }
@@ -190,9 +152,6 @@ console.log(
 checkClasses(found.classes)
   .then(() => checkImports(found.imports))
   .then(() => checkDeletedPaths())
-  .then(() => {
-    if (autopilot) checkAutopilot();
-  })
   .then(() => {
     console.log(failed ? "plan:check found problems" : "plan:check ok");
     process.exit(failed ? 1 : 0);

@@ -39,7 +39,7 @@ export default function RootLayout() {
     useDatabaseMigrations();
   useStudio();
 
-  // [lifecycle] lines are permanent: .sim/cu.sh waits for "ready", and a
+  // [lifecycle] lines are permanent: verify-isotes/scripts/app.sh waits for "ready", and a
   // failed migration otherwise renders null with no log
   useEffect(() => {
     if (migrationError)
