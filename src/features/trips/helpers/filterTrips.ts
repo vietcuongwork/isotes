@@ -18,10 +18,6 @@ export interface TripListView {
   counts: Record<TripFilter, number>;
 }
 
-// A trip never opened sorts by when it was created
-const viewedAt = (card: TripCardData) =>
-  card.lastOpenedAt ?? card.trip.createdAt;
-
 // Each ties by id, so the order is stable
 const COMPARE_TRIPS: Record<
   TripSort,
@@ -34,6 +30,10 @@ const COMPARE_TRIPS: Record<
   oldest: (a, b) =>
     a.trip.createdAt - b.trip.createdAt || a.trip.id.localeCompare(b.trip.id),
 };
+
+// A trip never opened sorts by when it was created
+const viewedAt = (card: TripCardData) =>
+  card.lastOpenedAt ?? card.trip.createdAt;
 
 function getCardState(card: TripCardData) {
   return getTripCardState({
