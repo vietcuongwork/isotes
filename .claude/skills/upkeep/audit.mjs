@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Measures the isotes harness by when it loads, and checks it against budget.json.
-// Run from the repo root: node .claude/skills/harness-audit/audit.mjs [--tighten]
-// Exit 1 when a tier is over budget or a harness file names a repo path that doesn't exist.
+// Run from the repo root: node .claude/skills/upkeep/audit.mjs [--tighten] [--app-lines]
+// Exit 1 when a tier is over budget, a harness file names a repo path that doesn't exist,
+// the rules folder and CLAUDE.md's table differ, or isotes-core.md names code src no longer has.
 // --tighten lowers each budget to its measured size, so the budget only goes down.
 // Why the tiers: a rule without `paths:` frontmatter loads at launch, a scoped one when a
 // matching file is read or edited, and memory loads only MEMORY.md's first 200 lines
@@ -36,8 +37,8 @@ const rules = filesIn(path.join(root, ".claude/rules"), [".md"]);
 const memoryIndex = path.join(memoryDir, "MEMORY.md");
 const tiers = {
   always: [
-    path.join(root, "AGENTS.md"),
     path.join(root, "CLAUDE.md"),
+    path.join(root, ".claude/harness.md"),
     path.join(home, ".claude/CLAUDE.md"),
     ...rules.filter((f) => !isScoped(f)),
   ].filter(exists),
@@ -56,6 +57,23 @@ for (const [tier, files] of Object.entries(tiers)) {
 // Only the first 200 lines of the memory index load at launch
 if (exists(memoryIndex)) {
   size.always += countWords(read(memoryIndex).split("\n").slice(0, 200).join("\n"));
+}
+// --- lines in shared files that name this app or its stack. own.json lists the files that belong
+// to this repo; every other file under .claude is shared with other repos
+const claudeDir = path.join(root, ".claude");
+const own = JSON.parse(read(path.join(claudeDir, "own.json")));
+const appWord = new RegExp(`(?<!\\w)(${own.words.map((w) => (/\w$/.test(w) ? `${w}s?(?!\\w)` : w)).join("|")})`, "i");
+const isOwn = (f) => own.files.some((o) => (o.endsWith("/") ? f.startsWith(o) : f === o));
+const appLines = fs
+  .readdirSync(claudeDir, { recursive: true, withFileTypes: true })
+  .filter((d) => d.isFile() && !/\.DS_Store$|\.pyc$/.test(d.name))
+  .map((d) => path.relative(claudeDir, path.join(d.parentPath, d.name)))
+  .filter((f) => !isOwn(f))
+  .map((f) => [f, read(path.join(claudeDir, f)).split("\n").filter((l) => appWord.test(l)).length])
+  .filter(([, n]) => n > 0);
+size.appLines = appLines.reduce((sum, [, n]) => sum + n, 0);
+if (process.argv.includes("--app-lines")) {
+  for (const [f, n] of appLines.sort((a, b) => b[1] - a[1])) console.log(`app  ${n} line(s) in .claude/${f}`);
 }
 const scripts = [
   ...filesIn(path.join(root, ".claude/skills"), [".sh", ".mjs", ".js"]),
@@ -78,10 +96,66 @@ for (const tier of Object.keys(size)) {
 }
 console.log(`scripts    ${String(scripts.length).padStart(6)} files (no context cost)`);
 
-// --- long skills (a skill around 100 lines; split past that)
+// --- long skills (about 100 lines; the word limit catches lines that are whole paragraphs)
 for (const f of filesIn(path.join(root, ".claude/skills"), ["SKILL.md"])) {
   const lines = read(f).split("\n").length;
-  if (lines > 120) console.log(`long ${rel(f)} ${lines} lines`);
+  const words = countWords(read(f));
+  if (lines > 120 || words > 1500) console.log(`long ${rel(f)} ${lines} lines, ${words} words`);
+}
+
+// --- the rules folder holds exactly the files in CLAUDE.md's "Rules folder" table
+const section = read(path.join(root, "CLAUDE.md")).split(/^## /m).find((s) => s.startsWith("Rules folder"));
+const listed = [...(section ?? "").matchAll(/^\| `([\w-]+)` \|/gm)].map(([, n]) => `isotes-${n}.md`);
+const present = rules.map((f) => path.basename(f));
+for (const f of present.filter((f) => !listed.includes(f))) {
+  failed = true;
+  console.log(`rule .claude/rules/${f} has no row in CLAUDE.md "Rules folder"`);
+}
+for (const f of listed.filter((f) => !present.includes(f))) {
+  failed = true;
+  console.log(`rule CLAUDE.md "Rules folder" lists ${f}, which doesn't exist`);
+}
+
+// --- the folder map lists every folder in src, and no folder that's gone
+const mapFile = path.join(root, "documentation/structure.md");
+const SHARED = /^(components|hooks|helpers|screens|validation)$/;
+const srcFolders = (dir) =>
+  fs
+    .readdirSync(path.join(root, dir), { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .flatMap((d) => {
+      const p = `${dir}/${d.name}`;
+      // a route folder and sheet-keyboard are each one entry
+      if (p === "src/app" || p.endsWith("/sheet-keyboard")) return [p];
+      const own = d.name === "__tests__" || (SHARED.test(d.name) && dir !== "src") ? [] : [p];
+      return own.length ? [...own, ...srcFolders(p)] : [];
+    });
+if (exists(mapFile)) {
+  const mapped = [...read(mapFile).matchAll(/^\s*- `(src\/[^`]+?)\/?`/gm)].map(([, p]) => p);
+  const actual = srcFolders("src").filter((p) => p !== "src/features");
+  for (const p of actual.filter((p) => !mapped.includes(p))) {
+    failed = true;
+    console.log(`map  documentation/structure.md is missing ${p}/`);
+  }
+  for (const p of mapped.filter((p) => !actual.includes(p))) {
+    failed = true;
+    console.log(`map  documentation/structure.md lists ${p}/, which doesn't exist`);
+  }
+}
+
+// --- names in isotes-core.md's "Use" column still exist in src, tests aside
+const coreFile = path.join(root, ".claude/rules/isotes-core.md");
+const code = filesIn(path.join(root, "src"), [".ts", ".tsx", ".js"])
+  .filter((f) => !f.includes("__tests__"))
+  .map(read)
+  .join("\n");
+for (const row of exists(coreFile) ? read(coreFile).split("\n").filter((l) => l.startsWith("|")) : []) {
+  for (const [, name] of (row.split("|")[2] ?? "").matchAll(/`(\w*[a-z][A-Z]\w*)`/g)) {
+    if (!new RegExp(`\\b${name}\\b`).test(code)) {
+      failed = true;
+      console.log(`stale isotes-core.md names ${name}, which src no longer has`);
+    }
+  }
 }
 
 // --- dead paths: a backticked repo path that doesn't exist

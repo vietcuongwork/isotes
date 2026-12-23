@@ -1,6 +1,11 @@
+---
+name: verify-isotes/maestro-mcp
+description: Driving isotes through the Maestro MCP server, covering which tools to use, which ones prompt, and which never to call. Read only when the session drives with the MCP server instead of the CLI.
+---
+
 # Verify isotes: the Maestro MCP server
 
-Read when the session drives with the Maestro MCP server instead of the CLI. "One driver per session" in `SKILL.md` Drive still applies: MCP steps first, then CLI.
+"One driver per session" in `SKILL.md` Drive still applies: MCP steps first, then CLI.
 
 In an MCP session, also call MCP `list_devices`: the `SIM=` value from `scripts/sim-env.sh` should be `connected: true`. That only means booted; it answers even when the MCP driver is dead. A dead driver shows on the first `run` or `inspect_screen` as "Device became unreachable" → use the CLI for the rest of the session.
 

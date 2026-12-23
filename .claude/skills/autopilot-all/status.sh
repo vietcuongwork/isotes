@@ -11,9 +11,16 @@ if [ ! -f "$RUN/run.json" ]; then
   exit 1
 fi
 
-jq -r --arg last "$(tail -n 1 "$RUN/log" 2> /dev/null)" '
+# state running with no live driver: a shutdown, a flat battery or a force-kill ended it
+gone=""
+if [ "$(jq -r '.state' "$RUN/run.json")" = running ]; then
+  pid=$(jq -r '.pid // empty' "$RUN/run.json")
+  { [ -n "$pid" ] && kill -0 "$pid" 2> /dev/null; } || gone=" · driver gone, rerun from stage $(jq -r '.stage' "$RUN/run.json")"
+fi
+
+jq -r --arg last "$(tail -n 1 "$RUN/log" 2> /dev/null)" --arg gone "$gone" '
   (now - (.started | fromdateiso8601) | floor) as $s
   | (.stages | length) as $t
   | ((.stage - 1) | if . >= $t then $t - 1 else . end) as $i
-  | "stage \(.stage)/\($t) \(.stages[$i].name) · \(.state) · \($s / 60 | floor)m\($s % 60)s · \($last)"
+  | "stage \(.stage)/\($t) \(.stages[$i].name) · \(.state) · \($s / 60 | floor)m\($s % 60)s · \($last)\($gone)"
 ' "$RUN/run.json"

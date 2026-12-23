@@ -7,17 +7,17 @@
 # Flows with a Needs line are skipped unless --with-temp. why: an acceptance re-run once ran a
 # delay-dependent flow without its delay; its pass proved nothing and deleted a fixture person
 # ([[Feat_person-detail_implementation]] T24).
-# Usage: ctr.sh <slug> [--with-temp]
-# Prints one line per flow and writes the same lines to .sim/maestro/ctr-<slug>-<time>.txt.
+# Usage: rerun-checks.sh <slug> [--with-temp]
+# Prints one line per flow and writes the same lines to .sim/maestro/checks-<slug>-<time>.txt.
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 2
 here=.claude/skills/verify-isotes/scripts
 
-[ $# -ge 1 ] || { echo 'usage: ctr.sh <slug> [--with-temp]' >&2; exit 2; }
+[ $# -ge 1 ] || { echo 'usage: rerun-checks.sh <slug> [--with-temp]' >&2; exit 2; }
 dir=.sim/ctr/$1
 with_temp=${2:-}
-[ -d "$dir" ] || { echo "ctr.sh: no folder $dir" >&2; exit 2; }
-summary=.sim/maestro/ctr-$1-$(date +%m%d-%H%M%S).txt
+[ -d "$dir" ] || { echo "rerun-checks.sh: no folder $dir" >&2; exit 2; }
+summary=.sim/maestro/checks-$1-$(date +%m%d-%H%M%S).txt
 mkdir -p .sim/maestro
 
 say() { echo "$1" | tee -a "$summary"; }
@@ -43,7 +43,7 @@ for f in "$dir"/*.yaml; do
   needs=$(sed -n 's/^# Needs: //p' "$f" | head -1)
   [ -z "$needs" ] && continue
   if [[ ! "$needs" =~ ^[A-Za-z0-9._-]+\.patch$ ]] || [ ! -f "$dir/$needs" ]; then
-    say "BAD HEADER $(basename "$f"): '# Needs: $needs' is not one .patch file in $dir. Why: ctr.sh applies it with git apply. Fix: name the patch alone, and move notes to a plain '# ' line (a fixture goes on '# Fixture:')."
+    say "BAD HEADER $(basename "$f"): '# Needs: $needs' is not one .patch file in $dir. Why: rerun-checks.sh applies it with git apply. Fix: name the patch alone, and move notes to a plain '# ' line (a fixture goes on '# Fixture:')."
     bad=1
   fi
 done
@@ -86,4 +86,4 @@ for f in "$dir"/*.yaml; do
       { say "STOP: src differs after reversing $patch"; exit 3; }
   fi
 done
-echo "ctr.sh: summary → $summary"
+echo "rerun-checks.sh: summary → $summary"

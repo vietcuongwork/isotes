@@ -18,7 +18,6 @@ SKILLS="create-verification-skill correct unslop"
 EXPLICIT="
 .claude/rules/isotes-typescript.md=typescript-best-practices/SKILL.md
 documentation/typescript-patterns.md=typescript-best-practices/references/patterns.md
-.claude/rules/isotes-writing.md=unslop/SKILL.md
 "
 
 upstream_for() {
@@ -37,7 +36,7 @@ upstream_for() {
 
 default_files() {
   local pair skill
-  [[ -d $ROOT/.claude/principles ]] && (cd "$ROOT" && find .claude/principles -type f -name '*.md')
+  [[ -d $ROOT/.claude/principles ]] && (cd "$ROOT" && find .claude/principles -type f -name '*.md' ! -name README.md)
   for skill in $SKILLS; do
     [[ -d $ROOT/.claude/skills/$skill ]] && (cd "$ROOT" && find ".claude/skills/$skill" -type f ! -name '.*')
   done

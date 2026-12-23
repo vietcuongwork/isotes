@@ -10,6 +10,8 @@ cd "$(git rev-parse --show-toplevel)" || exit 2
 # Run folders are scratch (evidence is quoted in the vault), so a week is kept.
 # home/ is Maestro's Java home for tree reads and stays
 find .sim/maestro -mindepth 1 -maxdepth 1 -type d -mtime +7 ! -name home -exec rm -rf {} + 2>/dev/null
+# rerun-checks.sh writes its summaries here as files; same week. why: 24 had piled up since 2026-12-02
+find .sim/maestro -mindepth 1 -maxdepth 1 -type f -name '*.txt' -mtime +7 -delete 2>/dev/null
 
 BUNDLE=com.anonymous.isotes
 

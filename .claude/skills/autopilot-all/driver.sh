@@ -40,10 +40,13 @@ names() { # names <from> <to>: stage names from..to (1-based, inclusive), comma-
     '[.stages | to_entries[] | select(.key + 1 >= $a and .key + 1 <= $b) | .value.name] | if length == 0 then "none" else join(", ") end' "$J"
 }
 
-# hard_stop <reason>: keep commits, say what is and isn't done, exit
+# hard_stop <kind> <reason>: keep commits, say what is and isn't done, exit.
+# kind: harness (counts against the harness), environment (crash, API or network error),
+# or stage (the stage ended itself with stopped: <reason>; the reason says why)
 hard_stop() {
-  upd --arg r "$1" '.state="stopped" | .reason=$r | .stage_pid=null'
-  log "run end stopped: $1"
+  upd --arg k "$1" --arg r "$2" --arg t "$(date -u +%FT%TZ)" \
+    '.state="stopped" | .kind=$k | .reason=$r | .ended=$t | .stage_pid=null'
+  log "run end stopped ($1): $2"
   log "done: $(names 1 $((n - 1)))"
   log "not done: $(names "$n" "$total")"
   exit 1
@@ -68,6 +71,9 @@ cwd=$(jq -r '.cwd' "$J")
 worktree=$(jq -r '.worktree // ""' "$J")
 # commits land in the worktree for a worktree run, else in the main checkout
 repo="${worktree:-$cwd}"
+# the commit the run started from; a stopped run started again keeps the first one
+[ -n "$(jq -r '.base // empty' "$J")" ] ||
+  upd --arg b "$(git -C "$repo" rev-parse --short HEAD 2> /dev/null)" '.base=$b'
 
 n=$(jq -r '.stage' "$J")
 while [ "$n" -le "$total" ]; do
@@ -99,10 +105,14 @@ while [ "$n" -le "$total" ]; do
     res=$(jq -c 'select(.type=="result")' "$out" 2> /dev/null | tail -1)
 
     if [ -z "$res" ]; then
+      # a killed session sends no result, so its cost is unknown: record the attempt with cost
+      # null, and the run's total reads as a floor. It saved no totals, so a resume can't count it twice
+      upd --argjson n "$n" --arg name "$name" --argjson x "$CODE" \
+          '.history += [{stage:$n, name:$name, word:"killed", cost:null, secs:null, exit:$x}]'
       # killed or crashed: resume the same session once
       sid=$(jq -r 'select(.type=="system" and .subtype=="init") | .session_id' "$out" 2> /dev/null | head -1)
       if [ "$resumed" = 1 ] || [ -z "$sid" ]; then
-        hard_stop "stage $n $name: no result after resume"
+        hard_stop environment "stage $n $name: no result after resume"
       fi
       resumed=1
       attempt=$((attempt + 1))
@@ -129,7 +139,8 @@ while [ "$n" -le "$total" ]; do
     if grep -qiE "$LIMIT_PATTERN" <<< "$word"; then
       wait_secs=$(secs_until_reset "$word")
       if [ $((waited + wait_secs)) -gt "$RETRY_MAX" ]; then
-        upd --arg r "stage $n $name: rerun it" '.state="stopped (usage limit)" | .reason=$r | .stage_pid=null'
+        upd --arg r "stage $n $name: rerun it" --arg t "$(date -u +%FT%TZ)" \
+          '.state="stopped (usage limit)" | .kind="limit" | .reason=$r | .ended=$t | .stage_pid=null'
         log "run end stopped (usage limit): rerun stage $n $name"
         log "done: $(names 1 $((n - 1)))"
         log "not done: $(names "$n" "$total")"
@@ -145,9 +156,9 @@ while [ "$n" -le "$total" ]; do
       continue
     fi
     if [ "$(jq -r '.is_error // false' <<< "$res")" = true ]; then
-      hard_stop "stage $n $name: error result: $word"
+      hard_stop environment "stage $n $name: error result: $word"
     fi
-    hard_stop "stage $n $name: no stage word"
+    hard_stop harness "stage $n $name: no stage word"
   done
 
   case "$word" in
@@ -171,7 +182,7 @@ while [ "$n" -le "$total" ]; do
       task="${word#continue }"
       upd --arg t "$task" 'if .last_task == $t then .continues += 1 else .continues = 1 | .last_task = $t end'
       c=$(jq -r '.continues' "$J")
-      if [ "$c" -ge 3 ]; then hard_stop "continue x3 on $task"; fi
+      if [ "$c" -ge 3 ]; then hard_stop harness "continue x3 on $task"; fi
       log "stage $n $name continue $task ($c)"
       # the same stage again, in a fresh session
       ;;
@@ -180,18 +191,24 @@ while [ "$n" -le "$total" ]; do
       # code stage on the implement row of the model table (sonnet, medium)
       phase="${word#added }"
       at=$(jq -r '[.stages | to_entries[] | select(.value.name == "acceptance") | .key][0] // empty' "$J")
-      if [ -z "$at" ]; then hard_stop "stage $n $name added $phase but the run has no acceptance stage"; fi
-      upd --argjson at "$at" --arg p "$phase" \
-        '.slug as $s | .stages |= (.[:$at] + [{name:$p, prompt:("/autopilot " + $p + " " + $s + " (Feat_" + $s + "_planning)"), model:"sonnet", effort:"medium", code:true}] + .[$at:])'
+      if [ -z "$at" ]; then hard_stop harness "stage $n $name added $phase but the run has no acceptance stage"; fi
+      # AUTOPILOT_ALL_ADDED_STUB (dry runs only): the inserted stage runs this prompt on haiku, not /autopilot
+      if [ -n "${AUTOPILOT_ALL_ADDED_STUB:-}" ]; then
+        new=$(jq -n --arg p "$phase" --arg s "$AUTOPILOT_ALL_ADDED_STUB" '{name:$p, prompt:$s, model:"haiku", effort:"low", code:true}')
+      else
+        new=$(jq -n --arg p "$phase" --arg s "$(jq -r '.slug' "$J")" \
+          '{name:$p, prompt:("/autopilot " + $p + " " + $s + " (Feat_" + $s + "_planning)"), model:"sonnet", effort:"medium", code:true}')
+      fi
+      upd --argjson at "$at" --argjson new "$new" '.stages |= (.[:$at] + [$new] + .[$at:])'
       total=$(jq '.stages | length' "$J")
       log "stage $n $name added phase $phase before acceptance"
       upd '.continues=0 | .last_task=null'
       n=$((n + 1))
       upd --argjson n "$n" '.stage=$n'
       ;;
-    stopped:\ *) hard_stop "${word#stopped: }" ;;
+    stopped:\ *) hard_stop stage "${word#stopped: }" ;;
   esac
 done
 
-upd '.state="done"'
+upd --arg t "$(date -u +%FT%TZ)" '.state="done" | .ended=$t'
 log "run end done"

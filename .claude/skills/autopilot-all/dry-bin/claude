@@ -1,0 +1,6 @@
+#!/bin/bash
+# A stand-in for claude in the limit-forever and error-result dry runs: replies with the current
+# stage's `fake` text from run.json, with no model call. A model refuses to claim a limit it didn't hit.
+jq -nc '{type: "system", subtype: "init", session_id: "fake"}'
+jq -c '.stages[.stage - 1].fake | {type: "result", result: .text, is_error: .error, total_cost_usd: 0, duration_ms: 1000}' \
+  "$AUTOPILOT_ALL_RUN/run.json"

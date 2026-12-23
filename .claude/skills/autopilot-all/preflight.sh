@@ -8,7 +8,7 @@ set -u
 SLUG="${1:?usage: preflight.sh <slug> <note-path>}"
 NOTE="${2:?usage: preflight.sh <slug> <note-path>}"
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
-HISTORY="${AUTOPILOT_ALL_HISTORY:-$HOME/.plannotator/history/isotes}"
+HISTORY="${AUTOPILOT_ALL_HISTORY:-$HOME/.plannotator/history/$(basename "$ROOT")}"
 RUNS="${AUTOPILOT_ALL_RUNS:-$ROOT/.sim/autopilot-all}"
 
 refused=0
@@ -19,11 +19,20 @@ if ! ls -d "$HISTORY"/annotate-feat-"$SLUG"-planning-md-*/ > /dev/null 2>&1; the
   refuse "no approved copy of the planning note for $SLUG (no annotate-feat-$SLUG-planning-md-* folder in $HISTORY)"
 fi
 
-# 2. the plan has nothing a headless run can't do
-out=$(cd "$ROOT" && pnpm plan:check --autopilot "$NOTE" 2>&1)
-if ! grep -q '^plan:check ok$' <<< "$out"; then
-  refuse "pnpm plan:check --autopilot did not print plan:check ok: $(grep -E '^T[0-9]+:' <<< "$out" | head -3 | tr '\n' ';')"
+# 2. the plan has nothing a headless run can't do, and its facts hold
+if ! out=$(node "$ROOT/.claude/skills/autopilot-all/headless-check.cjs" "$NOTE" 2>&1); then
+  refuse "$(tr '\n' ';' <<< "$out")"
 fi
+value() { (cd "$ROOT" && .claude/skills/autopilot/scripts/repo-value.sh "$1"); }
+# the row reads `<command> <note>`; a repo without the row has no plan check
+if check=$(value "Plan check"); then
+  check="${check%% <note>*}"
+  # $check is split into words on purpose: it is a command with its arguments
+  (cd "$ROOT" && $check "$NOTE") > /dev/null 2>&1 ||
+    refuse "the plan check failed: run $check on the planning note to see why"
+fi
+value "Commit paths" > /dev/null ||
+  refuse "CLAUDE.md \"This repo\" has no Commit paths row, so a phase can't commit"
 
 # 3. no run for this slug is still going (a stale running state with a dead pid is not a run)
 J="$RUNS/$SLUG/run.json"
