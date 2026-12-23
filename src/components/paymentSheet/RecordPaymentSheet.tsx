@@ -10,7 +10,7 @@ import {
 import { PaymentMethod, PaymentSheetMode } from "@/types/TPayment";
 import { PAYMENT_METHODS } from "@/domain/paymentMethods";
 import { MemberNet } from "@/domain/tripBalance";
-import PaymentDateSheet from "@/components/paymentSheet/PaymentDateSheet";
+import DateSheet from "@/components/date/DateSheet";
 import {
   getSheetTitle,
   RecordPaymentResult,
@@ -505,7 +505,7 @@ function RecordPaymentContent(props: {
       )}
 
       {/* Child sheet: a sibling of the scroll view, not inside its content */}
-      <PaymentDateSheet
+      <DateSheet
         visible={isDateOpen}
         date={date}
         onSelect={setDate}
