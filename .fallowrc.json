@@ -2,7 +2,6 @@
   "$schema": "./node_modules/fallow/schema.json",
   "ignorePatterns": [".claude/**"],
   "baselines": {
-    "deadCode": "fallow-baselines/dead-code.json",
     "health": "fallow-baselines/health.json",
     "dupes": "fallow-baselines/duplication.json"
   },
