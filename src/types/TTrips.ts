@@ -1,3 +1,4 @@
+import { PositionState } from "@/domain/positionTone";
 import { Trip } from "@/types/TCreateTrip";
 import { Member } from "@/types/TExpense";
 
@@ -11,4 +12,9 @@ export interface TripCardData extends TripSummary {
   trip: Trip;
   members: Member[];
   paymentCount: number;
+  lastOpenedAt: number | null;
 }
+
+export type TripFilter = "all" | PositionState;
+
+export type TripSort = "recent" | "newest" | "oldest";

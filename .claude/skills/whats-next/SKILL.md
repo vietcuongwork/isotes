@@ -5,7 +5,7 @@ description: Recommend what isotes works on next, what can run alongside it, and
 
 # What's next
 
-You are the lead proposing the next iteration: one feature to tackle, one that can run alongside it, and what blocks the rest. The user decides. Budget: about 35K tokens. Obsidian MCP paths start at the vault root (`Tasks_backlog.md`); filesystem reads use `/Users/admin/repository/vault/isotes/`.
+You are the lead proposing the next iteration: one feature to tackle, one that can run alongside it, and what blocks the rest. The user decides. Budget: about 35K tokens. Obsidian MCP paths start at the vault root (`Tasks_backlog.md`); filesystem reads use `<vault>/`.
 
 The only write is step 1's format fix. Every other change is a line you print for the user to apply.
 
@@ -20,7 +20,7 @@ Done when both greps print nothing.
 - **Features.** `read_multiple_notes` with `includeContent: false` on every `Feat_*_spec.md` and `Fix_*.md`, 10 per call. Keep `status` draft or in-progress. Record `blocked_by`, `design`, `schema`, `size`, `kind`, `waiting_until`, `next` and the `screen/` and `area/` tags.
 - **In progress.** For each in-progress item, `get_notes_info` on its working note (implementation, else planning, else spec): 7 or more days idle with no future `waiting_until` is **stale**. Then `grep -n -A12 '^## Open checks'` on its implementation note (keep items due today or earlier, or undated) and `grep -n -A15 '^## Out of scope, flagged'` on its planning note (keep items not done).
 - **Backlog.** `grep -n '^## ' Tasks_backlog.md`, then `sed -n` Critical, Bug and Workflow. Keep open Critical and Bug lines, and Workflow lines whose date or trigger has passed. For Polish, Enhancement and Refactor, count open lines per `screen/` and `area/` tag only. A tag is **orphaned** when it has open lines in those sections and no draft or in-progress spec carries it, so no coming feature will edit that screen and pick them up.
-- **Sources.** `PRD.md` section 3 (the v1 goal) and section 6 (the scope table). For each v1 row, find its spec by subject. Compare the row's Design cell with the spec's `design` and with the screen's row in `Ref_claude-design` → Screen map (`grep -n`).
+- **Sources.** `PRD.md` section 3 (the v1 goal) and section 6 (the scope table). For each v1 row, find its spec by subject. Compare the row's Design cell with the spec's `design` and with the screen's canvas row in `CANVASES.md` (`grep -n`).
 
 Done when every draft or in-progress spec has its fields recorded, and every PRD v1 row is matched to a spec or listed as **unsplit**.
 
@@ -37,7 +37,7 @@ Pick **one alongside**: a ready spec or bug that shares no `screen/` or `area/` 
 
 **Bug batches.** Group the open Critical and Bug lines into batches, each fixed on its own `bugfix/{batch-slug}` branch and merged with `--no-ff`:
 - A batch is lines that share a `screen/` or `area/` tag, or lines the backlog says to fix together.
-- At most one line per batch looks like a Big bug: it names a shared file, 3 or more files, or a choice between approaches (CLAUDE.md "Issue Scoping").
+- At most one line per batch looks like a Big bug: it names a shared file, 3 or more files, or a choice between approaches (bug playbook Step 2, `.claude/playbooks/bug.md`).
 - A batch shares no tag with the feature in progress on `main`. A line that would clash waits until that feature merges.
 - The batch with a Critical is the rule 1 pick. Otherwise the batch closest to the v1 goal, by rule 3's test, can be the one alongside.
 
@@ -53,7 +53,7 @@ At most 25 lines, in this shape:
     **Other batches:** {one line each: slug, line count, shared tag}
     **Bugs held back:** {lines that clash with the feature on main, with the shared tag}
     **Needs you:**
-    - design: {spec}: {the board or frame to draw, from Ref_claude-design}
+    - design: {spec}: {the board to draw, from `CANVASES.md`}
     - decision: {spec}: {the open question from its Notes}
     **Waiting:** {each workflow feature with its waiting_until and next}
     **Runner-up:** [[…]]: {why it lost}

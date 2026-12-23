@@ -1,9 +1,10 @@
+import SkeletonBone from "@/components/skeleton/SkeletonBone";
 import { colors } from "@/themes/color";
 import { Share } from "lucide-react-native";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 
 interface InsightsHeaderProps {
-  subtitle: string;
+  subtitle: string | null;
   share: { onPress: () => void; building: boolean } | null;
 }
 
@@ -16,7 +17,13 @@ export default function InsightsHeader(props: InsightsHeaderProps) {
         <Text accessibilityRole="header" className="text-ink-900 text-display">
           Where it <Text className="text-ink-400">went</Text>
         </Text>
-        <Text className="text-ink-500 text-caption">{subtitle}</Text>
+        {subtitle === null ? (
+          <View className="h-[20px] justify-center">
+            <SkeletonBone className="h-[12px] w-[216px]" />
+          </View>
+        ) : (
+          <Text className="text-ink-500 text-caption">{subtitle}</Text>
+        )}
       </View>
       {share && (
         <Pressable

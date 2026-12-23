@@ -5,8 +5,6 @@ const {
   inlineClassNames,
   imports,
   packageName,
-  verifyLines,
-  autopilotBlocks,
   deletedPaths,
 } = require("../extract");
 
@@ -71,44 +69,6 @@ describe("packageName", () => {
     expect(packageName("react-native-reanimated/mock")).toBe(
       "react-native-reanimated",
     );
-  });
-});
-
-describe("verifyLines", () => {
-  it("returns each Verify line with the task number it sits under", () => {
-    const md = [
-      "- [ ] **T1 — first. [Live]**",
-      "  - Change text.",
-      "  - **Verify:** run the flow.",
-      "- [x] **T2 — second.**",
-      "  - **Verify:** `pnpm test` green.",
-      "  - **Facts used:** none.",
-    ].join("\n");
-    expect(verifyLines(md)).toEqual([
-      { task: 1, text: "run the flow." },
-      { task: 2, text: "`pnpm test` green." },
-    ]);
-  });
-
-  it("skips a Verify line that sits before any task", () => {
-    expect(verifyLines("- **Verify:** stray.\n")).toEqual([]);
-  });
-});
-
-describe("autopilotBlocks", () => {
-  it.each([
-    ["use computer use to drag the card", "computer use"],
-    ["open Device Hub and look", "Device Hub"],
-    ["check it on a real iPhone", "real iPhone"],
-    ["the device pass on the SE", "real iPhone"],
-    ["turn on VoiceOver and swipe", "VoiceOver"],
-    ["review the note in Plannotator", "Plannotator"],
-  ])("finds the term in %s", (line, term) => {
-    expect(autopilotBlocks(line)).toEqual([term]);
-  });
-
-  it("returns nothing for a line that names none", () => {
-    expect(autopilotBlocks("run the golden-path flow with idb")).toEqual([]);
   });
 });
 

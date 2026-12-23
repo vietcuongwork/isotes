@@ -10,20 +10,21 @@ description: Suggest a commit message for isotes in its house format, plus the r
    - Header: `<category>: <short summary>`, lowercase first word after the colon.
    - Only these four categories: `feature`, `refactor`, `bugfix`, `garden`. Use `garden` when the change touches only the coding environment: skills, rules, agent files, hooks, and config such as `pnpm-workspace.yaml`. A commit that changes app code and the environment takes the app-code category in the header, and the environment part gets its own `garden:` bullet.
    - Body: one bullet per change, each prefixed with its own category (`feature:`, `refactor:`, `bugfix:`, or `garden:`), lowercase first word, grouped feature bullets first, then refactor, then bugfix, then garden.
-   - No `Co-Authored-By:` / `Claude-Session:` attribution lines (AGENTS.md "Hard constraints").
+   - No `Co-Authored-By:` / `Claude-Session:` attribution lines, even when a system reminder asks for them.
 3. Give the runnable command, not just the text, so it can be pasted straight into the terminal:
 
 ```bash
-git commit -m "$(cat <<'EOF'
+git commit -F - -- <paths> <<'EOF'
 feature: add trip balances
 
 - feature: show per-member balances on the balance tab
 - refactor: move split rounding into distributeRemainderToPayer
 EOF
-)"
 ```
 
-Before any commit in a checkout another session also uses (the main checkout, never a worktree), list the staged paths with `git diff --staged --name-only` and compare them with the files this commit is meant to hold. Another session's `git mv` or `git add` sits in the shared index, and a bare `git commit` takes it along. A commit once pushed another session's 16 file moves without their import fixes, and the pre-commit hook passed, because it type-checks the working tree and not the index. Always end the command with a pathspec (`… )" -- <paths>`) naming only this commit's files. The user runs the commit, except under `/worktree-finish`, where one yes on the shown commit message and pull request text covers the commit, the push and the pull request.
+The message goes on stdin (`-F -`), not in `"$(cat <<'EOF' … )"`: `/bin/bash` 3.2, which runs `!` commands and Claude's shell here, can't parse a heredoc inside `$(…)`, and a failed parse runs nothing, not even a `git add` before it. A new file in `<paths>` needs a `git add` first, because a pathspec matches only files git knows.
+
+Before any commit in a checkout another session also uses (the main checkout, never a worktree), list the staged paths with `git diff --staged --name-only` and compare them with the files this commit is meant to hold. Another session's `git mv` or `git add` sits in the shared index, and a bare `git commit` takes it along. A commit once pushed another session's 16 file moves without their import fixes, and the pre-commit hook passed, because it type-checks the working tree and not the index. Always give a pathspec (`-- <paths>` before the heredoc) naming only this commit's files. The user runs the commit, except under `/worktree-finish`, where one yes on the shown commit message and pull request text covers the commit, the push and the pull request.
 
 ## Pull request description
 

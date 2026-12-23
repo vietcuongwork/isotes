@@ -56,6 +56,7 @@ example
 /PRODUCT.md
 /PRD.md
 /DESIGN.md
+/CANVASES.md
 /.impeccable/
 
 # simulator debug output: metro.log, cu.sh log helper (private; findings go to the vault)
@@ -63,3 +64,4 @@ example
 
 .vscode/*
 /documentation
+/notes

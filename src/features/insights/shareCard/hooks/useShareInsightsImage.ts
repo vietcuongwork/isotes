@@ -3,8 +3,9 @@ import { type ShareCardModel } from "@/features/insights/shareCard/helpers/build
 import { drawShareCard } from "@/features/insights/shareCard/helpers/drawShareCard";
 import { useFonts, useImage } from "@shopify/react-native-skia";
 import { File, Paths } from "expo-file-system";
+import { useFocusEffect } from "expo-router";
 import * as Sharing from "expo-sharing";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 const FONT_SOURCES = {
   "Fraunces-Regular": [require("@/assets/fonts/Fraunces_72pt-Regular.ttf")],
@@ -29,11 +30,22 @@ export function useShareInsightsImage(args: UseShareInsightsImageArgs) {
   const [building, setBuilding] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  const cancelled = useRef(false);
+  const currentAttempt = useRef({ cancelled: false });
+  const unmounted = useRef(false);
+
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        currentAttempt.current.cancelled = true;
+      },
+      [],
+    ),
+  );
   useEffect(() => {
-    cancelled.current = false;
+    unmounted.current = false;
     return () => {
-      cancelled.current = true;
+      unmounted.current = true;
+      currentAttempt.current.cancelled = true;
     };
   }, []);
 
@@ -42,57 +54,57 @@ export function useShareInsightsImage(args: UseShareInsightsImageArgs) {
     latest.current = { fonts, happy, sleeping, tripId, buildModel };
   });
 
-  const share = useMemo(
-    () =>
-      guardInFlight(async () => {
-        setBuilding(true);
-        try {
-          const result = await shareImage({
-            render: async () => {
-              const current = latest.current;
-              if (!current.fonts || !current.happy || !current.sleeping) {
-                throw new Error("share assets are not ready");
-              }
-              return drawShareCard({
-                fonts: current.fonts,
-                ravens: { happy: current.happy, sleeping: current.sleeping },
-                model: current.buildModel(),
-              });
-            },
-            write: async (bytes) => {
-              const file = new File(
-                Paths.cache,
-                `insights-${latest.current.tripId}.png`,
-              );
-              file.create({ overwrite: true });
-              file.write(bytes);
-              return file.uri;
-            },
-            share: (uri) => {
-              setBuilding(false);
-              return Sharing.shareAsync(uri, {
-                UTI: "public.png",
-                mimeType: "image/png",
-              });
-            },
-            isCancelled: () => cancelled.current,
-          });
-          if (result === "failed" && !cancelled.current) setFailed(true);
-          return result;
-        } finally {
-          if (!cancelled.current) setBuilding(false);
-        }
-      }),
-    [],
-  );
+  const guarded = useRef<(() => Promise<unknown>) | null>(null);
+  const runShare = () => {
+    guarded.current ??= guardInFlight(async () => {
+      const attempt = { cancelled: false };
+      currentAttempt.current = attempt;
+      setBuilding(true);
+      try {
+        const result = await shareImage({
+          render: async () => {
+            const current = latest.current;
+            if (!current.fonts || !current.happy || !current.sleeping) {
+              throw new Error("share assets are not ready");
+            }
+            return drawShareCard({
+              fonts: current.fonts,
+              ravens: { happy: current.happy, sleeping: current.sleeping },
+              model: current.buildModel(),
+            });
+          },
+          write: async (bytes) => {
+            const file = new File(
+              Paths.cache,
+              `insights-${latest.current.tripId}.png`,
+            );
+            file.create({ overwrite: true });
+            file.write(bytes);
+            return file.uri;
+          },
+          share: (uri) => {
+            setBuilding(false);
+            return Sharing.shareAsync(uri, {
+              UTI: "public.png",
+              mimeType: "image/png",
+            });
+          },
+          isCancelled: () => attempt.cancelled,
+        });
+        if (result === "failed" && !attempt.cancelled) setFailed(true);
+        return result;
+      } finally {
+        if (!unmounted.current) setBuilding(false);
+      }
+    });
+    void guarded.current();
+  };
 
   return {
     ready: Boolean(fonts && happy && sleeping),
     building,
     failed,
-    share: () => {
-      void share();
-    },
+    share: runShare,
     dismissFailure: () => setFailed(false),
   };
 }

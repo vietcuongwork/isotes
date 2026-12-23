@@ -4,7 +4,6 @@ import {
 } from "@/db/expenses";
 import { pickDraft, useExpenseSheetStore } from "@/stores/useExpenseSheetStore";
 import { useShallow } from "zustand/shallow";
-import { toDateId } from "@marceloterreiro/flash-calendar";
 import { useMemo, useRef, useState } from "react";
 import { getDraftFromExpense } from "@/domain/expenseDraft";
 import { getExpenseTitle } from "@/domain/expenseTitle";
@@ -15,8 +14,6 @@ import {
   getSaveValues,
   validateExpenseSheet,
 } from "@/features/addExpense/helpers/expenseSheetHelpers";
-
-const today = toDateId(new Date());
 
 export type AmountError = "amount" | "rate" | "loading" | null;
 
@@ -131,7 +128,6 @@ export default function useAddExpenseBottomSheet(
   };
 
   return {
-    today,
     isActivityPickerOpen,
     setActivityPickerOpen,
     handleSubmit,

@@ -1,5 +1,5 @@
 import Avatar from "@/components/Avatar";
-import { TripCardState } from "@/domain/tripBalance";
+import { POSITION_TONE, PositionState } from "@/domain/positionTone";
 import {
   formatPersonSummary,
   PersonSummary,
@@ -31,9 +31,9 @@ interface PersonRowProps {
   onRemove: () => void;
 }
 
-const TONE_TEXT: Record<Exclude<TripCardState, "empty">, string> = {
-  get: "text-get-600",
-  owe: "text-owe-600",
+const TONE_TEXT: Record<PositionState, string> = {
+  get: POSITION_TONE.get.text,
+  owe: POSITION_TONE.owe.text,
   square: "text-ink-500",
 };
 

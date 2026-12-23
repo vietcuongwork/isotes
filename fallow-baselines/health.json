@@ -178,9 +178,6 @@
       }
     },
     "src/features/insights/screens/InsightsScreen.tsx": {
-      "complexity_critical": {
-        "count": 1
-      },
       "crap_critical": {
         "count": 1
       }
@@ -216,13 +213,23 @@
         "count": 1
       }
     },
+    "src/features/trips/components/TripDrawer.tsx": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "src/features/trips/components/TripFilterMenu.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
     "src/features/trips/components/TripSwitcherItem.tsx": {
       "crap_moderate": {
         "count": 1
       }
     },
     "src/features/trips/screens/TripsScreen.tsx": {
-      "crap_high": {
+      "crap_critical": {
         "count": 1
       }
     }
@@ -426,7 +433,7 @@
         "count": 1
       }
     },
-    "src/features/expenses/components/TripSummaryTiles.tsx\u0000getPositionLabel": {
+    "src/features/expenses/components/TripSummaryTiles.tsx\u0000TripSummaryTiles": {
       "crap_moderate": {
         "count": 1
       }
@@ -452,9 +459,6 @@
       }
     },
     "src/features/insights/screens/InsightsScreen.tsx\u0000InsightsScreen": {
-      "complexity_critical": {
-        "count": 1
-      },
       "crap_critical": {
         "count": 1
       }
@@ -494,32 +498,43 @@
         "count": 1
       }
     },
+    "src/features/trips/components/TripDrawer.tsx\u0000TripDrawer": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "src/features/trips/components/TripFilterMenu.tsx\u0000MenuRow": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
     "src/features/trips/components/TripSwitcherItem.tsx\u0000TripSwitcherItem": {
       "crap_moderate": {
         "count": 1
       }
     },
     "src/features/trips/screens/TripsScreen.tsx\u0000TripsScreen": {
-      "crap_high": {
+      "crap_critical": {
         "count": 1
       }
     }
   },
   "runtime_coverage_findings": [],
   "target_keys": [
+    "src/features/trips/helpers/tripsHelpers.ts:hidden coupling",
     "src/features/expenseDetail/helpers/expenseDetailHelpers.ts:hidden coupling",
     "src/features/expenseDetail/hooks/useExpenseDetailScreen.ts:hidden coupling",
     "src/domain/expenseDraft.ts:high impact",
     "src/domain/transforms.ts:hidden coupling",
     "src/utils/utils.ts:high impact",
     "src/features/expenseDetail/screens/ExpenseDetailScreen.tsx:hidden coupling",
-    "src/features/trips/helpers/tripsHelpers.ts:hidden coupling",
     "src/domain/activityShares.ts:high impact",
     "src/domain/addPersonHelpers.ts:high impact",
     "src/features/expenseDetail/components/ExpenseDetailPage.tsx:hidden coupling",
     "src/components/sheet-keyboard/keyboard/numberPadLogic.ts:high impact",
-    "src/db/schema.ts:hidden coupling",
-    "src/features/trips/components/TripCard.tsx:hidden coupling"
+    "src/features/trips/hooks/useTripFilter.ts:high impact",
+    "src/features/trips/components/TripCard.tsx:hidden coupling",
+    "src/db/schema.ts:hidden coupling"
   ],
   "file_lines_categories": true
 }

@@ -22,6 +22,15 @@ export const trips = sqliteTable("trips", {
 export type TripRow = typeof trips.$inferSelect;
 export type NewTrip = typeof trips.$inferInsert;
 
+export const tripVisits = sqliteTable("trip_visits", {
+  tripId: text("trip_id")
+    .primaryKey()
+    .references(() => trips.id),
+  lastOpenedAt: integer("last_opened_at").notNull(),
+});
+
+export type TripVisitRow = typeof tripVisits.$inferSelect;
+
 export const MEMBERS_TRIP_NAME_INDEX = "members_trip_name_unique";
 
 export const members = sqliteTable(

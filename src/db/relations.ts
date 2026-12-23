@@ -6,12 +6,17 @@ import {
   members,
   payments,
   trips,
+  tripVisits,
 } from "./schema";
 
-export const tripsRelations = relations(trips, ({ many }) => ({
+export const tripsRelations = relations(trips, ({ one, many }) => ({
   members: many(members),
   expenses: many(expenses),
   payments: many(payments),
+  visit: one(tripVisits, {
+    fields: [trips.id],
+    references: [tripVisits.tripId],
+  }),
 }));
 
 export const paymentsRelations = relations(payments, ({ one }) => ({

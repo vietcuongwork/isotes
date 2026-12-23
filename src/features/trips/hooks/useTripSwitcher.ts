@@ -1,20 +1,14 @@
 import { getTripsWithRelations } from "@/db/trips";
 import { transformTripWithRelationsRow } from "@/domain/transforms";
+import { filterTrips } from "@/features/trips/helpers/filterTrips";
 import { getTripCardData } from "@/features/trips/helpers/tripsHelpers";
+import { useTripFilter } from "@/features/trips/hooks/useTripFilter";
 import { TripCardData } from "@/types/TTrips";
 import { useEffect, useState } from "react";
 
-function moveTripToTop(trips: TripCardData[], tripId: string): TripCardData[] {
-  const current = trips.filter((data) => data.trip.id === tripId);
-  const others = trips.filter((data) => data.trip.id !== tripId);
-  return [...current, ...others];
-}
-
-export function useTripSwitcher(
-  isOpen: boolean,
-  currentTripId: string,
-): TripCardData[] {
-  const [trips, setTrips] = useState<TripCardData[]>([]);
+export function useTripSwitcher(isOpen: boolean, currentTripId: string) {
+  const [cards, setCards] = useState<TripCardData[] | null>(null);
+  const { filter, sort, setFilter, setSort } = useTripFilter();
 
   useEffect(() => {
     if (!isOpen) return;
@@ -22,10 +16,9 @@ export function useTripSwitcher(
     let isCancelled = false;
     getTripsWithRelations().then((rows) => {
       if (isCancelled) return;
-      const cards = rows.map((row) =>
-        getTripCardData(transformTripWithRelationsRow(row)),
+      setCards(
+        rows.map((row) => getTripCardData(transformTripWithRelationsRow(row))),
       );
-      setTrips(moveTripToTop(cards, currentTripId));
     });
 
     return () => {
@@ -33,5 +26,15 @@ export function useTripSwitcher(
     };
   }, [isOpen, currentTripId]);
 
-  return trips;
+  const view = cards
+    ? filterTrips({
+        cards,
+        query: "",
+        filter,
+        sort,
+        pinnedTripId: currentTripId,
+      })
+    : undefined;
+
+  return { view, filter, sort, setFilter, setSort };
 }

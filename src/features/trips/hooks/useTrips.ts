@@ -1,9 +1,8 @@
 import { getTripsWithRelations } from "@/db/trips";
 import { transformTripWithRelationsRow } from "@/domain/transforms";
-import {
-  getTripCardData,
-  matchesTripSearch,
-} from "@/features/trips/helpers/tripsHelpers";
+import { filterTrips } from "@/features/trips/helpers/filterTrips";
+import { getTripCardData } from "@/features/trips/helpers/tripsHelpers";
+import { useTripFilter } from "@/features/trips/hooks/useTripFilter";
 import { TripCardData } from "@/types/TTrips";
 import { useFocusEffect, useIsFocused, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -11,15 +10,16 @@ import { TextInput } from "react-native";
 
 export function useTrips() {
   const [trips, setTrips] = useState<TripCardData[] | null>(null);
+  const { filter, sort, setFilter, setSort } = useTripFilter();
 
   const router = useRouter();
 
   const isFocused = useIsFocused();
   const [query, setQuery] = useState("");
   const searchRef = useRef<TextInput>(null);
-  const listedTrips = trips?.filter((data) =>
-    matchesTripSearch(data.trip.name, query),
-  );
+  const view = trips
+    ? filterTrips({ cards: trips, query, filter, sort })
+    : undefined;
   const hasNoTrips = trips?.length === 0;
 
   useEffect(() => {
@@ -43,7 +43,11 @@ export function useTrips() {
     query,
     setQuery,
     searchRef,
-    listedTrips,
+    view,
     hasNoTrips,
+    filter,
+    sort,
+    setFilter,
+    setSort,
   };
 }

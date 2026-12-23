@@ -4,6 +4,8 @@ import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import fs from "node:fs";
 import path from "node:path";
 
+import * as relations from "../relations";
+import * as schema from "../schema";
 import { expensePhotos, members, trips } from "../schema";
 import { uniqueViolationTarget } from "../sqliteErrors";
 
@@ -187,5 +189,46 @@ describe("expense_photos", () => {
     ).toContainEqual(
       expect.objectContaining({ name: "expense_photos_expense_id_idx" }),
     );
+  });
+});
+
+describe("trip_visits migration", () => {
+  it("adds an empty trip_visits table and keeps every existing trip", () => {
+    const sqlite = new Database(":memory:");
+    for (let i = 0; i <= 8; i++) {
+      for (const statement of migrationSql(`000${i}`)) sqlite.exec(statement);
+    }
+    sqlite.exec(
+      "INSERT INTO trips (id, name, currency_code) VALUES ('t1', 'Trip', 'JPY')",
+    );
+
+    for (const statement of migrationSql("0009")) sqlite.exec(statement);
+
+    const count = (table: string) =>
+      sqlite.prepare(`SELECT count(*) AS n FROM ${table}`).get();
+    expect(count("trips")).toEqual({ n: 1 });
+    expect(count("trip_visits")).toEqual({ n: 0 });
+  });
+
+  it("reads a trip with no visit row as visit: null", async () => {
+    const sqlite = new Database(":memory:");
+    const db = drizzle(sqlite, { schema: { ...schema, ...relations } });
+    migrate(db, { migrationsFolder: MIGRATIONS_FOLDER });
+    sqlite.exec(
+      "INSERT INTO trips (id, name, currency_code) VALUES ('t1', 'Trip', 'JPY'), ('t2', 'Trip', 'JPY')",
+    );
+    db.insert(schema.tripVisits)
+      .values({ tripId: "t2", lastOpenedAt: 1_700_000_000 })
+      .run();
+
+    const rows = await db.query.trips.findMany({
+      orderBy: schema.trips.id,
+      with: { visit: true },
+    });
+
+    expect(rows.map((row) => row.visit)).toEqual([
+      null,
+      { tripId: "t2", lastOpenedAt: 1_700_000_000 },
+    ]);
   });
 });

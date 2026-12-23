@@ -86,7 +86,6 @@ function AddExpenseContent(props: {
   mode: ExpenseSheetHookMode;
 }): ReactElement {
   const {
-    today,
     isActivityPickerOpen,
     setActivityPickerOpen,
     handleSubmit,
@@ -204,7 +203,6 @@ function AddExpenseContent(props: {
       <AddDateBottomSheet
         visible={isDateOpen}
         onClose={() => setDateOpen(false)}
-        today={today}
       />
       <PaidInBottomSheet
         visible={isPaidInOpen}

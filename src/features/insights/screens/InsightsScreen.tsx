@@ -1,4 +1,5 @@
 import ConfirmDialog from "@/components/ConfirmDialog";
+import SkeletonProvider from "@/components/skeleton/SkeletonProvider";
 import ActivityTile from "@/features/insights/components/ActivityTile";
 import DayBarsTile from "@/features/insights/components/DayBarsTile";
 import InsightsEmpty from "@/features/insights/components/InsightsEmpty";
@@ -68,103 +69,107 @@ export default function InsightsScreen() {
         </Pressable>
       </View>
 
-      {trip && (
-        <ScrollView
-          contentContainerClassName="gap-space-6 px-space-5 pb-[120px]"
-          showsVerticalScrollIndicator={false}
-        >
-          <InsightsHeader
-            subtitle={
-              view
-                ? formatInsightsSubtitle({
-                    tripName: trip.name,
-                    view,
-                    now: new Date(),
-                  })
-                : trip.name
-            }
-            share={
-              view && view.kind !== "empty" && ready
-                ? { onPress: share, building }
-                : null
-            }
-          />
-          {!view && <InsightsSkeleton />}
-          {view?.kind === "empty" && <InsightsEmpty />}
-          {view?.kind === "oneDay" && (
-            <>
-              <TrendPlaceholderTile />
-              <SpentSoFarTile
+      <ScrollView
+        contentContainerClassName="gap-space-6 px-space-5 pb-[120px]"
+        showsVerticalScrollIndicator={false}
+      >
+        {trip && view ? (
+          <>
+            <InsightsHeader
+              subtitle={formatInsightsSubtitle({
+                tripName: trip.name,
+                view,
+                now: new Date(),
+              })}
+              share={
+                view.kind !== "empty" && ready
+                  ? { onPress: share, building }
+                  : null
+              }
+            />
+            {view.kind === "empty" && <InsightsEmpty />}
+            {view.kind === "oneDay" && (
+              <>
+                <TrendPlaceholderTile />
+                <SpentSoFarTile
+                  total={view.series.total}
+                  biggest={view.biggest}
+                  currency={trip.currency}
+                  onPress={() =>
+                    openExpensesAt({
+                      day: view.biggest.date,
+                      expenseId: view.biggest.id,
+                    })
+                  }
+                />
+              </>
+            )}
+            {view.kind === "days" && (
+              <>
+                <DayBarsTile
+                  series={view.series}
+                  today={today}
+                  currency={trip.currency}
+                  onPressDay={(day) => openExpensesAt({ day })}
+                  getDayPreview={(dateId) =>
+                    buildDayPreview({
+                      dateId,
+                      expenses,
+                      members,
+                      average: view.series.average,
+                      currency: trip.currency,
+                    })
+                  }
+                />
+                <SpendPairTiles
+                  series={view.series}
+                  biggest={view.biggest}
+                  currency={trip.currency}
+                  onPressBiggest={() =>
+                    openExpensesAt({
+                      day: view.biggest.date,
+                      expenseId: view.biggest.id,
+                    })
+                  }
+                />
+              </>
+            )}
+            {view.kind !== "empty" && view.otherCurrencies && (
+              <OtherCurrencyNote
+                otherCurrencies={view.otherCurrencies}
+                currency={trip.currency}
+              />
+            )}
+            {view.kind !== "empty" && (
+              <ActivityTile
                 total={view.series.total}
-                biggest={view.biggest}
+                rows={view.activities.rows}
+                more={view.activities.more}
                 currency={trip.currency}
-                onPress={() =>
-                  openExpensesAt({
-                    day: view.biggest.date,
-                    expenseId: view.biggest.id,
-                  })
+                onActivityPress={(activityId) =>
+                  router.push(
+                    EXPO_ROUTER.ACTIVITY_EXPENSES(trip.id, activityId),
+                  )
                 }
               />
-            </>
-          )}
-          {view?.kind === "days" && (
-            <>
-              <DayBarsTile
-                series={view.series}
-                today={today}
+            )}
+            {view.kind !== "empty" && (
+              <PeopleSharesTile
+                people={view.people}
                 currency={trip.currency}
-                onPressDay={(day) => openExpensesAt({ day })}
-                getDayPreview={(dateId) =>
-                  buildDayPreview({
-                    dateId,
-                    expenses,
-                    members,
-                    average: view.series.average,
-                    currency: trip.currency,
-                  })
+                onPressPerson={(memberId) =>
+                  router.push(EXPO_ROUTER.PERSON(trip.id, memberId))
                 }
               />
-              <SpendPairTiles
-                series={view.series}
-                biggest={view.biggest}
-                currency={trip.currency}
-                onPressBiggest={() =>
-                  openExpensesAt({
-                    day: view.biggest.date,
-                    expenseId: view.biggest.id,
-                  })
-                }
-              />
-            </>
-          )}
-          {view && view.kind !== "empty" && view.otherCurrencies && (
-            <OtherCurrencyNote
-              otherCurrencies={view.otherCurrencies}
-              currency={trip.currency}
-            />
-          )}
-          {view && view.kind !== "empty" && (
-            <ActivityTile
-              total={view.series.total}
-              rows={view.activities.rows}
-              more={view.activities.more}
-              currency={trip.currency}
-              onActivityPress={(activityId) =>
-                router.push(EXPO_ROUTER.ACTIVITY_EXPENSES(trip.id, activityId))
-              }
-            />
-          )}
-          {view && view.kind !== "empty" && (
-            <PeopleSharesTile
-              people={view.people}
-              currency={trip.currency}
-              onPressPerson={(memberId) =>
-                router.push(EXPO_ROUTER.PERSON(trip.id, memberId))
-              }
-            />
-          )}
-        </ScrollView>
-      )}
+            )}
+          </>
+        ) : (
+          <SkeletonProvider>
+            <InsightsHeader subtitle={null} share={null} />
+            <InsightsSkeleton />
+          </SkeletonProvider>
+        )}
+      </ScrollView>
 
       {failed && (
         <ConfirmDialog

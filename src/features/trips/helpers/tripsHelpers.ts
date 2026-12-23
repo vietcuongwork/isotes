@@ -7,7 +7,7 @@ import { foldForSearch } from "@/utils/text";
 export function getTripCardData(
   input: ReturnType<typeof transformTripWithRelationsRow>,
 ): TripCardData {
-  const { trip, members, expenses, payments } = input;
+  const { trip, members, expenses, payments, lastOpenedAt } = input;
   const owner = members.find((member) => member.isOwner);
 
   return {
@@ -16,6 +16,7 @@ export function getTripCardData(
     expenseCount: expenses.length,
     totalAmount: expenses.reduce((sum, expense) => sum + expense.amount, 0),
     paymentCount: payments.length,
+    lastOpenedAt,
     balance: owner ? getMemberNetForTrip(expenses, owner.id, payments) : 0,
   };
 }
@@ -27,6 +28,10 @@ export function formatSwitcherMeta(
 ): string {
   const people = `${peopleCount} ${peopleCount === 1 ? "person" : "people"}`;
   return `${currencyCode} · ${people} · ${formatExpenseCount(expenseCount)}`;
+}
+
+export function formatTripCount(count: number): string {
+  return `${count} ${count === 1 ? "trip" : "trips"}`;
 }
 
 export function matchesTripSearch(name: string, query: string): boolean {

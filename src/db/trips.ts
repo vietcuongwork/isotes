@@ -27,6 +27,7 @@ export function getTripsWithRelations() {
       members: true,
       expenses: { with: { splits: true } },
       payments: true,
+      visit: true,
     },
   });
 }

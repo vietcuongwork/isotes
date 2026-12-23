@@ -1,16 +1,24 @@
 import FloatingTabBar from "@/components/tabbar/FloatingTabBar";
+import { upsertTripVisit } from "@/db/tripVisits";
 import TripDrawer from "@/features/trips/components/TripDrawer";
 import { useTripDrawerStore } from "@/stores/useTripDrawerStore";
-import { Tabs } from "expo-router";
+import { Tabs, useLocalSearchParams } from "expo-router";
 import { ChartNoAxesColumn, ReceiptText, Scale } from "lucide-react-native";
 import { useEffect } from "react";
 
 export default function TabLayout() {
+  const { tripId } = useLocalSearchParams<{ tripId: string }>();
   const closeDrawer = useTripDrawerStore((state) => state.close);
 
   useEffect(() => {
     return () => closeDrawer();
   }, [closeDrawer]);
+
+  useEffect(() => {
+    upsertTripVisit(tripId).catch((error) => {
+      if (__DEV__) console.warn("[trip-visits] write failed", error);
+    });
+  }, [tripId]);
 
   return (
     <>
