@@ -1,3 +1,4 @@
+import { getPositionLabel, POSITION_TONE } from "@/domain/positionTone";
 import { TripCardState } from "@/domain/tripBalance";
 import { formatExpenseCount } from "@/domain/tripFormat";
 import { TripHomeSummary } from "@/features/expenses/helpers/expensesHelpers";
@@ -7,13 +8,10 @@ import { cn } from "@/utils/cn";
 import { formatDisplayAmount } from "@/utils/currency";
 import { Text, View } from "react-native";
 
-// get, owe and square are flat tints; empty is a plain card, so it doesn't read as settled
-const POSITION_CLASSES = {
-  get: { tile: "bg-get-100", text: "text-get-600" },
-  owe: { tile: "bg-owe-100", text: "text-owe-600" },
-  square: { tile: "bg-shine-100", text: "text-shine-700" },
-  empty: { tile: "bg-card shadow-card", text: "text-ink-500" },
-} satisfies Record<TripCardState, { tile: string; text: string }>;
+// get, owe and square are flat tints (POSITION_TONE); empty is a plain card,
+// so it doesn't read as settled
+const EMPTY_CLASSES = { tint: "bg-card shadow-card", text: "text-ink-500" };
+
 interface TripSummaryTilesProps {
   summary: TripHomeSummary;
   currency: Currency;
@@ -25,23 +23,6 @@ interface AmountTileProps {
   tileClassName: string;
   labelClassName: string;
   valueClassName: string;
-}
-
-function getPositionLabel(state: TripCardState): string {
-  switch (state) {
-    case "get":
-      return "You get back";
-    case "owe":
-      return "You owe";
-    case "square":
-      return "All square";
-    case "empty":
-      return "Your balance";
-    default: {
-      const _exhaustive: never = state;
-      return _exhaustive;
-    }
-  }
 }
 
 // The word carries the sign for owe, so only get shows one
@@ -95,7 +76,8 @@ export default function TripSummaryTiles(props: TripSummaryTilesProps) {
     currency.symbol,
     currency.decimalDigits,
   );
-  const position = POSITION_CLASSES[state];
+  const position = isEmpty ? EMPTY_CLASSES : POSITION_TONE[state];
+  const positionLabel = isEmpty ? "Your balance" : getPositionLabel(state);
 
   return (
     <View className="gap-space-2">
@@ -137,9 +119,9 @@ export default function TripSummaryTiles(props: TripSummaryTilesProps) {
           // remount per state: adding shadow-card's CSS variables to a mounted
           // tile trips css-interop's upgrade warning, which threw on trip home
           key={state}
-          label={getPositionLabel(state)}
+          label={positionLabel}
           value={getPositionValue(state, balance, currency)}
-          tileClassName={position.tile}
+          tileClassName={position.tint}
           labelClassName={position.text}
           valueClassName={position.text}
         />

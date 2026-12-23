@@ -1,4 +1,5 @@
 import { ACTIVITIES } from "@/domain/activities";
+import { transformTripWithRelationsRow } from "@/domain/transforms";
 import {
   formatSwitcherMeta,
   getTripCardData,
@@ -79,6 +80,7 @@ describe("getTripCardData", () => {
     members: [member("you", true), member("mai", false)],
     expenses: [dinner],
     payments,
+    lastOpenedAt: null,
   });
 
   it("counts what the owner sent in the balance", () => {
@@ -86,6 +88,29 @@ describe("getTripCardData", () => {
     const data = getTripCardData(input([youPaidMai]));
     expect(data.balance).toBe(0);
     expect(data.paymentCount).toBe(1);
+  });
+
+  it("carries when the trip was last opened, or null before any visit", () => {
+    const row = {
+      id: "t1",
+      name: "Kyoto",
+      description: null,
+      currencyCode: "JPY",
+      createdAt: 0,
+      members: [],
+      expenses: [],
+      payments: [],
+    };
+    const lastOpenedAt = (visit: { lastOpenedAt: number } | null) =>
+      getTripCardData(
+        transformTripWithRelationsRow({
+          ...row,
+          visit: visit && { tripId: "t1", ...visit },
+        }),
+      ).lastOpenedAt;
+
+    expect(lastOpenedAt({ lastOpenedAt: 1_700_000_000 })).toBe(1_700_000_000);
+    expect(lastOpenedAt(null)).toBeNull();
   });
 });
 

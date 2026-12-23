@@ -1,4 +1,9 @@
-import { getTripCardState, TripCardState } from "@/domain/tripBalance";
+import {
+  getPositionLabel,
+  POSITION_TONE,
+  PositionState,
+} from "@/domain/positionTone";
+import { getTripCardState } from "@/domain/tripBalance";
 import { formatTripCreatedDate, formatTripDateLine } from "@/domain/tripFormat";
 import TripAvatarStack from "@/components/TripAvatarStack";
 import { TripCardData } from "@/types/TTrips";
@@ -7,44 +12,28 @@ import { tabularNums } from "@/themes/typography";
 import { formatDisplayAmount } from "@/utils/currency";
 import { Pressable, Text, View } from "react-native";
 
-const BADGE_CLASSES = {
-  get: { box: "bg-get-100", text: "text-get-600" },
-  owe: { box: "bg-owe-100", text: "text-owe-600" },
-  square: { box: "bg-shine-100", text: "text-shine-700" },
-} satisfies Record<BadgeState, { box: string; text: string }>;
 interface TripCardProps {
   data: TripCardData;
   onPress: () => void;
 }
 
-type BadgeState = Exclude<TripCardState, "empty">;
-
-function getBadgeText(state: BadgeState, amount: string): string {
-  switch (state) {
-    case "get":
-      return `You get back ${amount}`;
-    case "owe":
-      return `You owe ${amount}`;
-    case "square":
-      return "All square";
-    default: {
-      const _exhaustive: never = state;
-      return _exhaustive;
-    }
-  }
+// "All square" has no amount to show
+function getBadgeText(state: PositionState, amount: string): string {
+  const label = getPositionLabel(state);
+  return state === "square" ? label : `${label} ${amount}`;
 }
 
 function formatPeopleCount(count: number): string {
   return `${count} ${count === 1 ? "person" : "people"}`;
 }
 
-function TripStatusBadge(props: { state: BadgeState; text: string }) {
+function TripStatusBadge(props: { state: PositionState; text: string }) {
   const { state, text } = props;
-  const classes = BADGE_CLASSES[state];
+  const tone = POSITION_TONE[state];
 
   return (
-    <View className={cn("rounded-pill px-space-3 py-space-1", classes.box)}>
-      <Text style={tabularNums} className={cn("text-label", classes.text)}>
+    <View className={cn("rounded-pill px-space-3 py-space-1", tone.tint)}>
+      <Text style={tabularNums} className={cn("text-label", tone.text)}>
         {text}
       </Text>
     </View>

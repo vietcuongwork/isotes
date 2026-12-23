@@ -1,5 +1,5 @@
 import Avatar from "@/components/Avatar";
-import { TripCardState } from "@/domain/tripBalance";
+import { POSITION_TONE, PositionState } from "@/domain/positionTone";
 import {
   formatPersonSummary,
   PersonSummary,
@@ -33,11 +33,10 @@ interface PersonRowProps {
   onRemove: () => void;
 }
 
-// get, owe and square use the same text tokens as TripSummaryTiles
-const TONE_TEXT: Record<Exclude<TripCardState, "empty">, string> = {
-  get: "text-get-600",
-  owe: "text-owe-600",
-  square: "text-ink-500",
+const TONE_TEXT: Record<PositionState, string> = {
+  get: POSITION_TONE.get.text,
+  owe: POSITION_TONE.owe.text,
+  square: "text-ink-500", // a square person stays grey, unlike the shared gold
 };
 
 const PANEL_WIDTH = 88; // the People board's Remove panel

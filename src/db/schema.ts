@@ -24,6 +24,18 @@ export type TripRow = typeof trips.$inferSelect;
 //NOTE - shape you pass to INSERT (id/defaults optional where applicable)
 export type NewTrip = typeof trips.$inferInsert;
 
+// When each trip was last opened, for the "Recently viewed" sort
+export const tripVisits = sqliteTable("trip_visits", {
+  tripId: text("trip_id")
+    .primaryKey()
+    .references(() => trips.id),
+  // seconds, as trips.created_at
+  lastOpenedAt: integer("last_opened_at").notNull(),
+});
+
+//NOTE - shape of a row you SELECT
+export type TripVisitRow = typeof tripVisits.$inferSelect;
+
 export const MEMBERS_TRIP_NAME_INDEX = "members_trip_name_unique";
 
 export const members = sqliteTable(

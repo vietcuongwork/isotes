@@ -7,6 +7,7 @@ import {
   MemberRow,
   PaymentRow,
   TripRow,
+  TripVisitRow,
 } from "@/db/schema";
 import { ACTIVITIES } from "@/domain/activities";
 import { CURRENCY_OPTIONS, US_DOLLAR } from "@/domain/currencies";
@@ -138,18 +139,22 @@ export function transformTripWithRelationsRow(
     members: MemberRow[];
     expenses: (ExpenseRow & { splits: ExpenseSplitRow[] })[];
     payments: PaymentRow[];
+    // drizzle types this one() as never null; a trip never opened reads null
+    visit: TripVisitRow | null;
   },
 ): {
   trip: Trip;
   members: Member[];
   expenses: Expense[];
   payments: TPayment[];
+  lastOpenedAt: number | null;
 } {
   return {
     trip: transformTripRow(row),
     members: row.members.map(transformMemberRow),
     expenses: row.expenses.map(transformExpenseRow),
     payments: row.payments.map(transformPaymentRow),
+    lastOpenedAt: row.visit?.lastOpenedAt ?? null,
   };
 }
 
