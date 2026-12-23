@@ -8,7 +8,6 @@ import { Currency } from "@/types/TCreateTrip";
 import { Expense } from "@/types/TExpense";
 import { formatDisplayAmount } from "@/utils/currency";
 
-// activityLabel null: the route's id isn't an activity, so the title is "Expenses"
 export type ActivityExpensesView =
   | {
       kind: "list";
@@ -41,9 +40,6 @@ function formatCaption(args: {
   return `${total} · ${count} ${count === 1 ? "expense" : "expenses"} · ${percent}% of spending`;
 }
 
-// `expenses` is the whole trip in the query's date desc, createdAt desc
-// order: the percent needs the trip total, and filtering keeps the order
-// groupExpensesByDay relies on
 export function buildActivityExpensesView(args: {
   expenses: Expense[];
   activityId: string;

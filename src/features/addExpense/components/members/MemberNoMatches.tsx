@@ -15,7 +15,6 @@ export default function MemberNoMatches(
 
   return (
     <View className="gap-space-2 pb-space-2 pt-space-4">
-      {/* //NOTE - no token for the 48pt disc, falling back to h-[48px] w-[48px] */}
       <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"

@@ -8,8 +8,6 @@ import {
 import { Expense, Member } from "@/types/TExpense";
 import { TPayment } from "@/types/TPayment";
 
-// tripsHelpers → expenseHelpers imports the draft store only for its dirty
-// check; the real store pulls flash-calendar → flash-list ESM, which Jest doesn't transform
 jest.mock("@/stores/useExpenseSheetStore", () => ({ draftInitialState: {} }));
 
 describe("getTripCardData", () => {
@@ -22,7 +20,6 @@ describe("getTripCardData", () => {
     paymentQr: null,
     createdAt: 0,
   });
-  // Mai paid ¥6,000 for both, so you owe her ¥3,000
   const dinner: Expense = {
     id: "dinner",
     tripId: "t1",
@@ -133,7 +130,6 @@ describe("matchesTripSearch", () => {
     expect(matchesTripSearch("Lisbon", "kyoto")).toBe(false);
   });
 
-  // NFD splits "à" into "a" plus a mark, but leaves "Đ" whole
   it("ignores Vietnamese accents and Đ on either side", () => {
     expect(matchesTripSearch("Đà Lạt", "da lat")).toBe(true);
     expect(matchesTripSearch("Đà Lạt", "ĐÀ LẠT")).toBe(true);
@@ -141,7 +137,6 @@ describe("matchesTripSearch", () => {
     expect(matchesTripSearch("Đà Nẵng", "da lat")).toBe(false);
   });
 
-  // "Ł" is a stroke, not an accent, so NFD leaves it whole like "Đ"
   it("ignores Polish accents and Ł on either side", () => {
     expect(matchesTripSearch("Łódź", "lodz")).toBe(true);
     expect(matchesTripSearch("Lodz", "łódź")).toBe(true);

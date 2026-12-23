@@ -27,7 +27,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 export default function InsightsScreen() {
   const openDrawer = useTripDrawerStore((state) => state.open);
   const { trip, view, expenses, members, today } = useInsightsScreen();
-  // The hook runs before `trip` loads, so it takes an empty id until then
   const { ready, building, failed, share, dismissFailure } =
     useShareInsightsImage({
       tripId: trip?.id ?? "",
@@ -48,12 +47,8 @@ export default function InsightsScreen() {
         });
       },
     });
-  // StatusBar props merge in mount order, so dark text renders only while
-  // this tab is on top, as on Expenses
   const isFocused = useIsFocused();
 
-  // Expenses is a sibling tab: navigate switches to it with the params, and
-  // Expenses scrolls to the day (and the expense) once, then clears them
   const openExpensesAt = (focus: { day: string; expenseId?: string }) => {
     if (!trip) return;
     router.navigate(EXPO_ROUTER.EXPENSE(trip.id, focus));
@@ -63,11 +58,7 @@ export default function InsightsScreen() {
     <SafeAreaView edges={["top", "left", "right"]} className="flex-1 bg-ink-50">
       {isFocused && <StatusBar style="dark" />}
 
-      {/* Menu row, copied from Expenses */}
-      {/* design: diverges, see CANVASES.md "Divergences" */}
       <View className="px-space-5">
-        {/* //NOTE - no token for the 44pt touch target, falling back to h-[44px] w-[44px] */}
-        {/* //NOTE - no token for 10, falling back to -ml-[10px]: (44 target − 24 icon) / 2 lines the icon up with the gutter */}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Open menu"
@@ -79,7 +70,6 @@ export default function InsightsScreen() {
       </View>
 
       <ScrollView
-        // NOTE - no token for 120 (64 tab bar + 32 bottom offset + 24 space-6), falling back to pb-[120px]
         contentContainerClassName="gap-space-6 px-space-5 pb-[120px]"
         showsVerticalScrollIndicator={false}
       >
@@ -144,7 +134,6 @@ export default function InsightsScreen() {
                 />
               </>
             )}
-            {/* Under the Per day and Biggest tiles */}
             {view.kind !== "empty" && view.otherCurrencies && (
               <OtherCurrencyNote
                 otherCurrencies={view.otherCurrencies}
@@ -175,8 +164,6 @@ export default function InsightsScreen() {
             )}
           </>
         ) : (
-          // First read only: the trip name and every tile wait on a read, so
-          // all of them are bars. A refetch keeps the last trip and view.
           <SkeletonProvider>
             <InsightsHeader subtitle={null} share={null} />
             <InsightsSkeleton />

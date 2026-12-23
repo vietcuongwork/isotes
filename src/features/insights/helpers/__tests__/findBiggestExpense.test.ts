@@ -33,7 +33,6 @@ describe("findBiggestExpense", () => {
     expect(biggest.id).toBe("large");
   });
 
-  // The query lists newest dates first, so the first match is the later date
   it("picks the earlier date when amounts tie", () => {
     const biggest = findBiggestExpense([
       makeExpense("later", "2026-10-13", 500, 1),

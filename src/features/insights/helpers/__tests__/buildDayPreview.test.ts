@@ -58,7 +58,6 @@ function makeExpense(input: {
   };
 }
 
-// The dayprev fixture in the order the query lists it: date desc, createdAt desc
 const SAT_HOTEL = makeExpense({
   id: "hotel",
   date: "2026-11-21",

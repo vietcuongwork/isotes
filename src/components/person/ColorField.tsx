@@ -4,8 +4,6 @@ import { capitalize } from "@/utils/utils";
 import { Text, View } from "react-native";
 import ColorItem from "./ColorItem";
 
-// Explicit rows, not flex-wrap: six `w-1/6` items sum to 362.00003 in a 362 container
-// and the sixth wraps
 const SWATCHES_PER_ROW = 6;
 const COLOR_ROWS = Array.from(
   { length: Math.ceil(MEMBER_COLORS.length / SWATCHES_PER_ROW) },
@@ -23,8 +21,6 @@ export default function ColorField(props: ColorFieldProps) {
 
   return (
     <View className="gap-space-1">
-      {/* Label row: the section name, and the selected color's name opposite.
-          NOTE - no token for the 20pt minimum height, falling back to min-h-[20px] (the caption's line height) */}
       <View className="min-h-[20px] flex-row items-center justify-between">
         <Text className="text-ink-500 text-micro">Color</Text>
         <Text className="text-ink-500 text-caption">
@@ -32,7 +28,6 @@ export default function ColorField(props: ColorFieldProps) {
         </Text>
       </View>
 
-      {/* Grid: 12 swatches, 6 per row */}
       <View
         accessibilityRole="radiogroup"
         accessibilityLabel="Color"

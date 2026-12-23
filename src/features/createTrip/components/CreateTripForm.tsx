@@ -21,7 +21,6 @@ import TripDetailsCard from "./TripDetailsCard";
 
 interface CreateTripFormProps {
   control: Control<CreateTripFormData>;
-  /** The trips' currency codes, newest trip first, for the sheet's chips. */
   codes: string[];
   handleCurrencyChange: (currency: Currency) => void;
   scrollViewRef: RefObject<KeyboardAwareScrollViewRef | null>;
@@ -35,8 +34,6 @@ type FocusableField = Exclude<keyof CreateTripFormData, "currency">;
 const SCROLL_TOP_PADDING = 40;
 const RECENT_LIMIT = 3;
 
-//NOTE - Currency excluded: it's a button that opens a sheet, not a focusable TextInput,
-// so there's no ref to call .focus()/measureLayout() on.
 const FIELD_ORDER: FocusableField[] = ["tripName", "description"];
 
 const CreateTripForm = forwardRef<CreateTripFormHandle, CreateTripFormProps>(
@@ -73,7 +70,6 @@ const CreateTripForm = forwardRef<CreateTripFormHandle, CreateTripFormProps>(
 
     const recent = getRecentCurrencies(codes, CURRENCY_OPTIONS, RECENT_LIMIT);
 
-    // The chips sit outside the picker's rows, so they close the sheet themselves
     const handleChipSelect = (currency: Currency) => {
       handleCurrencyChange(currency);
       setCurrencyPickerOpen(false);
@@ -88,7 +84,6 @@ const CreateTripForm = forwardRef<CreateTripFormHandle, CreateTripFormProps>(
           onNoteSubmit={() => setCurrencyPickerOpen(true)}
         />
 
-        {/* Currency */}
         <View className="mt-space-8 gap-space-2">
           <Text className="text-ink-500 text-micro">Currency</Text>
           <Controller
@@ -96,7 +91,6 @@ const CreateTripForm = forwardRef<CreateTripFormHandle, CreateTripFormProps>(
             name="currency"
             render={({ field: { value } }) => (
               <>
-                {/* Opening the sheet blurs the focused field itself (no Keyboard.dismiss) */}
                 <CurrencyButton
                   value={value}
                   onPress={() => setCurrencyPickerOpen(true)}
@@ -125,7 +119,6 @@ const CreateTripForm = forwardRef<CreateTripFormHandle, CreateTripFormProps>(
           </Text>
         </View>
 
-        {/* People hint */}
         <View className="mt-space-6 flex-row items-start gap-space-3">
           <UserPlus size={20} strokeWidth={1.75} color={colors.ink[500]} />
           <Text className="flex-1 text-ink-500 text-caption">

@@ -17,10 +17,6 @@ import useChangeSplitAmount from "./useChangeSplitAmount";
 
 type RemainderInfo = ReturnType<typeof getRoundingRemainder>;
 
-// Fills in "0" (formatted) for a member with no row — filtered out of
-// "shares"'s persisted rows entirely when they have 0 shares. The absorber
-// (if remainder > 0) shows the base share here; their extra is in
-// toDisplayExtras, so their row explains why it differs from everyone else's.
 function toDisplayAmounts(
   members: Member[],
   rows: SplitRow[],
@@ -48,7 +44,6 @@ function toDisplayAmounts(
   );
 }
 
-// Only the remainder's absorber has an extra: "+$0.01" after their share
 function toDisplayExtras(
   remainderInfo: RemainderInfo,
   symbol: string,
@@ -113,7 +108,6 @@ export default function useSplitBottomSheet() {
 
   const { symbol, decimalDigits } = currency;
 
-  // Hides rows only: selection, amounts and shares stay as they are (ADR 0010)
   const filteredMembers = useMemo(
     () => filterMembers(members, query),
     [members, query],
@@ -128,8 +122,6 @@ export default function useSplitBottomSheet() {
     [selectedMemberIds, selectedAmounts, selectedShares],
   );
 
-  // Live-typed field — must stay the raw value, never remainder-adjusted.
-  // why: encountered_errors_iv.md (2026-09-25).
   const effectiveAmounts = useMemo<Record<string, string>>(
     () =>
       getEffectiveSplitAmounts(
@@ -150,8 +142,6 @@ export default function useSplitBottomSheet() {
     ],
   );
 
-  // Read-only displays — safe to mirror resolveSplitAmounts exactly.
-  // why: encountered_errors_iv.md (2026-09-25).
   const equallyDisplay = useMemo(
     () =>
       getEffectiveDisplayAmounts(
@@ -180,7 +170,6 @@ export default function useSplitBottomSheet() {
     [members, selection, totalAmount, decimalDigits, paidByMemberId, symbol],
   );
 
-  // Every field turns red together once the typed amounts pass the total
   const isOverAssigned = useMemo(
     () =>
       getAmountsRemainder(
@@ -193,7 +182,6 @@ export default function useSplitBottomSheet() {
     [members, selectedAmounts, selectedMemberIds, totalAmount, decimalDigits],
   );
 
-  // A deselected member always reads as 0 shares, whatever's stored.
   const effectiveShares = useMemo<Record<string, number>>(
     () =>
       Object.fromEntries(
@@ -217,8 +205,6 @@ export default function useSplitBottomSheet() {
 
   const handleChangeAmount = useChangeSplitAmount();
 
-  // Stepping to 0 deselects; stepping up from deselected selects with the
-  // 1 share selectMembers resets them to.
   const handleChangeShares = (memberId: string, delta: number) => {
     if (!selectedMemberIds.includes(memberId)) {
       if (delta > 0) selectMembers([memberId]);
@@ -234,8 +220,6 @@ export default function useSplitBottomSheet() {
     query,
     setQuery,
     filteredMembers,
-    // What each member actually typed (absent = auto-split); a number-pad
-    // field's value, so typing never edits the auto figure
     typedAmounts: selectedAmounts,
     effectiveAmounts,
     effectiveEquallyAmounts: equallyDisplay.amounts,

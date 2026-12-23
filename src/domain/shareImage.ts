@@ -1,8 +1,8 @@
-export type ShareResult = "shared" | "failed" | "cancelled";
+type ShareResult = "shared" | "failed" | "cancelled";
 
 export interface ShareSteps {
   render: () => Promise<Uint8Array>;
-  write: (bytes: Uint8Array) => Promise<string>; // returns a file uri
+  write: (bytes: Uint8Array) => Promise<string>;
   share: (uri: string) => Promise<void>;
   isCancelled: () => boolean;
 }
@@ -21,7 +21,6 @@ export async function shareImage(steps: ShareSteps): Promise<ShareResult> {
   }
 }
 
-// A call made while the last one is pending returns "busy" and runs nothing
 export function guardInFlight<T>(
   run: () => Promise<T>,
 ): () => Promise<T | "busy"> {

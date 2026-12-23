@@ -7,7 +7,6 @@ interface AddDateBottomSheetProps {
   onClose: () => void;
 }
 
-// The shared date sheet wired to the expense draft and its rate refresh
 export default function AddDateBottomSheet(
   props: AddDateBottomSheetProps,
 ): ReactElement {

@@ -3,8 +3,6 @@ import * as fc from "fast-check";
 import { convertToTrip, floorToTrip } from "@/domain/currencyLens";
 import { convertSplitAmounts } from "@/features/addExpense/split/helpers/splitHelpers";
 
-// A split by amounts, typed in the paid currency and summing to its total
-// (validateExpenseSheet checks that before Save), at a rate with ≤ 6 decimals.
 const lensSplit = fc
   .record({
     paidMinors: fc.array(fc.integer({ min: 0, max: 1_000_000 }), {
@@ -47,8 +45,6 @@ describe("convertSplitAmounts", () => {
           tripDecimals,
         });
 
-        // Compare in minor units: float sums of 2-decimal amounts aren't
-        // exact, and at 1e10 minor units × 100 carries 2e-6 of float error
         const minors = rows.map((r) => r.individualAmount * tripScale);
         const isWhole = (m: number) =>
           Math.abs(m - Math.round(m)) <= Math.max(1e-6, Math.abs(m) * 1e-12);
@@ -59,7 +55,6 @@ describe("convertSplitAmounts", () => {
         rows.forEach((row, i) => {
           expect(row.paidIndividualAmount).toBe(paidRows[i].individualAmount);
         });
-        // the payer's row is its own floored share plus a remainder ≥ 0
         expect(rows[payerIndex].individualAmount).toBeGreaterThanOrEqual(
           floorToTrip(
             paidRows[payerIndex].individualAmount,

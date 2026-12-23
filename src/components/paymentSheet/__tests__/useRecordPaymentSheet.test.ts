@@ -11,7 +11,6 @@ jest.mock("@/db/payments", () => ({
   updatePayment: jest.fn(),
   deletePayment: jest.fn(),
 }));
-// flash-calendar pulls flash-list ESM, which Jest doesn't transform
 jest.mock("@marceloterreiro/flash-calendar", () => ({
   toDateId: () => "2026-12-09",
 }));
@@ -59,7 +58,6 @@ const saved: TPayment = {
   createdAt: 0,
 };
 
-// Tom owes You 9,200 and nobody else is open, so paying it in full clears the trip
 const lastNets = [
   { memberId: "y", net: 9_200 },
   { memberId: "t", net: -9_200 },
@@ -266,7 +264,6 @@ describe("useRecordPaymentSheet, free mode", () => {
     payees: [you, tom],
     owedTotal: 3_000,
   };
-  // Mai owes 3,000; You is owed 3,000 and Tom is square
   const nets = [
     { memberId: "y", net: 3_000 },
     { memberId: "t", net: 0 },

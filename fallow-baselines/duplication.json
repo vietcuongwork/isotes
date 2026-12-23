@@ -1,0 +1,42 @@
+{
+  "kind": "dupes",
+  "clone_groups": [
+    "src/features/balance/screens/BalanceScreen.tsx:163-187|src/features/people/screens/PersonScreen.tsx:280-301",
+    "src/components/paymentQr/useQrRemoveToast.ts:13-27|src/features/balance/hooks/usePaymentToast.ts:13-27",
+    "src/features/balance/screens/BalanceScreen.tsx:92-108|src/features/insights/screens/InsightsScreen.tsx:54-70",
+    "src/features/expenseDetail/hooks/useExpenseDetailScreen.ts:166-195|src/features/expenseDetail/screens/ExpenseDetailScreen.tsx:23-52",
+    "src/features/balance/hooks/useBalanceScreen.ts:26-36|src/features/expenses/hooks/useActivityExpensesScreen.ts:27-37",
+    "src/features/balance/hooks/useBalanceScreen.ts:19-24|src/features/expenses/hooks/useExpensesScreen.ts:22-26",
+    "src/features/balance/screens/BalanceScreen.tsx:95-110|src/features/expenses/screens/ExpensesScreen.tsx:122-137",
+    "src/features/addExpense/components/members/SelectionSummaryBar.tsx:13-18|src/features/addExpense/split/hooks/useChangeSplitAmount.ts:4-9",
+    "src/features/people/hooks/usePeopleScreen.ts:19-23|src/features/people/hooks/usePersonScreen.ts:28-32",
+    "src/features/balance/components/NoExpensesState.tsx:6-20|src/features/expenses/components/ExpenseEmpty.tsx:7-21",
+    "src/features/expenses/hooks/useActivityExpensesScreen.ts:18-25|src/features/expenses/hooks/useExpensesScreen.ts:20-25"
+  ],
+  "clone_fingerprints": [
+    "dup:deaddc5c:2",
+    "dup:6e8be206:2",
+    "dup:db04a2b8:2",
+    "dup:171c4211:2",
+    "dup:3d8920bc:2",
+    "dup:f4b0807b:2",
+    "dup:0f384111:2",
+    "dup:8484983a:2",
+    "dup:278aaf22:2",
+    "dup:b9de629a:2",
+    "dup:3931d3b2:2"
+  ],
+  "normalized_clone_fingerprints": [
+    "dup:d69c55fc:2",
+    "dup:9cde8581:2",
+    "dup:59ed0f94:2",
+    "dup:93213616:2",
+    "dup:f0c5e1e5:2",
+    "dup:36178368:2",
+    "dup:a1a35448:2",
+    "dup:c9bb2846:2",
+    "dup:612ae486:2",
+    "dup:af2bb3ca:2",
+    "dup:6615dcbf:2"
+  ]
+}

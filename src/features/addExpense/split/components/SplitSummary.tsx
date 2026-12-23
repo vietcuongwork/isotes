@@ -25,7 +25,6 @@ interface SplitSummaryProps {
   variant: SummaryVariant;
 }
 
-// One result line for every split method, in the light design
 function ResultLine(props: { tone: ResultTone; children: ReactNode }) {
   const { tone, children } = props;
 
@@ -52,7 +51,6 @@ function NobodySelected() {
   return <ResultLine tone="error">Nobody selected</ResultLine>;
 }
 
-// The panel has no split to show until there is an amount
 function EnterAmount() {
   return <ResultLine tone="muted">Enter an amount to see the split</ResultLine>;
 }
@@ -73,7 +71,6 @@ function TotalAmountRow(props: {
   );
 }
 
-// "You cover" for the owner, "Ana covers" for anyone else
 function coversTheExtra(absorber: Member | undefined, extra: string): string {
   const who = absorber?.isOwner ? "You cover" : `${absorber?.name} covers`;
   return `${who} the extra ${extra}`;
@@ -129,9 +126,6 @@ function EquallySummary(props: {
   );
 }
 
-// A leftover is only an error once there's no auto member left to absorb
-// it; an overage (remainder < 0) is always an error. See design_decisions.md
-// "Amounts split validates against an exact sum".
 function AmountsSummary(props: {
   variant: SummaryVariant;
   totalAmount: string;
@@ -177,10 +171,6 @@ function AmountsSummary(props: {
     );
   }
 
-  // A positive remainder is only a real error once there's no auto member
-  // left to silently absorb it — with auto members still present, the same
-  // remainder resolves into their share the moment getEffectiveSplitAmounts
-  // recomputes, so it's not "left to assign" yet.
   if (remainder > 0 && autoMembers.length === 0) {
     return (
       <ResultLine tone="error">

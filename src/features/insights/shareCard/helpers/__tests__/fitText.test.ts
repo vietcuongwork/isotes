@@ -14,7 +14,6 @@ describe("fitText", () => {
   });
 
   it("steps down for a wide amount", () => {
-    // 12 chars: 48 → 345.6, 44 → 316.8 fits
     expect(
       fitText({ text: "₫245,000,000", maxWidth: 320, sizes: SIZES, measure }),
     ).toBe(44);

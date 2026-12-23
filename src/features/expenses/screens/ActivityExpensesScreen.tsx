@@ -11,7 +11,6 @@ function DaySeparator() {
   return <View className="h-space-5" />;
 }
 
-// People's display title, with "expenses" in ink-400; an unknown id reads "Expenses"
 function ActivityExpensesHeader(props: { view: ActivityExpensesView }) {
   const { view } = props;
   return (
@@ -38,12 +37,10 @@ export default function ActivityExpensesScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-ink-50" edges={["top"]}>
-      {/* Back */}
       <View className="px-space-5 pt-space-2">
         <BackButton onPress={() => router.back()} />
       </View>
 
-      {/* Waits for the trip, so the empty state can't flash while loading */}
       {trip && view && (
         <FlatList
           data={view.kind === "list" ? view.days : []}

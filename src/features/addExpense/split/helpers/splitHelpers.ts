@@ -11,18 +11,8 @@ import {
   roundToDecimals,
 } from "@/utils/currency";
 
-// Minimal shape shared by every split-row computation below — a narrowing of
-// PersistedSplitRow, which additionally carries
-// `shares`. Named so distributeRemainderToPayer's generic bound and
-// computeSplitRows's return type both point at one definition instead of
-// repeating the object-literal shape.
 export type SplitRow = { memberId: string; individualAmount: number };
 
-// Splits selected "amounts" members into explicit (typed, incl. "0") vs
-// auto (no key), and what's left of totalAmount after explicit entries.
-// Shared by getEffectiveSplitAmounts and SplitSummary.tsx so both agree on
-// the same split. See design_decisions.md "Amounts split validates against
-// an exact sum" (2026-09-25).
 export function getAmountsRemainder(
   members: Member[],
   splitAmounts: Record<string, string>,
@@ -47,12 +37,6 @@ export function getAmountsRemainder(
   };
 }
 
-// Who absorbs "equally"/"shares" rounding drift and by how much, for
-// display (SplitSummary.tsx, useSplitBottomSheet.ts) — resolveSplitAmounts
-// itself only needs the final rows, not this. `remainder` is always >= 0
-// (floorToDecimals in computeSplitRows guarantees it). See
-// design_decisions.md "Equally/shares base amounts floor, not round"
-// (2026-09-27).
 export function getRoundingRemainder(
   members: Member[],
   splitMethod: "equally" | "shares",
@@ -80,11 +64,6 @@ export function getRoundingRemainder(
   return { absorberId, baseAmount, remainder };
 }
 
-// Explicit entries stay as typed. Auto members split what's left evenly,
-// remainder to the payer — clamped to 0 first so an over-total entry shows
-// $0 rather than a negative amount rendered without its sign. See
-// design_decisions.md "Amounts split validates against an exact sum"
-// (2026-09-25).
 export function getEffectiveSplitAmounts(
   members: Member[],
   splitAmounts: Record<string, string>,
@@ -100,7 +79,6 @@ export function getEffectiveSplitAmounts(
     totalAmount,
     decimalDigits,
   );
-  // Deselected members get "" so AmountsInput shows its placeholder.
   const deselectedEntries = members
     .filter((member) => !selectedMemberIds.includes(member.id))
     .map((member): [string, string] => [member.id, ""]);
@@ -141,12 +119,6 @@ export function getEffectiveSplitAmounts(
   ]);
 }
 
-// Per-split-method row math (perPerson rounding for "equally", weighted
-// rounding for "shares", entered/effective amounts for "amounts") — the one
-// piece validateExpenseSheet and resolveSplitAmounts both need, so it's
-// computed here once instead of each function re-deriving it independently.
-// `shares` is always present (null for "equally"/"amounts") so the result
-// already matches resolveSplitAmounts's persisted row shape.
 function computeSplitRows(
   members: Member[],
   splitMethod: SplitMethod,
@@ -174,8 +146,6 @@ function computeSplitRows(
   }
 
   if (splitMethod === "shares") {
-    // Selected AND > 0 shares: the store keeps a selected member at >= 1
-    // share, so the > 0 check is only a guard against a stale zero.
     const participants = members.filter(
       (member) =>
         selection.selectedMemberIds.includes(member.id) &&
@@ -198,7 +168,6 @@ function computeSplitRows(
     });
   }
 
-  // "equally"
   const participants = members.filter((member) =>
     selection.selectedMemberIds.includes(member.id),
   );
@@ -213,20 +182,7 @@ function computeSplitRows(
   }));
 }
 
-// Adds any total-vs-assigned remainder onto a given row so the rows it's
-// handed sum exactly to the totalAmount passed in. Falls back to the first
-// row in list order if paidByMemberId doesn't match any row (e.g. deselected
-// from "equally", 0 shares, or already has an explicit "amounts" entry).
-//
-// Two callers, two different scopes: resolveSplitAmounts uses it over the
-// whole row set for "equally"/"shares" (pure rounding drift — there's no
-// per-member typed input for those methods); getEffectiveSplitAmounts uses
-// it only over the "amounts" auto/fallback pool, against `remainder`
-// (totalAmount minus explicit entries), never the whole split — see
-// design_decisions.md "Amounts split validates against an exact sum" and its
-// superseded "Split rounding/leftover is assigned to the payer" (2026-09-25)
-// entry.
-export function distributeRemainderToPayer<T extends SplitRow>(
+function distributeRemainderToPayer<T extends SplitRow>(
   rows: T[],
   totalAmount: number,
   paidByMemberId: string,
@@ -276,9 +232,6 @@ export function distributeRemainderToPayer<T extends SplitRow>(
   };
 }
 
-// A split by amounts typed in the paid currency, converted for Save: each
-// share floors to the trip's minor unit and the payer absorbs the difference
-// from the converted total, so the rows sum exactly to it (ADR 0006, 0020).
 export function convertSplitAmounts({
   paidRows,
   rate,
@@ -305,10 +258,6 @@ export function convertSplitAmounts({
   ).rows;
 }
 
-// "equally"/"shares" amounts floor to the currency's decimalDigits and the
-// payer absorbs the leftover (distributeRemainderToPayer), so persisted splits
-// sum exactly to totalAmount. See design_decisions.md "Equally/shares base
-// amounts floor, not round" (2026-09-27).
 export function resolveSplitAmounts(
   members: Member[],
   splitMethod: SplitMethod,
@@ -325,9 +274,6 @@ export function resolveSplitAmounts(
     selection,
     paidByMemberId,
   );
-  // "amounts" already resolves its own remainder inside the auto-member
-  // pool (getEffectiveSplitAmounts) — running distributeRemainderToPayer
-  // again over the whole row set here would also touch explicit entries.
   if (splitMethod === "amounts") return rows;
   return distributeRemainderToPayer(
     rows,

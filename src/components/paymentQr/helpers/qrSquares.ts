@@ -1,12 +1,9 @@
-export interface QrSquare {
+interface QrSquare {
   x: number;
   y: number;
   side: number;
 }
 
-// One square per dark module. side is a whole number so neighbours share
-// edges with no seam; the leftover is split as an even margin. quiet adds
-// blank modules around the code (the PNG uses 4).
 export function qrSquares(args: {
   grid: boolean[][];
   size: number;

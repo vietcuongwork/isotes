@@ -1,8 +1,6 @@
 import { filterTrips } from "@/features/trips/helpers/filterTrips";
 import { TripCardData } from "@/types/TTrips";
 
-// tripsHelpers → expenseHelpers imports the draft store only for its dirty
-// check; the real store pulls flash-calendar → flash-list ESM, which Jest doesn't transform
 jest.mock("@/stores/useExpenseSheetStore", () => ({ draftInitialState: {} }));
 
 const card = (
@@ -36,7 +34,6 @@ const card = (
 
 const get = card("get", "Kyoto get", 40, { expenseCount: 1, balance: 5 });
 const owe = card("owe", "Kyoto owe", 30, { expenseCount: 1, balance: -5 });
-// Float dust under half a cent reads as square
 const square = card("square", "Osaka square", 20, {
   expenseCount: 2,
   balance: 0.0000001,
@@ -142,7 +139,6 @@ describe("filterTrips", () => {
     expect(result.matchCount).toBe(0);
   });
 
-  // Opened trips sort by their visit; "square" was never opened
   const opened = [
     square,
     { ...get, lastOpenedAt: 15 },

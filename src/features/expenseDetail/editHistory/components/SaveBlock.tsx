@@ -34,7 +34,6 @@ interface SaveBlockProps {
   onToggle: () => void;
 }
 
-// A lower share is good for you (green, down); a higher one is not (red, up)
 const SHARE_LINES: Record<
   ShareLine["kind"],
   { tone: PositionTone; Icon: LucideIcon; hintText: string }
@@ -68,7 +67,6 @@ function renderChange(change: ChangeRow, isFirst: boolean) {
   }
 }
 
-// The summary row, and under it the changes while open
 export default function SaveBlock(props: SaveBlockProps) {
   const { row, isOpen, onToggle } = props;
   const Chevron = isOpen ? ChevronUp : ChevronDown;
@@ -82,7 +80,6 @@ export default function SaveBlock(props: SaveBlockProps) {
         accessibilityState={{ expanded: isOpen }}
         className="flex-row items-center gap-space-3 p-space-3"
       >
-        {/* NOTE - no token for the 32pt circle, falling back to h-[32px] w-[32px] */}
         <View className="h-[32px] w-[32px] items-center justify-center rounded-pill bg-ink-100">
           <Pencil size={16} strokeWidth={2} color={colors.ink[900]} />
         </View>
@@ -106,11 +103,9 @@ export default function SaveBlock(props: SaveBlockProps) {
               {row.total}
             </Text>
           </View>
-          {/* Time, and how your share moved */}
           <View className="flex-row justify-between gap-space-2">
             <Text className="text-ink-500 text-caption">{row.time}</Text>
             {row.position && (
-              // NOTE - no token for caption at weight 500: the medium family in style
               <Text
                 style={[styles.delta, tabularNums]}
                 className={cn(

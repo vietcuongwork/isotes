@@ -24,10 +24,8 @@ export default function PayerRow(props: PayerRowProps): ReactElement {
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      // NOTE - no token for the 48pt row height, falling back to h-[48px] (the board's row)
       className="h-[48px] flex-row items-center gap-space-3"
     >
-      {/* NOTE - no token for the avatar's 2pt ring and 12/600 initial, falling back to p-[2px] and text-initial-md (TripAvatarStack's) */}
       <Avatar
         label={getInitial(payer.name)}
         color={payer.memberColor}

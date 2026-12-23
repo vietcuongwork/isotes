@@ -7,7 +7,6 @@ import {
 import { Expense } from "@/types/TExpense";
 import { roundToDecimals } from "@/utils/currency";
 
-// Not the Trips list's TripSummary in src/types/TTrips.ts: these are the trip home tiles
 export interface TripHomeSummary {
   total: number;
   count: number;
@@ -22,7 +21,6 @@ export interface ExpenseDay {
   expenses: Expense[];
 }
 
-// Relies on the query's date-descending order, so a new date always starts a new day
 export function groupExpensesByDay(expenses: Expense[]): ExpenseDay[] {
   const days: ExpenseDay[] = [];
 
@@ -43,7 +41,6 @@ export function groupExpensesByDay(expenses: Expense[]): ExpenseDay[] {
   return days;
 }
 
-// A date-time string with no offset parses as local time; "2026-10-12" alone would parse as UTC
 export function formatDayHeader(dateId: string, now: Date): string {
   const day = new Date(`${dateId}T00:00`);
   const isThisYear = day.getFullYear() === now.getFullYear();
@@ -55,14 +52,12 @@ export function formatDayHeader(dateId: string, now: Date): string {
   });
 }
 
-// `count` includes you
 export function formatPeopleLabel(count: number): string {
   const others = count - 1;
   if (others === 0) return "Just you";
   return `You and ${others} ${others === 1 ? "other" : "others"}`;
 }
 
-// The share is what you were split into, whoever paid
 export function getTripSummary(
   expenses: Expense[],
   payments: PaymentFlow[],
@@ -77,7 +72,6 @@ export function getTripSummary(
         ?.individualAmount ?? 0),
     0,
   );
-  // Rounded here too, so the amount the tile shows agrees with its state
   const balance = roundToDecimals(
     getMemberNetForTrip(expenses, viewerMemberId, payments),
     decimalDigits,

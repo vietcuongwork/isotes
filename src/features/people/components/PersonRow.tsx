@@ -25,10 +25,8 @@ interface PersonRowProps {
   currency: Currency;
   isOpen: boolean;
   canRemove: boolean;
-  /** The inset line above the row; off for the first row */
   showDivider: boolean;
   onOpenChange: (open: boolean) => void;
-  /** A tap on the row; the screen opens the person, or closes an open row */
   onPress: () => void;
   onRemove: () => void;
 }
@@ -36,11 +34,11 @@ interface PersonRowProps {
 const TONE_TEXT: Record<PositionState, string> = {
   get: POSITION_TONE.get.text,
   owe: POSITION_TONE.owe.text,
-  square: "text-ink-500", // a square person stays grey, unlike the shared gold
+  square: "text-ink-500",
 };
 
-const PANEL_WIDTH = 88; // the People board's Remove panel
-const FLICK = 500; // points per second, a chosen value: a flick opens or closes past the halfway rule
+const PANEL_WIDTH = 88;
+const FLICK = 500;
 
 export default function PersonRow(props: PersonRowProps) {
   const {
@@ -54,7 +52,7 @@ export default function PersonRow(props: PersonRowProps) {
     onRemove,
   } = props;
 
-  const offset = useSharedValue(PANEL_WIDTH); // 88 hidden, 0 fully in
+  const offset = useSharedValue(PANEL_WIDTH);
   const start = useSharedValue(PANEL_WIDTH);
 
   const panelStyle = useAnimatedStyle(() => ({
@@ -79,7 +77,6 @@ export default function PersonRow(props: PersonRowProps) {
       start.set(offset.get());
     })
     .onUpdate((event) => {
-      // stops a long swipe at the panel
       offset.set(
         Math.min(PANEL_WIDTH, Math.max(0, start.get() + event.translationX)),
       );
@@ -111,7 +108,6 @@ export default function PersonRow(props: PersonRowProps) {
           }}
           className="flex-row items-center gap-space-3 px-space-4 py-space-3"
         >
-          {/* p-0 drops Avatar's 2px ring, so the disc is the board's 40 */}
           <Avatar
             label={getInitial(person.name)}
             color={person.memberColor}
@@ -119,7 +115,6 @@ export default function PersonRow(props: PersonRowProps) {
             innerViewClassName="h-space-10 w-space-10"
             textClassName="text-initial-lg"
           />
-          {/* //NOTE - no token for the 88pt Remove panel, falling back to mr-[88px] */}
           <View className={cn("min-w-0 flex-1", isOpen && "mr-[88px]")}>
             <Text className="text-ink-900 text-body" numberOfLines={1}>
               {person.name}
@@ -141,11 +136,9 @@ export default function PersonRow(props: PersonRowProps) {
         </Pressable>
       </GestureDetector>
 
-      {/* Divider: inset by the row padding, stops at the Remove panel while open */}
       {showDivider && (
         <View
           pointerEvents="none"
-          // NOTE - no token for the 88pt Remove panel, falling back to right-[88px]
           className={cn(
             "absolute left-space-4 right-space-4 top-0 z-10 h-px bg-ink-100",
             isOpen && "right-[88px]",
@@ -153,10 +146,8 @@ export default function PersonRow(props: PersonRowProps) {
         />
       )}
 
-      {/* Remove: slides in over the row's right end; the row doesn't move */}
       <Animated.View
         style={panelStyle}
-        // NOTE - no token for the 88pt panel width, falling back to w-[88px]
         className="absolute bottom-0 right-0 top-0 w-[88px]"
         accessibilityElementsHidden={!isOpen}
         importantForAccessibility={isOpen ? "auto" : "no-hide-descendants"}

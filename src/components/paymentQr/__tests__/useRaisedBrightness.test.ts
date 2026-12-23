@@ -31,7 +31,7 @@ afterEach(() => {
 
 const mount = async () => {
   const hook = await renderHook(() => useRaisedBrightness());
-  await act(async () => {}); // let the level read resolve
+  await act(async () => {});
   return hook;
 };
 

@@ -23,7 +23,6 @@ export default function QuickPickPills(props: QuickPickPillsProps) {
             onPress={() => onSelect(pill.id)}
             accessibilityRole="radio"
             accessibilityState={{ checked: isSelected }}
-            //NOTE - no token, h-[36px] is the board's chip height
             className={cn(
               "h-[36px] justify-center rounded-md px-space-3",
               isSelected ? "bg-shine-100" : "bg-ink-100",

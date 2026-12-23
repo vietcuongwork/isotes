@@ -6,12 +6,8 @@ import { useTripFilter } from "@/features/trips/hooks/useTripFilter";
 import { TripCardData } from "@/types/TTrips";
 import { useEffect, useState } from "react";
 
-// Refetched each time the drawer opens; the last list shows until the query
-// resolves (ADR 0009 allows one combined query here)
 export function useTripSwitcher(isOpen: boolean, currentTripId: string) {
-  // null until the first fetch resolves, so the empty line can't flash
   const [cards, setCards] = useState<TripCardData[] | null>(null);
-  // Shared with Trips
   const { filter, sort, setFilter, setSort } = useTripFilter();
 
   useEffect(() => {
@@ -30,7 +26,6 @@ export function useTripSwitcher(isOpen: boolean, currentTripId: string) {
     };
   }, [isOpen, currentTripId]);
 
-  // The drawer has no search; the current trip stays first whatever the filter
   const view = cards
     ? filterTrips({
         cards,

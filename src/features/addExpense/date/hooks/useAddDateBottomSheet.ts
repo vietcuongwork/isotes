@@ -2,7 +2,6 @@ import { refreshStartingRate } from "@/features/addExpense/rate/helpers/refreshS
 import { shouldRefreshOnDateChange } from "@/features/addExpense/rate/helpers/shouldRefreshOnDateChange";
 import { useExpenseSheetStore } from "@/stores/useExpenseSheetStore";
 
-// The draft's date for the shared DateSheet; pills and the shown month live there
 export default function useAddDateBottomSheet() {
   const selectedDate = useExpenseSheetStore((s) => s.date);
   const onSelectDate = useExpenseSheetStore((s) => s.setDate);

@@ -44,8 +44,6 @@ export const transformMemberRow = (row: MemberRow): Member => {
   };
 };
 
-// All three paid columns set → the lens. An unknown code keeps `amount`, which
-// is already in the trip currency, and drops the lens.
 function transformPaid(row: ExpenseRow): ExpensePaid | null {
   if (
     row.paidCurrencyCode === null ||
@@ -79,9 +77,6 @@ export function transformExpenseRow(
     paidByMemberId: row.paidByMemberId,
     amount: row.amount,
     description: row.description ?? "",
-    // activityId is an untyped text() column (design_decisions.md, "Source of
-    // truth for shared concepts..."), so a stale/typo'd id falls back to the
-    // last ACTIVITIES entry ("other") rather than throwing.
     activity:
       ACTIVITIES.find((activity) => activity.id === row.activityId) ??
       ACTIVITIES[ACTIVITIES.length - 1],
@@ -93,7 +88,6 @@ export function transformExpenseRow(
   };
 }
 
-// null for a snapshot the app can't read; callers drop those
 export function transformExpenseRevisionRow(
   row: ExpenseRevisionRow,
 ): ExpenseRevision | null {
@@ -133,13 +127,11 @@ export function transformPaymentRow(row: PaymentRow): TPayment {
   };
 }
 
-// One row of getTripsWithRelations(), with its members and expenses
 export function transformTripWithRelationsRow(
   row: TripRow & {
     members: MemberRow[];
     expenses: (ExpenseRow & { splits: ExpenseSplitRow[] })[];
     payments: PaymentRow[];
-    // drizzle types this one() as never null; a trip never opened reads null
     visit: TripVisitRow | null;
   },
 ): {

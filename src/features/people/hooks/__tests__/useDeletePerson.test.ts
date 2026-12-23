@@ -9,7 +9,6 @@ import { Member } from "@/types/TExpense";
 import { renderHook } from "@testing-library/react-native";
 
 jest.mock("@/db/members", () => ({ deleteMember: jest.fn() }));
-// The expense sheet store pulls flash-calendar → flash-list ESM, which Jest doesn't transform
 jest.mock("@marceloterreiro/flash-calendar", () => ({
   toDateId: () => "2026-01-01",
 }));
@@ -73,7 +72,7 @@ describe("useDeletePerson", () => {
     const { result } = await renderHook(() => useDeletePerson());
 
     const pending = result.current("hoa", "owner");
-    useRemovedPersonStore.getState().bumpEpoch(); // Add person opened or People left
+    useRemovedPersonStore.getState().bumpEpoch();
     resolveDelete({ kind: "removed", member: hoa });
     await pending;
 
@@ -86,7 +85,7 @@ describe("useDeletePerson", () => {
       .mockResolvedValue({ kind: "removed", member: hoa });
     const { result } = await renderHook(() => useDeletePerson());
     useRemovedPersonStore.getState().setRemoved({ ...hoa, id: "tom" });
-    useRemovedPersonStore.getState().clearRemoved(); // the timer: no bumpEpoch
+    useRemovedPersonStore.getState().clearRemoved();
 
     await result.current("hoa", "owner");
 

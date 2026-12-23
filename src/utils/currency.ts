@@ -1,9 +1,5 @@
-// Number can only represent integers exactly up to 2^53-1 (16 digits) —
-// beyond that, Number(...) rounds and toLocaleString displays garbage.
 export const MAX_INTEGER_DIGITS = 15;
 
-// Read-only display formatting, e.g. "$1,234.50" — same en-US grouping as
-// formatAmountInput, so editable and read-only amounts always match.
 export function formatDisplayAmount(
   amount: number,
   symbol: string,
@@ -16,17 +12,6 @@ export function formatDisplayAmount(
   return `${symbol}${grouped}`;
 }
 
-// Live text-input mask, not display formatting — deliberately locale-fixed
-// (comma grouping, dot decimal) so it can't collide with the "." the user
-// just typed as a decimal point.
-//
-// Two cases:
-// - decimalDigits === 0: auto thousands-separator on the whole number, "."
-//   is always ignored (no decimal entry allowed at all).
-// - decimalDigits > 0: "." is only accepted after at least one digit (a
-//   leading "." is ignored, same as case 1), and at most decimalDigits
-//   digits are kept after it.
-// See discussion in chat (2026-09-18).
 export function formatAmountInput(
   rawInput: string,
   decimalDigits: number,
@@ -34,8 +19,6 @@ export function formatAmountInput(
   const cleaned = rawInput.replace(/,/g, "").replace(/[^\d.]/g, "");
 
   const dotIndex = cleaned.indexOf(".");
-  // A "." only counts as the decimal point if it comes after at least one
-  // digit — a leading "." (or any "." when decimalDigits is 0) is ignored.
   const hasDecimal = decimalDigits > 0 && dotIndex > 0;
 
   const integerDigits = hasDecimal
@@ -57,23 +40,15 @@ export function formatAmountInput(
     : groupedInteger;
 }
 
-// Reverses formatAmountInput's display grouping back to a plain number
-// for math — Number() alone chokes on the "," in e.g. "2,444" and returns NaN.
 export function parseAmountInput(displayValue: string): number {
   return Number(displayValue.replace(/,/g, "")) || 0;
 }
 
-// Rounds an amount to the nearest decimalDigits (half up).
 export function roundToDecimals(amount: number, decimalDigits: number): number {
   const scale = 10 ** decimalDigits;
   return Math.round(amount * scale) / scale;
 }
 
-// Floors (never rounds up) to decimalDigits — used for "equally"/"shares"
-// base amounts so the rounding remainder distributeRemainderToPayer assigns
-// is guaranteed non-negative (an addition, never a deduction). See
-// design_decisions.md "Equally/shares base amounts floor, not round"
-// (2026-09-27).
 export function floorToDecimals(amount: number, decimalDigits: number): number {
   const scale = 10 ** decimalDigits;
   return Math.floor(amount * scale) / scale;

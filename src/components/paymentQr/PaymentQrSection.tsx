@@ -10,7 +10,6 @@ interface PaymentQrSectionProps {
   onOpen: () => void;
 }
 
-// The Person screen's section: a header over the saved code or the Add card
 export default function PaymentQrSection(props: PaymentQrSectionProps) {
   const { member, onAdd, onOpen } = props;
 

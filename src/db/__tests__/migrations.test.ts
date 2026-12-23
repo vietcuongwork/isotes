@@ -1,4 +1,3 @@
-/** @jest-environment node */
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
@@ -14,7 +13,6 @@ const MIGRATIONS_FOLDER = path.resolve(__dirname, "../../../drizzle");
 const INDEX_ERROR =
   "UNIQUE constraint failed: index 'members_trip_name_unique'";
 
-// An in-memory database with every migration applied, through drizzle's own migrator
 function freshDb() {
   const sqlite = new Database(":memory:");
   const db = drizzle(sqlite);

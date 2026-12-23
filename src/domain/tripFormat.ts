@@ -1,7 +1,6 @@
 import { getTripCardState, TripCardState } from "@/domain/tripBalance";
 import { formatDisplayAmount } from "@/utils/currency";
 
-// createdAt is in Unix seconds; the year shows only when it isn't now's year
 export function formatTripCreatedDate(createdAt: number, now: Date): string {
   const created = new Date(createdAt * 1000);
   const isThisYear = created.getFullYear() === now.getFullYear();

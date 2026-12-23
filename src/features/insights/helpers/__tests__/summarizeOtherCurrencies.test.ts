@@ -56,8 +56,6 @@ describe("summarizeOtherCurrencies", () => {
   });
 
   it("lists two codes in first-use order, not query order", () => {
-    // Query order is newest first: date, then createdAt, descending. GBP's
-    // first use is the earlier createdAt on Nov 5
     expect(
       summarizeOtherCurrencies([
         makeExpense("late-usd", "2026-11-09", 1, 30, "USD"),

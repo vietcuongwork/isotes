@@ -9,28 +9,28 @@ import {
   roundToDecimals,
 } from "@/utils/currency";
 
-export type RecordPaymentView = {
-  title: string; // the sheet's header: "Mark as paid" | "Payment" | "Record a payment"
+type RecordPaymentView = {
+  title: string;
   caption: string;
-  primary: string; // the main button: "Mark as paid" | "Save changes"
-  from: Member; // the pair tile's two avatars
+  primary: string;
+  from: Member;
   to: Member;
-  deleteBody: string | null; // edit mode's confirm text
-  fullAmountInput: string; // what the Full amount chip refills
-  pair: string; // "Tom pays you" | "You pay Linh" | "Tom pays Mai"
-  pairSub: string; // "owes you ¥9,200" | "you owe ¥9,200" | "owes Mai ¥9,200"
-  initialAmountInput: string; // the amount the pad opens with: "9,200"
-  amount: number; // the typed amount, rounded to the currency
+  deleteBody: string | null;
+  fullAmountInput: string;
+  pair: string;
+  pairSub: string;
+  initialAmountInput: string;
+  amount: number;
   canSave: boolean;
-  isOver: boolean; // above the transfer: red field border, Mark as paid off
-  overMessage: string | null; // "That's ¥800 more than Tom owes you."
-  isFull: boolean; // equals the transfer: the Full amount chip in shine
-  result: RecordPaymentResult | null; // none when blank or over
+  isOver: boolean;
+  overMessage: string | null;
+  isFull: boolean;
+  result: RecordPaymentResult | null;
 };
 
 export type RecordPaymentResult =
-  | { tone: "square"; text: string } // "After this, Tom is square with you"
-  | { tone: "get"; lead: string; amount: string }; // lead + " ¥4,200"
+  | { tone: "square"; text: string }
+  | { tone: "get"; lead: string; amount: string };
 
 export function getSheetTitle(mode: PaymentSheetMode): string {
   if (mode.kind === "edit") return "Payment";
@@ -42,7 +42,7 @@ export function getRecordPaymentView(input: {
   amountInput: string;
   currency: Currency;
   now?: Date;
-  payeeId?: string; // free mode's chosen payee; the first payee when missing
+  payeeId?: string;
 }): RecordPaymentView {
   const { mode, amountInput, currency, now = new Date(), payeeId } = input;
   if (mode.kind === "edit")
@@ -52,7 +52,6 @@ export function getRecordPaymentView(input: {
   const { transfer } = mode;
   const { symbol, decimalDigits } = currency;
   const amount = roundToDecimals(parseAmountInput(amountInput), decimalDigits);
-  // Both sides rounded before comparing, so dust is never "over" (A4)
   const transferAmount = roundToDecimals(transfer.amountValue, decimalDigits);
   const money = (value: number) =>
     formatDisplayAmount(
@@ -64,7 +63,6 @@ export function getRecordPaymentView(input: {
   const isOver = amount > transferAmount;
   const isFull = amount === transferAmount;
 
-  // toFixed keeps trailing zeros, so €1,234.5 prefills as "1,234.50"
   const fullAmountInput = formatAmountInput(
     transfer.amountValue.toFixed(decimalDigits),
     decimalDigits,
@@ -233,7 +231,6 @@ function getResult(input: {
   };
 }
 
-// "you" for the owner on either side; "you owe", "Tom owes"
 function pairWords(transfer: TransferRow) {
   const { from, to } = transfer;
   return {

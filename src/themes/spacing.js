@@ -1,6 +1,4 @@
 module.exports = {
-  // Ink & Shine spacing (DESIGN.md Layout), in px: NativeWind makes 1rem 14px on
-  // device, so Tailwind's p-4 is 14 here. why: [[Debug_ink-shine-spacing-rem]]
   spacing: {
     "space-1": "4px",
     "space-2": "8px",
@@ -28,7 +26,7 @@ module.exports = {
     item: "9px",
     row: "10px",
     block: "15px",
-    cta: "14px", // ← form footer: helper text ↔ submit button
+    cta: "14px",
     section: "26px",
     stack: "7px",
   },
@@ -43,21 +41,18 @@ module.exports = {
     seg: "12px",
     chip: "9px",
     "seg-item": "10px",
-    badge: "8px", // currency-symbol badge, small square avatars
+    badge: "8px",
     pill: "9999px",
-    // Ink & Shine (DESIGN.md Shapes). Overrides Tailwind's built-in sm/md/lg/xl;
-    // nothing in src used those before.
     sm: "8px",
     md: "12px",
     lg: "20px",
     xl: "28px",
   },
   boxShadow: {
-    selected: "0 2px 12px rgba(227,168,92,0.12)", // selected Activity tile/chip — warm lift
-    fab: "0 8px 20px rgba(0,0,0,0.35)", // + Expense FAB, record-payment CTA
-    popover: "0 18px 44px rgba(0,0,0,0.55)", // anchored Activity dropdown
-    // Ink & Shine (DESIGN.md Elevation)
-    card: "0 1px 2px rgba(27,25,24,0.04), 0 8px 24px rgba(27,25,24,0.06)", // every card and tile
-    lifted: "0 12px 32px rgba(27,25,24,0.14)", // FAB, floating tab bar, sheets, popovers
+    selected: "0 2px 12px rgba(227,168,92,0.12)",
+    fab: "0 8px 20px rgba(0,0,0,0.35)",
+    popover: "0 18px 44px rgba(0,0,0,0.55)",
+    card: "0 1px 2px rgba(27,25,24,0.04), 0 8px 24px rgba(27,25,24,0.06)",
+    lifted: "0 12px 32px rgba(27,25,24,0.14)",
   },
 };

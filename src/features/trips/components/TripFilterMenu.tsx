@@ -30,7 +30,6 @@ interface TripFilterMenuProps {
   width: number;
   filter: TripFilter;
   sort: TripSort;
-  /** Trips per filter; the drawer shows none */
   counts?: Record<TripFilter, number>;
   onPickFilter: (filter: TripFilter) => void;
   onPickSort: (sort: TripSort) => void;
@@ -41,15 +40,12 @@ interface MenuRowProps {
   label: string;
   count?: number;
   isChecked: boolean;
-  /** The row's place in the menu, which sets when it fades in */
   index: number;
   onPress: () => void;
 }
 
 const ROW_STAGGER_MS = 30;
 
-// ReduceMotion.Never: under the system default a fade jumps to its end, or is
-// skipped on the way out, and Reduce Motion keeps fades (DESIGN.md)
 const fadeIn = FadeIn.duration(motion.fadeFast).reduceMotion(
   ReduceMotion.Never,
 );
@@ -57,7 +53,6 @@ const fadeOut = FadeOut.duration(motion.fadeFast).reduceMotion(
   ReduceMotion.Never,
 );
 
-// The panel grows out of the icon: its transformOrigin is the corner under it
 function springFromIcon() {
   "worklet";
   return {
@@ -84,7 +79,6 @@ function MenuRow(props: MenuRowProps) {
   const { label, count, isChecked, index, onPress } = props;
   const reduceMotion = useReducedMotion();
 
-  // Under Reduce Motion the rows fade with the panel, with no stagger
   const entering = reduceMotion
     ? undefined
     : FadeIn.duration(motion.fadeFast).delay(ROW_STAGGER_MS * index);
@@ -98,7 +92,6 @@ function MenuRow(props: MenuRowProps) {
           count === undefined ? label : `${label}, ${formatTripCount(count)}`
         }
         onPress={onPress}
-        // NOTE - no token for the 44pt touch target, falling back to min-h-[44px]
         className={cn(
           "min-h-[44px] flex-row items-center gap-space-2 rounded-md px-space-3",
           isChecked && "bg-shine-100",
@@ -108,7 +101,6 @@ function MenuRow(props: MenuRowProps) {
         {count !== undefined && (
           <Text className="tabular-nums text-ink-500 text-body">{count}</Text>
         )}
-        {/* Holds the check's width on every row, so the counts line up */}
         <View className="w-space-4">
           {isChecked && <Check size={16} color={colors.shine[700]} />}
         </View>
@@ -117,8 +109,6 @@ function MenuRow(props: MenuRowProps) {
   );
 }
 
-// Rendered without a wrapper, so the panel is a sibling of the host's content
-// and accessibilityViewIsModal hides that content from VoiceOver
 export default function TripFilterMenu(props: TripFilterMenuProps) {
   const { anchor, width, filter, sort, counts } = props;
   const { onPickFilter, onPickSort, onClose } = props;
@@ -126,7 +116,6 @@ export default function TripFilterMenu(props: TripFilterMenuProps) {
 
   return (
     <>
-      {/* Tap outside: closes with no change */}
       <Pressable
         accessible={false}
         onPress={onClose}
@@ -158,7 +147,6 @@ export default function TripFilterMenu(props: TripFilterMenuProps) {
             onPress={() => onPickFilter(id)}
           />
         ))}
-        {/* NOTE - no token for a hairline, falling back to h-[1px] */}
         <View className="mx-space-3 my-space-1 h-[1px] bg-ink-100" />
         <MenuHeader title="Sort by" />
         {SORTS.map((id, index) => (

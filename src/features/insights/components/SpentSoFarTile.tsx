@@ -14,8 +14,6 @@ interface SpentSoFarTileProps {
   onPress?: () => void;
 }
 
-// The one-day state's single tile, in place of the Per day and Biggest pair.
-// Its tap opens the biggest expense on Expenses, as Biggest does (decision 10)
 export default function SpentSoFarTile(props: SpentSoFarTileProps) {
   const { total, biggest, currency, onPress } = props;
   const totalText = formatDisplayAmount(
@@ -23,7 +21,6 @@ export default function SpentSoFarTile(props: SpentSoFarTileProps) {
     currency.symbol,
     currency.decimalDigits,
   );
-  // "{description} · {activity}", or the activity alone with no description
   const caption = biggest.description
     ? `${biggest.description} · ${biggest.activity.label}`
     : getExpenseTitle(biggest);

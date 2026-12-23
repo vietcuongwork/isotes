@@ -15,15 +15,11 @@ import {
   PaymentFormValues,
 } from "@/components/paymentSheet/paymentFormSchema";
 
-// Local state, not a store: the sheet opens with a full pair and amount and
-// drops everything on close (spec; ADR 0004 covers drafts that outlive a sheet)
 export default function useRecordPaymentSheet(input: {
   mode: PaymentSheetMode;
   tripId: string;
   currency: Currency;
-  /** Every member's net before this payment, for the clearing check */
   nets: MemberNet[];
-  /** Route and free mode; edit mode closes without a toast */
   onSaved?: (payment: TPayment, result: { cleared: boolean }) => void;
   onClose: () => void;
 }) {
@@ -48,7 +44,6 @@ export default function useRecordPaymentSheet(input: {
       payeeId: defaultPayeeId(),
     },
   });
-  // formState is a proxy: read these during render so the form subscribes
   const { isDirty, isValid } = formState;
 
   const amountInput = useWatch({ control, name: "amountInput" });
@@ -65,7 +60,6 @@ export default function useRecordPaymentSheet(input: {
   const setDate = (value: string) => setValue("date", value, edit);
   const setPayeeId = (value: string) => setValue("payeeId", value, edit);
 
-  // A second tap while the insert is pending would record the payment twice
   const isSavingRef = useRef(false);
 
   const view = getRecordPaymentView({
@@ -74,14 +68,11 @@ export default function useRecordPaymentSheet(input: {
     currency,
     payeeId,
   });
-  // One rule for the button and save(); an edit saves only a change, a route
-  // saves the prefilled transfer as is
   const canSave = view.canSave && isValid && (mode.kind !== "edit" || isDirty);
 
   const saveEdit = async (
     edited: Extract<PaymentSheetMode, { kind: "edit" }>,
   ) => {
-    // not-found writes nothing: the payment is already gone, so just close
     await updatePayment(edited.payment.id, {
       amount: view.amount,
       method,
@@ -91,9 +82,7 @@ export default function useRecordPaymentSheet(input: {
     onClose();
   };
 
-  // Route and free mode both insert a new payment; they differ only in who pays whom
   const saveNew = async (fromMemberId: string, toMemberId: string) => {
-    // From the nets before the insert, so a live re-render can't change the answer
     const cleared = clearsTrip({
       nets,
       payment: {
@@ -113,7 +102,6 @@ export default function useRecordPaymentSheet(input: {
       date,
     });
     if (cleared) {
-      // Not awaited: the save never waits on the buzz, and a failed one is dropped
       void Haptics.notificationAsync(
         Haptics.NotificationFeedbackType.Success,
       ).catch(() => {});
@@ -134,7 +122,6 @@ export default function useRecordPaymentSheet(input: {
     }
   };
 
-  // Edit mode only: the payment leaves the trip
   const remove = async () => {
     if (isSavingRef.current || mode.kind !== "edit") return;
     isSavingRef.current = true;

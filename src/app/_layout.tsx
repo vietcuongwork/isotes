@@ -13,17 +13,10 @@ import "../../global.css";
 import { FlashList } from "@shopify/flash-list";
 import { remapProps } from "nativewind";
 
-// FlashList hands contentContainerStyle to its ScrollView, so this lets a className reach it
 remapProps(FlashList, { contentContainerClassName: "contentContainerStyle" });
 
-// Set native root view background color before anything mounts. Light, because
-// iOS rounds the lower screen's corners during a swipe back and this shows there
 SystemUI.setBackgroundColorAsync(colors.ink[50]);
 
-// react-native-screens backs each native-stack screen with a container
-// whose background comes from the navigation theme's `colors.background`
-// (not from `contentStyle`). Without this, that container defaults to
-// white and flashes at the screen corners during the swipe-back gesture.
 const AppTheme = {
   ...DarkTheme,
   colors: {
@@ -39,8 +32,6 @@ export default function RootLayout() {
     useDatabaseMigrations();
   useStudio();
 
-  // [lifecycle] lines are permanent: verify-isotes/scripts/app.sh waits for "ready", and a
-  // failed migration otherwise renders null with no log
   useEffect(() => {
     if (migrationError)
       console.error("[lifecycle] migration failed", migrationError);
@@ -50,7 +41,6 @@ export default function RootLayout() {
       console.log("[lifecycle] ready");
   }, [fontLoaded, migrationReady]);
 
-  // Once per launch, after the migrations, without holding up the first render
   useEffect(() => {
     if (!migrationReady) return;
     sweepOrphanPhotos().catch((error) => {
@@ -82,7 +72,3 @@ const styles = StyleSheet.create({
     flex: 1,
   },
 });
-
-// if (__DEV__) {
-//   enableLogging(["layout"]); // exclude layout spam, keep effect/callback logs
-// }

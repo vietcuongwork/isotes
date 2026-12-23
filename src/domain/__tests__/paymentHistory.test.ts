@@ -12,7 +12,6 @@ const split = (memberId: string, individualAmount: number): Split => ({
   paidIndividualAmount: null,
 });
 
-// "you" pays and splits equally between you, tom and mai
 const dinner = (
   amount: number,
   date: string,
@@ -60,7 +59,6 @@ const history = (expenses: Expense[], payments: TPayment[], memberId = "tom") =>
 
 describe("getPaymentHistory", () => {
   it("orders newest first, with the expense before payments on one date", () => {
-    // The expense has the latest createdAt, yet still comes first on its date
     const result = history(
       [dinner(9_000, "2026-10-09", 99)],
       [pay("p2", 500, "2026-10-09", 20), pay("p1", 1_000, "2026-10-09", 10)],

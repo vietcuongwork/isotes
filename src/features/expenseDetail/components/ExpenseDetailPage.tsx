@@ -55,7 +55,6 @@ interface ExpenseDetailPageProps {
   revisions?: { count: number; lastAt: number | null };
   onOpenHistory?: () => void;
   photos: ExpensePhoto[];
-  // The page's height, to fit the photo fan in what the content leaves
   pageHeight: number;
 }
 
@@ -65,7 +64,6 @@ const POSITION_ICONS = {
   neutral: CircleMinus,
 };
 
-// Up arrow means you get back, down arrow means you owe
 function ExpensePositionLine(props: {
   position: ExpensePosition;
   currency: Currency;
@@ -103,14 +101,12 @@ export default function ExpenseDetailPage(props: ExpenseDetailPageProps) {
     photos,
     pageHeight,
   } = props;
-  // Height of everything above the photos block, from onLayout
   const [aboveHeight, setAboveHeight] = useState(0);
   const preview = usePhotoPreview(photos);
   const photoAdd = usePhotoAdd(expense.id, getPhotoSlots(photos.length).free);
   const markOpacity = useSharedValue(1);
   const markStyle = useAnimatedStyle(() => ({ opacity: markOpacity.get() }));
   const fanScale = getFanScale(pageHeight - aboveHeight);
-  // Only a fan that exists can fail to fit: the empty state is short
   if (__DEV__ && fanScale === null && aboveHeight > 0 && photos.length > 0) {
     console.warn("[photos] fan does not fit");
   }
@@ -138,14 +134,11 @@ export default function ExpenseDetailPage(props: ExpenseDetailPageProps) {
   useEffect(() => {
     if (!isJustEdited) return;
     markOpacity.set(1);
-    // Never: with Reduce Motion on, Reanimated skips the delay and the fade, so the mark
-    // would never show. An opacity fade moves nothing
     markOpacity.set(
       withDelay(
         motion.markHold,
         withTiming(0, {
           duration: motion.markFade,
-          // motion.js is CommonJS, so the tuple types as number[] and can't be spread
           easing: Easing.bezier(
             motion.markFadeEasing[0],
             motion.markFadeEasing[1],
@@ -160,7 +153,6 @@ export default function ExpenseDetailPage(props: ExpenseDetailPageProps) {
 
   return (
     <View className="gap-space-4 px-space-5 pt-space-6">
-      {/* Hero: amount, title, icon + meta, left-aligned (canvas 08) */}
       <View className="gap-space-1">
         <Text
           style={tabularNums}
@@ -176,20 +168,16 @@ export default function ExpenseDetailPage(props: ExpenseDetailPageProps) {
         <View className="mt-space-1 flex-row items-center gap-space-2">
           <View>
             <Icon size={20} strokeWidth={1.75} color={colors.ink[500]} />
-            {/* The gold icon lies over the grey one, so its color fades by opacity */}
             {isJustEdited && (
               <Animated.View style={[StyleSheet.absoluteFill, markStyle]}>
                 <Icon size={20} strokeWidth={1.75} color={colors.shine[700]} />
               </Animated.View>
             )}
           </View>
-          {/* No gap here: the mark's leading space separates it from the meta text */}
           <View className="flex-row">
             <Text className="text-ink-500 text-caption">
               {`${expense.activity.label} · ${formatWeekdayDate(expense.date)}`}
             </Text>
-            {/* NOTE - no token for caption at weight 500: caption with the medium
-                family in style, as a font-* class loses to text-caption */}
             {isJustEdited && (
               <Animated.Text
                 style={[styles.markText, markStyle]}
@@ -202,8 +190,6 @@ export default function ExpenseDetailPage(props: ExpenseDetailPageProps) {
         </View>
       </View>
 
-      {/* Card: Paid by and the split row. Side padding sits on each row so the
-          split row's pressed fill reaches both card edges */}
       <View className="rounded-lg bg-card shadow-card">
         <View className="flex-row items-center gap-space-3 px-space-4 py-space-3">
           {payer && (
@@ -218,7 +204,6 @@ export default function ExpenseDetailPage(props: ExpenseDetailPageProps) {
         </View>
         <View className="mx-space-4 border-t border-ink-100" />
 
-        {/* Split row: rounded-b-lg instead of overflow-hidden on the card, which would clip its iOS shadow */}
         <Pressable
           onPress={onOpenSplit}
           accessibilityRole="button"
@@ -259,11 +244,9 @@ export default function ExpenseDetailPage(props: ExpenseDetailPageProps) {
         />
       )}
 
-      {/* The wrapper's top edge is the room the content above leaves */}
       <View onLayout={(e) => setAboveHeight(e.nativeEvent.layout.y)}>
         <PhotosSection
           photos={photos}
-          // 0.75 is the floor; a fan that needs less is parked (plan decision Q3)
           scale={fanScale ?? 0.75}
           pendingIds={photoAdd.pendingIds}
           onAdd={photoAdd.add}

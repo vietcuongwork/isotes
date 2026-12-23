@@ -26,7 +26,6 @@ function TransferAvatar(props: { member: Member }) {
   );
 }
 
-// 44 pt target around a 36 pt outlined pill (Main board)
 function MarkPaidButton(props: { transfer: TransferRow; onPress: () => void }) {
   const { transfer, onPress } = props;
   return (
@@ -34,10 +33,8 @@ function MarkPaidButton(props: { transfer: TransferRow; onPress: () => void }) {
       accessibilityRole="button"
       accessibilityLabel={`Mark paid: ${transfer.sentence}, ${transfer.amount}`}
       onPress={onPress}
-      // NOTE - no token for the 44pt touch target, falling back to h-[44px]
       className="h-[44px] justify-center"
     >
-      {/* NOTE - no token for the 36pt pill or its 1.5px border, falling back to h-[36px] and border-[1.5px] (the Main board's values) */}
       <View className="h-[36px] items-center justify-center rounded-pill border-[1.5px] border-ink-900 px-space-4">
         <Text className="text-ink-900 text-label">Mark paid</Text>
       </View>
@@ -58,7 +55,6 @@ function TransferItem(props: {
         !isFirst && "border-t border-ink-100",
       )}
     >
-      {/* The sentence and amount read as one element; Mark paid is its sibling */}
       <View
         accessible
         accessibilityLabel={`${transfer.sentence} ${transfer.amount}`}

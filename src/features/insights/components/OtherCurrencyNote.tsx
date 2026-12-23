@@ -10,7 +10,6 @@ interface OtherCurrencyNoteProps {
   currency: Currency;
 }
 
-// "USD", "USD and GBP", "USD, GBP and THB"
 function joinCodes(codes: string[]): string {
   if (codes.length <= 1) return codes.join("");
   return `${codes.slice(0, -1).join(", ")} and ${codes[codes.length - 1]}`;

@@ -2,7 +2,6 @@ import { barGeometry } from "@/features/insights/helpers/barGeometry";
 
 describe("barGeometry", () => {
   it("holds a tiny day at 4 pt with half-height corners", () => {
-    // €3 next to €219.40 is 1.3 pt of 96 if drawn to scale
     expect(barGeometry({ ratio: 3 / 219.4, chartHeight: 96 })).toEqual({
       height: 4,
       topRadius: 2,

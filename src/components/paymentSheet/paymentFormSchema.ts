@@ -10,7 +10,7 @@ export function getPaymentFormSchema(decimalDigits: number) {
     method: z.custom<PaymentMethod>(),
     note: z.string(),
     date: z.string(),
-    payeeId: z.string(), // free mode's chip; the fixed payee otherwise
+    payeeId: z.string(),
   });
 }
 

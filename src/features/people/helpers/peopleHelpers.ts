@@ -14,7 +14,7 @@ export type PersonSummary = Member & {
   paymentCount: number;
   net: number;
 };
-export type PersonExpense = Expense & { share: number };
+type PersonExpense = Expense & { share: number };
 
 function isInExpense(expense: Expense, memberId: string): boolean {
   return (
@@ -33,7 +33,7 @@ export function getPersonExpenses(
       ...expense,
       share:
         expense.splits.find((split) => split.memberId === memberId)
-          ?.individualAmount ?? 0, // a payer outside the split (spec, Not asked)
+          ?.individualAmount ?? 0,
     }))
     .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
 }
@@ -55,7 +55,6 @@ export function getPersonSummaries(
   }));
 }
 
-// The Person badge: "Owes ¥6,200" from formatPersonNet's unsigned money and its word
 export function formatNetBadge(
   net: ReturnType<typeof formatPersonNet>,
 ): { tone: Exclude<TripCardState, "empty">; text: string } | null {
@@ -64,7 +63,6 @@ export function formatNetBadge(
   return { tone: net.tone, text: `${capitalize(net.word)} ${net.money}` };
 }
 
-// One person's count line and net, for the People row and the Person top
 export function formatPersonSummary(
   person: Pick<
     PersonSummary,
@@ -87,7 +85,6 @@ export function formatPersonSummary(
   };
 }
 
-// A payment row points at the member, so removing them would orphan it
 export function canRemovePerson(
   summary: Pick<PersonSummary, "isOwner" | "expenseCount" | "paymentCount">,
 ): boolean {

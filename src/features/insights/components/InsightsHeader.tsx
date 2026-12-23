@@ -4,7 +4,6 @@ import { Share } from "lucide-react-native";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 
 interface InsightsHeaderProps {
-  /** null while the first read is out: drawn as a bar, under a SkeletonProvider */
   subtitle: string | null;
   share: { onPress: () => void; building: boolean } | null;
 }
@@ -19,7 +18,6 @@ export default function InsightsHeader(props: InsightsHeaderProps) {
           Where it <Text className="text-ink-400">went</Text>
         </Text>
         {subtitle === null ? (
-          // NOTE - no token for the caption's 20 line height or the 216 × 12 bar (board StateLoading), falling back to h-[20px], w-[216px] h-[12px]
           <View className="h-[20px] justify-center">
             <SkeletonBone className="h-[12px] w-[216px]" />
           </View>
@@ -28,7 +26,6 @@ export default function InsightsHeader(props: InsightsHeaderProps) {
         )}
       </View>
       {share && (
-        // NOTE - no token for the 44pt touch target, falling back to h-[44px] w-[44px]
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Share insights as an image"

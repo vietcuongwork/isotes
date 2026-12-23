@@ -51,7 +51,7 @@ describe("usePaymentToast", () => {
     const { result } = await renderHook(() => usePaymentToast());
     await act(async () => result.current.show(payment, "Tom paid you ¥9,200"));
     await act(async () => {
-      const { undo } = result.current; // both taps see the same render
+      const { undo } = result.current;
       undo();
       undo();
     });

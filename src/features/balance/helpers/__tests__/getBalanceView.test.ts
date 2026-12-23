@@ -57,7 +57,6 @@ const expense = (
   paid: null,
 });
 
-// Nets: You +12,300, Mai −7,200, Linh +4,100, Tom −9,200 (the board's)
 const boardExpenses = [
   expense("e1", "y", 12_300, { m: 3_100, t: 9_200 }),
   expense("e2", "l", 4_100, { m: 4_100 }),
@@ -140,7 +139,6 @@ describe("getBalanceView people", () => {
       .people;
 
   it("lists people in People tab order with their words and signs", () => {
-    // Nets: You +1,000, Mai 0, Linh −1,000
     const people = rows(
       [mai, you, linh],
       [expense("e1", "y", 1_000, { l: 1_000 })],
@@ -156,7 +154,6 @@ describe("getBalanceView people", () => {
   });
 
   it("scales bars to the largest net, 0 when square", () => {
-    // Nets: You +2,000, Mai −1,000, Linh −1,000, Tom 0
     const people = rows(
       [you, mai, linh, tom],
       [expense("e1", "y", 2_000, { m: 1_000, l: 1_000 })],
@@ -166,7 +163,6 @@ describe("getBalanceView people", () => {
   });
 
   it("keeps a small nonzero net visible at the minimum width", () => {
-    // Nets: You +100,000, Mai −99,999, Linh −1
     const people = rows(
       [you, mai, linh],
       [expense("e1", "y", 100_000, { m: 99_999, l: 1 })],
@@ -188,7 +184,6 @@ describe("getBalanceView people", () => {
   });
 
   it("takes the payer's net from their own split row", () => {
-    // ¥1,000 split three ways: the payer's row holds the leftover yen
     const people = rows(
       [you, mai, linh],
       [expense("e1", "y", 1_000, { y: 334, m: 333, l: 333 })],
@@ -204,7 +199,6 @@ describe("getBalanceView paid and share line", () => {
       .people;
 
   it("sums what each person paid and their share", () => {
-    // A ¥3,000 by You, B ¥3,000 by Mai, both split three ways
     const people = rows(
       [you, mai, linh],
       [
@@ -274,7 +268,6 @@ describe("getBalanceView body", () => {
   it("is allSquare with the folded label when every rounded net is 0", () => {
     const view = getBalanceView({
       members: [you, mai, linh],
-      // A by You, B by Mai, C by Linh, each ¥3,000 split three ways
       expenses: [
         expense("a", "y", 3_000, { y: 1_000, m: 1_000, l: 1_000 }),
         expense("b", "m", 3_000, { y: 1_000, m: 1_000, l: 1_000 }),
@@ -320,7 +313,6 @@ describe("getBalanceView with payments", () => {
     date: "2026-12-09",
     createdAt: 0,
   });
-  // You paid ¥1,000 split evenly, so Mai pays you ¥500
   const lunch = [expense("a", "y", 1_000, { y: 500, m: 500 })];
 
   it("is allSquare with the payment count once the only transfer is paid in full", () => {
@@ -384,7 +376,6 @@ describe("getBalanceView with payments", () => {
   });
 
   describe("the history on each row", () => {
-    // Dinner ¥9,000 by You, split three ways, then Tom pays You ¥1,000 twice
     const dinner = expense("d", "y", 9_000, { y: 3_000, t: 3_000, m: 3_000 });
     const view = getBalanceView({
       members: [you, tom, mai],

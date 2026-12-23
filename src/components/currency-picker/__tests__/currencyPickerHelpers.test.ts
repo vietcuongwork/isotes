@@ -69,7 +69,6 @@ describe("groupCurrenciesByLetter", () => {
 });
 
 describe("getPinnedLetter", () => {
-  // each header's y in the list's content, top to bottom
   const headers = [
     { letter: "A", y: 84 },
     { letter: "B", y: 180 },
@@ -98,7 +97,6 @@ describe("filterCurrencies", () => {
       filterCurrencies(CURRENCY_OPTIONS, query).map((c) => c.code);
 
     expect(codes("eur")).toEqual(["EUR"]);
-    // "US Dollar" doesn't contain "usd", so only the code matches
     expect(codes("usd")).toEqual(["USD"]);
   });
 
@@ -122,7 +120,6 @@ describe("filterCurrencies", () => {
       filterCurrencies(CURRENCY_OPTIONS, query).map((c) => c.code);
 
     expect(codes("¥")).toEqual(["CNY", "JPY"]);
-    // every dollar, plus the real's R$
     expect(codes("$")).toEqual([
       "AUD",
       "BRL",
@@ -143,7 +140,6 @@ describe("filterCurrencies", () => {
   });
 
   it("matches kr by symbol, code and name", () => {
-    // kroner by symbol, the won by its code KRW, the hryvnia by its name
     expect(filterCurrencies(CURRENCY_OPTIONS, "kr").map((c) => c.code)).toEqual(
       ["DKK", "NOK", "KRW", "SEK", "UAH"],
     );

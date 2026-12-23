@@ -1,6 +1,5 @@
 import { clearsTrip } from "@/domain/clearsTrip";
 
-// You +13,400, Tom −4,200, Linh −9,200 (yen, no decimals)
 const nets = [
   { memberId: "you", net: 13_400 },
   { memberId: "tom", net: -4_200 },

@@ -24,10 +24,6 @@ import { MIN_VISIBLE_SCROLL } from "../sheet/sheetMath";
 
 const INSETS = { top: 47, bottom: 34 };
 
-/**
- * Waits for a condition instead of a fixed sleep, so slow machines don't make
- * tests flaky. Polls inside act() so animation-driven updates stay wrapped.
- */
 async function until(check: () => void, timeoutMs = 3000) {
   const deadline = Date.now() + timeoutMs;
   for (;;) {
@@ -40,22 +36,19 @@ async function until(check: () => void, timeoutMs = 3000) {
     }
   }
 }
-/** Up = interactive *and* finished sliding in (interactive is set when the slide starts). */
 const padUp = () =>
   until(() => {
     expect(padIsUp()).toBe(true);
     const dock = screen.getByTestId("number-pad-dock", {
       includeHiddenElements: true,
     });
-    expect(StyleSheet.flatten(dock.props.style).bottom).toBe(0); // finished sliding in
+    expect(StyleSheet.flatten(dock.props.style).bottom).toBe(0);
   });
-/** Down = released *and* finished sliding out (it is released early, while still sliding: PAD_RELEASE_AT). */
 const padDown = async () => {
   await until(() => expect(padIsUp()).toBe(false));
   await act(() => new Promise<void>((resolve) => setTimeout(resolve, 250)));
 };
 const press = (label: string) => fireEvent.press(screen.getByLabelText(label));
-/** Emits an iOS keyboard frame event as UIKit would (`height` 0 = hiding). */
 async function systemKeyboard(height: number) {
   const screenHeight = Dimensions.get("screen").height;
   const emitter = (
@@ -81,7 +74,6 @@ async function systemKeyboard(height: number) {
   );
 }
 
-/** The hidden dock is (correctly) hidden from accessibility, so opt in to hidden elements. */
 function padIsUp() {
   const dock = screen.getByTestId("number-pad-dock", {
     includeHiddenElements: true,
@@ -149,8 +141,7 @@ describe("number pad wiring", () => {
     await fireEvent(screen.getByTestId("a"), "focus");
     await padUp();
     await fireEvent(screen.getByTestId("b"), "focus");
-    await fireEvent(screen.getByTestId("a"), "blur"); // arrives after B's focus
-    // An absence check ("the pad did not hide") has to outlast a full transition.
+    await fireEvent(screen.getByTestId("a"), "blur");
     await act(() => new Promise<void>((resolve) => setTimeout(resolve, 600)));
     expect(padIsUp()).toBe(true);
     await press("7");
@@ -158,8 +149,6 @@ describe("number pad wiring", () => {
   });
 
   it("hides the pad when focus moves to a system input while the pad is still sliding in", async () => {
-    // Regression: a focus notification mid-transition used to invalidate the
-    // running transition, so the pad was never marked non-interactive.
     await render(<Form />);
     await fireEvent(screen.getByTestId("a"), "focus");
     await act(() => new Promise<void>((resolve) => setTimeout(resolve, 30)));
@@ -229,9 +218,6 @@ describe("number pad wiring", () => {
   });
 
   it("a key that arrives between two parent commits is applied to the newest text", async () => {
-    // Parent that commits on demand, like a store or a transition that
-    // commits after the event. Keys can then arrive while an older value is
-    // still waiting to be committed.
     const queue: string[] = [];
     let commitNext = () => {};
     function AsyncParent() {
@@ -254,10 +240,10 @@ describe("number pad wiring", () => {
     await render(<AsyncParent />);
     await fireEvent(screen.getByTestId("slow"), "focus");
     await padUp();
-    await press("3"); // emits 0.123 (not committed yet)
-    await press("4"); // emits 0.1234
-    await act(() => commitNext()); // the stale 0.123 commits now
-    await press("5"); // decimals are full: must be rejected
+    await press("3");
+    await press("4");
+    await act(() => commitNext());
+    await press("5");
     while (queue.length) await act(() => commitNext());
     expect(screen.getByTestId("slow-value").props.children).toBe("0.1234");
   });
@@ -290,9 +276,8 @@ describe("lifecycle", () => {
 
 describe("tap outside, deferred native keyboard, transition events", () => {
   const content = () => screen.getByTestId("keyboard-aware-content");
-  afterEach(() => jest.restoreAllMocks()); // undo the currentlyFocusedInput spies below
+  afterEach(() => jest.restoreAllMocks());
 
-  /** A raw tap on the scroll content: touch start/end on `target` (a native tag), then one frame. */
   async function tap(
     target: number,
     opts: { move?: number; scroll?: boolean } = {},
@@ -312,8 +297,7 @@ describe("tap outside, deferred native keyboard, transition events", () => {
         new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
     );
   }
-  const BUTTON = 987654; // the native tag of a button (or label, or empty space) in the content
-  /** The test renderer never focuses natively, so tell TextInputState what is focused. */
+  const BUTTON = 987654;
   const focusedIs = (input: TextInput | null) =>
     jest
       .spyOn(TextInput.State, "currentlyFocusedInput")
@@ -358,7 +342,7 @@ describe("tap outside, deferred native keyboard, transition events", () => {
     focusedIs(padRef.current);
     const blur = jest.spyOn(padRef.current!, "blur");
     await tap(BUTTON);
-    expect(blur).toHaveBeenCalledTimes(1); // the input's onBlur then hides the pad
+    expect(blur).toHaveBeenCalledTimes(1);
   });
 
   it("a tap outside dismisses the system keyboard too", async () => {
@@ -379,7 +363,7 @@ describe("tap outside, deferred native keyboard, transition events", () => {
     await tap(BUTTON, { move: 30 });
     await tap(BUTTON, { scroll: true });
     expect(blur).not.toHaveBeenCalled();
-    await tap(BUTTON); // the scroll flag is per touch
+    await tap(BUTTON);
     expect(blur).toHaveBeenCalledTimes(1);
 
     await screen.rerender(<Tappable persist="always" />);
@@ -398,12 +382,10 @@ describe("tap outside, deferred native keyboard, transition events", () => {
     expect(screen.getByTestId("note").props.showSoftInputOnFocus).toBe(true);
     await fireEvent(screen.getByTestId("a"), "focus");
     await padUp();
-    // While the pad is up, focusing Note must not raise the system keyboard yet.
     expect(screen.getByTestId("note").props.showSoftInputOnFocus).toBe(false);
     await fireEvent(screen.getByTestId("a"), "blur");
     await fireEvent(screen.getByTestId("note"), "focus");
     await padDown();
-    // Pad gone: the flag flips back, and RN raises the system keyboard for the focused field.
     expect(screen.getByTestId("note").props.showSoftInputOnFocus).toBe(true);
   });
 
@@ -428,15 +410,12 @@ describe("tap outside, deferred native keyboard, transition events", () => {
     await padUp();
     await fireEvent(screen.getByTestId("a"), "blur");
     await until(() => expect(padIsUp()).toBe(false));
-    // The flip re-rendered the dock: it was still on its way out, about PAD_RELEASE_AT of it left.
     expect(dockBottom()).toBeGreaterThan(-256);
     expect(dockBottom()).toBeLessThanOrEqual(-256 * (1 - PAD_RELEASE_AT) + 1);
-    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 300))); // let the slide finish inside act
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 300)));
   });
 
   it("the pad finishes sliding out when the native keyboard starts before it is gone", async () => {
-    // Regression: Animated.parallel stops all of a transition's animations when one is retargeted
-    // (stopTogether), which would have frozen the pad partway once the next keyboard started.
     await render(<Form />);
     await layoutPad();
     await fireEvent(screen.getByTestId("a"), "focus");
@@ -448,16 +427,14 @@ describe("tap outside, deferred native keyboard, transition events", () => {
       >);
     await fireEvent(screen.getByTestId("a"), "blur");
     await fireEvent(screen.getByTestId("note"), "focus");
-    await until(() => expect(padIsUp()).toBe(false)); // released early: the native keyboard may start
+    await until(() => expect(padIsUp()).toBe(false));
     await systemKeyboard(335);
     await act(() => new Promise<void>((resolve) => setTimeout(resolve, 500)));
-    await screen.rerender(<Form />); // the test renderer reads Animated values on render
-    expect(dockBottom()).toBe(-256); // fully out, not frozen where the keyboard caught it
+    await screen.rerender(<Form />);
+    expect(dockBottom()).toBe(-256);
   });
 
   it('does not announce "settled" while a transition is still in flight', async () => {
-    // Regression: iOS sends a frame for the pad's empty inputView mid-slide. The resulting no-op
-    // flush announced "settled", which stopped the scroll that follows the keyboard halfway.
     let settled = 0;
     function SettleProbe() {
       const host = useKeyboardHost();
@@ -482,12 +459,12 @@ describe("tap outside, deferred native keyboard, transition events", () => {
       },
     );
     await fireEvent(screen.getByTestId("p"), "focus");
-    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 60))); // the pad is sliding up
-    await systemKeyboard(17); // nothing to move for the pad owner: a no-op flush
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 60)));
+    await systemKeyboard(17);
     await act(() => new Promise<void>((resolve) => setTimeout(resolve, 40)));
     expect(settled).toBe(0);
     await padUp();
-    await until(() => expect(settled).toBe(1)); // announced once, when the slide finishes
+    await until(() => expect(settled).toBe(1));
   });
 
   it("announces each transition before its first frame, from where the inset is to where it goes", async () => {
@@ -524,8 +501,6 @@ describe("tap outside, deferred native keyboard, transition events", () => {
     ]);
   });
   it("a short sheet raise follows a transition that flips padUp to its end (no mid-transition freeze)", async () => {
-    // Regression: re-subscribing when the host context value changed (padUp) re-anchored the
-    // geometry mid-transition with slope 0, freezing the sheet height at its starting value.
     function SheetWithPad() {
       const [v, setV] = useState("");
       return (
@@ -556,17 +531,16 @@ describe("tap outside, deferred native keyboard, transition events", () => {
     const height = () =>
       StyleSheet.flatten(screen.getByTestId("sheet-surface").props.style)
         .minHeight;
-    expect(height()).toBeCloseTo(0); // resting: layout sizes it, no floor
+    expect(height()).toBeCloseTo(0);
     await fireEvent(screen.getByTestId("sp"), "focus");
     await padUp();
-    await screen.rerender(<SheetWithPad />); // the test renderer reads Animated values on render
-    expect(height()).toBeCloseTo(256 + 60 + MIN_VISIBLE_SCROLL); // grown to keep header + strip above the pad
+    await screen.rerender(<SheetWithPad />);
+    expect(height()).toBeCloseTo(256 + 60 + MIN_VISIBLE_SCROLL);
   });
 });
 
 describe("keyboard sequences and stacked hosts", () => {
-  afterEach(() => jest.restoreAllMocks()); // undo the currentlyFocusedInput spies below
-  /** Simulates the system keyboard (iOS keyboardWillChangeFrame / keyboardWillHide). */
+  afterEach(() => jest.restoreAllMocks());
   function Probe({ seen }: { seen: KeyboardTransition[] }) {
     const host = useKeyboardHost();
     useEffect(() => host.onTransitionStart((t) => seen.push(t)), [host, seen]);
@@ -604,15 +578,12 @@ describe("keyboard sequences and stacked hosts", () => {
 
     await fireEvent(screen.getByTestId("n"), "blur");
     await fireEvent(screen.getByTestId("p"), "focus");
-    await systemKeyboard(0); // iOS hides the system keyboard for the pad input's empty inputView
+    await systemKeyboard(0);
     await padUp();
-    // (Not polled in between: phase 1 is short, so a poll races it.)
     expect(seen.slice(0, 2)).toEqual([
       { from: 0, to: 335 },
-      { from: 335, to: 0 }, // phase 1: only the system keyboard moves
+      { from: 335, to: 0 },
     ]);
-    // Phase 2 (the pad slides up) starts once the system keyboard is visibly gone, without
-    // waiting out its curve's flat tail (that waited ~0.2 s with no keyboard on screen).
     expect(seen).toHaveLength(3);
     expect(seen[2].to).toBe(256);
     expect(seen[2].from).toBeGreaterThan(0);
@@ -650,19 +621,14 @@ describe("keyboard sequences and stacked hosts", () => {
 
     await fireEvent(screen.getByTestId("n"), "blur");
     await fireEvent(screen.getByTestId("p"), "focus");
-    await systemKeyboard(0); // iOS hides the system keyboard for the pad input's empty inputView
-    // Regression: a second frame event for the swap (iOS sends them before or after the focus
-    // change) flushed again mid-way, and that flush started the pad while the keyboard was half up.
+    await systemKeyboard(0);
     await act(() => new Promise<void>((resolve) => setTimeout(resolve, 40)));
     await systemKeyboard(0);
     await padUp();
-    // (Not polled in between: phase 1 is short, so a poll races it.)
     expect(seen.slice(0, 2)).toEqual([
       { from: 0, to: 335 },
-      { from: 335, to: 0 }, // phase 1: only the system keyboard moves
+      { from: 335, to: 0 },
     ]);
-    // Phase 2 (the pad slides up) starts once the system keyboard is visibly gone, without
-    // waiting out its curve's flat tail (that waited ~0.2 s with no keyboard on screen).
     expect(seen).toHaveLength(3);
     expect(seen[2].to).toBe(256);
     expect(seen[2].from).toBeGreaterThan(0);
@@ -690,7 +656,7 @@ describe("keyboard sequences and stacked hosts", () => {
     await systemKeyboard(335);
     await until(() => expect(inner).toEqual([{ from: 0, to: 335 }]));
     await act(() => new Promise<void>((resolve) => setTimeout(resolve, 400)));
-    expect(outer).toEqual([]); // the sheet underneath does not move
+    expect(outer).toEqual([]);
   });
 });
 
@@ -723,7 +689,7 @@ describe("sheet modes", () => {
       </BottomSheet>,
     );
     expect(surfaceStyle().height).toBe(300);
-    await dragHandle(-200, 2000); // slow drag up to 500: nearer 600
+    await dragHandle(-200, 2000);
     await until(() => expect(onSnapChange).toHaveBeenCalledWith(1));
     expect(surfaceStyle().height).toBeCloseTo(600, 0);
   });
@@ -741,10 +707,10 @@ describe("sheet modes", () => {
         <Text>Body</Text>
       </BottomSheet>,
     );
-    await dragHandle(80, 2000); // 600 -> 520: nearer 600
+    await dragHandle(80, 2000);
     await until(() => expect(surfaceStyle().height).toBeCloseTo(600, 0));
     expect(onClose).not.toHaveBeenCalled();
-    await dragHandle(550, 3000); // far below 300
+    await dragHandle(550, 3000);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -773,14 +739,13 @@ describe("sheet modes", () => {
         },
       });
     await pull();
-    await until(() => expect(onSnapChange).toHaveBeenCalledWith(0)); // settled, not just near 300
+    await until(() => expect(onSnapChange).toHaveBeenCalledWith(0));
     expect(surfaceStyle().height).toBeCloseTo(300, 0);
     expect(onClose).not.toHaveBeenCalled();
-    await pull(); // already at the lowest point: closes
+    await pull();
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  /** A sheet in either mode with a system-keyboard field; reports the scroll view's bottom inset. */
   function KeyboardSheet({ snap }: { snap: boolean }) {
     return (
       <BottomSheet
@@ -797,7 +762,6 @@ describe("sheet modes", () => {
   }
   const scrollInset = () =>
     screen.getByTestId("scroll").props.contentInset?.bottom ?? 0;
-  /** Focuses the field and raises a 335pt keyboard. `fieldY` places the field in the content (the reveal measures it). */
   async function raiseKeyboard(fieldY?: number) {
     const field = {
       measureLayout: (
@@ -817,10 +781,8 @@ describe("sheet modes", () => {
     await fireEvent(screen.getByTestId("field"), "focus");
     await systemKeyboard(335);
   }
-  afterEach(() => jest.restoreAllMocks()); // undo the currentlyFocusedInput spies
+  afterEach(() => jest.restoreAllMocks());
 
-  // RN clears its focused input before it calls onBlur (TextInput.js `_onBlur`), so anything the
-  // blur triggers already sees nothing focused.
   const blurField = async () => {
     jest
       .spyOn(TextInput.State, "currentlyFocusedInput")
@@ -835,7 +797,6 @@ describe("sheet modes", () => {
     act(() => new Promise<void>((resolve) => setTimeout(resolve, 400)));
   const scrollTo = () =>
     (ScrollView.prototype as unknown as { scrollTo: jest.Mock }).scrollTo;
-  /** A snap sheet whose 400pt scroll view holds 1000pt of content, scrolled to `y`. */
   async function scrolledSheet(y: number) {
     await render(<KeyboardSheet snap />);
     await fireEvent(screen.getByTestId("scroll"), "layout", {
@@ -858,7 +819,6 @@ describe("sheet modes", () => {
 
   it("snap mode stays put: the keyboard covers its bottom and the content gets an inset instead", async () => {
     await render(<KeyboardSheet snap />);
-    // Content reaches the sheet's bottom edge; the home indicator's part is padding at the content's end, not a blank strip.
     expect(scrollInset()).toBe(0);
     expect(surfaceStyle().paddingBottom).toBeUndefined();
     expect(
@@ -867,23 +827,23 @@ describe("sheet modes", () => {
       )?.paddingBottom,
     ).toBe(INSETS.bottom);
     await raiseKeyboard();
-    await until(() => expect(scrollInset()).toBe(335 - INSETS.bottom)); // set as the keyboard starts rising
-    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 400))); // transition done
-    await screen.rerender(<KeyboardSheet snap />); // the test renderer reads Animated values on render
-    expect(surfaceStyle().marginBottom).toBeUndefined(); // docked: never lifted
-    expect(surfaceStyle().height).toBeCloseTo(500); // tall enough: not raised either
+    await until(() => expect(scrollInset()).toBe(335 - INSETS.bottom));
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 400)));
+    await screen.rerender(<KeyboardSheet snap />);
+    expect(surfaceStyle().marginBottom).toBeUndefined();
+    expect(surfaceStyle().height).toBeCloseTo(500);
     await blurField();
     await systemKeyboard(0);
-    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 40))); // the host's next frame: the fall has started
-    expect(scrollInset()).toBe(335 - INSETS.bottom); // kept while the keyboard slides away
-    await until(() => expect(scrollInset()).toBe(0)); // back to the home indicator once it has settled
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 40)));
+    expect(scrollInset()).toBe(335 - INSETS.bottom);
+    await until(() => expect(scrollInset()).toBe(0));
   });
 
   it("snap mode: a falling keyboard brings the content back down in step with it, not after", async () => {
     await scrolledSheet(0);
     await raiseKeyboard();
     await settle();
-    await scrollEvent(1000 - (400 - 335)); // scrolled to the end with the keyboard up (no drag, no reveal)
+    await scrollEvent(1000 - (400 - 335));
     scrollTo().mockClear();
 
     await blurField();
@@ -892,17 +852,17 @@ describe("sheet modes", () => {
     const steps = scrollTo().mock.calls.map(
       ([arg]) => arg as { y: number; animated: boolean },
     );
-    expect(steps.length).toBeGreaterThan(3); // frame by frame, driven by the keyboard's own progress
-    expect(steps.every((s) => s.animated === false)).toBe(true); // not UIKit's separately timed animation
+    expect(steps.length).toBeGreaterThan(3);
+    expect(steps.every((s) => s.animated === false)).toBe(true);
     steps
       .slice(1)
       .forEach((s, i) => expect(s.y).toBeLessThanOrEqual(steps[i].y));
-    expect(steps[steps.length - 1].y).toBeCloseTo(1000 - (400 - INSETS.bottom)); // lands on the new end with the keyboard
+    expect(steps[steps.length - 1].y).toBeCloseTo(1000 - (400 - INSETS.bottom));
   });
 
   it("closing the keyboard scrolls back to where the user was before it opened", async () => {
     await scrolledSheet(100);
-    await raiseKeyboard(900); // a field far down: the reveal scrolls to it
+    await raiseKeyboard(900);
     await settle();
     const revealed = scrollTo().mock.calls.at(-1)?.[0] as { y: number };
     expect(revealed.y).toBeGreaterThan(800);
@@ -915,7 +875,7 @@ describe("sheet modes", () => {
     const steps = scrollTo().mock.calls.map(
       ([arg]) => arg as { y: number; animated: boolean },
     );
-    expect(steps.every((s) => s.animated === false)).toBe(true); // in step with the keyboard
+    expect(steps.every((s) => s.animated === false)).toBe(true);
     expect(steps[steps.length - 1].y).toBeCloseTo(100);
   });
 
@@ -932,7 +892,7 @@ describe("sheet modes", () => {
     await blurField();
     await systemKeyboard(0);
     await until(() => expect(scrollInset()).toBe(0));
-    expect(scrollTo()).not.toHaveBeenCalled(); // 500 is still within range: stays
+    expect(scrollTo()).not.toHaveBeenCalled();
   });
 
   it("a hand-off to the other keyboard is not a close: nothing is restored", async () => {
@@ -943,16 +903,14 @@ describe("sheet modes", () => {
     await scrollEvent(revealed.y);
     scrollTo().mockClear();
 
-    await systemKeyboard(0); // still focused (e.g. the pad is next)
+    await systemKeyboard(0);
     await settle();
-    // It only comes back within the new end (past it now), not down to where it was before (100).
     const end = 1000 - (400 - INSETS.bottom);
     const ys = scrollTo().mock.calls.map(([arg]) => (arg as { y: number }).y);
     expect(ys.length).toBeGreaterThan(0);
     expect(Math.min(...ys)).toBeCloseTo(end);
   });
 
-  /** A dynamic sheet with a 60pt header and `content` pt of content. */
   async function dynamicSheet(content: number) {
     await render(<KeyboardSheet snap={false} />);
     await fireEvent(screen.getByTestId("sheet-handle"), "layout", {
@@ -969,14 +927,14 @@ describe("sheet modes", () => {
   it("dynamic mode stays docked too: a short sheet raises only its top, just enough", async () => {
     await dynamicSheet(200);
     expect(scrollInset()).toBe(0);
-    expect(surfaceStyle().height).toBeUndefined(); // layout sizes it from the content
+    expect(surfaceStyle().height).toBeUndefined();
     expect(surfaceStyle().minHeight).toBeCloseTo(0);
     await raiseKeyboard();
     await settle();
-    await screen.rerender(<KeyboardSheet snap={false} />); // the test renderer reads Animated values on render
-    expect(surfaceStyle().marginBottom).toBeUndefined(); // the bottom stays on the screen bottom
-    expect(surfaceStyle().minHeight).toBeCloseTo(335 + 60 + MIN_VISIBLE_SCROLL); // header + strip above the keyboard
-    expect(scrollInset()).toBe(335 - INSETS.bottom); // the keyboard covers the rest of the scroll area
+    await screen.rerender(<KeyboardSheet snap={false} />);
+    expect(surfaceStyle().marginBottom).toBeUndefined();
+    expect(surfaceStyle().minHeight).toBeCloseTo(335 + 60 + MIN_VISIBLE_SCROLL);
+    expect(scrollInset()).toBe(335 - INSETS.bottom);
   });
 
   it("a short sheet holds its raise through a hand-off, and drops it once nothing is focused", async () => {
@@ -984,15 +942,15 @@ describe("sheet modes", () => {
     const raised = 335 + 60 + MIN_VISIBLE_SCROLL;
     await raiseKeyboard();
     await settle();
-    await systemKeyboard(0); // the keyboard leaves while the field is still focused: a hand-off
-    await settle();
-    await screen.rerender(<KeyboardSheet snap={false} />); // the test renderer reads Animated values on render
-    expect(surfaceStyle().minHeight).toBeCloseTo(raised); // held: the next keyboard moves the top once
-
-    await blurField(); // nothing follows (e.g. a hardware keyboard): the raise drops
+    await systemKeyboard(0);
     await settle();
     await screen.rerender(<KeyboardSheet snap={false} />);
-    expect(surfaceStyle().minHeight).toBeCloseTo(0); // the raise dropped, and the floor with it
+    expect(surfaceStyle().minHeight).toBeCloseTo(raised);
+
+    await blurField();
+    await settle();
+    await screen.rerender(<KeyboardSheet snap={false} />);
+    expect(surfaceStyle().minHeight).toBeCloseTo(0);
   });
 
   it("a tall dynamic sheet does not move at all", async () => {
@@ -1028,14 +986,14 @@ describe("sheet modes", () => {
       402,
       200 + INSETS.bottom,
     );
-    expect(surfaceStyle().height).toBeUndefined(); // header + content, sized by layout
+    expect(surfaceStyle().height).toBeUndefined();
     await fireEvent(
       screen.getByTestId("scroll"),
       "contentSizeChange",
       402,
       5000,
     );
-    expect(surfaceStyle().maxHeight).toBeCloseTo(room()); // too tall: stops at the room, content scrolls
+    expect(surfaceStyle().maxHeight).toBeCloseTo(room());
   });
 });
 
@@ -1075,14 +1033,14 @@ describe("accessibility", () => {
     expect(handle().props.accessibilityValue).toEqual({
       text: "Height 1 of 2",
     });
-    await action("increment"); // VoiceOver: swipe up
+    await action("increment");
     await until(() => expect(onSnapChange).toHaveBeenCalledWith(1));
     expect(handle().props.accessibilityValue).toEqual({
       text: "Height 2 of 2",
     });
-    await action("decrement"); // swipe down
+    await action("decrement");
     await until(() => expect(onSnapChange).toHaveBeenCalledWith(0));
-    await action("activate"); // double-tap: no keyboard up, so the sheet closes
+    await action("activate");
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -1125,7 +1083,7 @@ describe("accessibility", () => {
       );
     const dismiss = jest.spyOn(Keyboard, "dismiss");
     await action("activate");
-    await fireEvent(screen.getByTestId("sheet-surface"), "accessibilityEscape"); // two-finger Z
+    await fireEvent(screen.getByTestId("sheet-surface"), "accessibilityEscape");
     expect(dismiss).toHaveBeenCalledTimes(2);
     expect(onClose).not.toHaveBeenCalled();
     focused.mockReturnValue(
@@ -1163,7 +1121,6 @@ describe("accessibility", () => {
   });
 
   it("with Reduce Motion the sheet fades in and out instead of sliding, and snap changes jump", async () => {
-    // (Native-driven values don't update in Jest, so the fade is checked by the animation started.)
     reduceMotion.mockImplementation(() => Promise.resolve(true));
     const timing = jest.spyOn(Animated, "timing");
     const fades = (toValue: number) =>
@@ -1186,14 +1143,14 @@ describe("accessibility", () => {
       </BottomSheet>
     );
     await render(sheet(false));
-    await act(() => Promise.resolve()); // the setting is read asynchronously
+    await act(() => Promise.resolve());
     await screen.rerender(sheet(true));
-    await until(() => expect(fades(1)).toBe(1)); // fading in
-    await screen.rerender(sheet(true)); // the test renderer reads Animated values on render
-    expect(motion().transform[0].translateY).toBe(0); // in place from the first frame: no slide
+    await until(() => expect(fades(1)).toBe(1));
+    await screen.rerender(sheet(true));
+    expect(motion().transform[0].translateY).toBe(0);
 
     await action("increment");
-    expect(onSnapChange).toHaveBeenCalledWith(1); // at once: no spring to wait for
+    expect(onSnapChange).toHaveBeenCalledWith(1);
     await screen.rerender(sheet(true));
     expect(
       StyleSheet.flatten(screen.getByTestId("sheet-surface").props.style)
@@ -1201,8 +1158,8 @@ describe("accessibility", () => {
     ).toBeCloseTo(600);
 
     await screen.rerender(sheet(false));
-    expect(fades(0)).toBe(1); // fading out
-    expect(motion().transform[0].translateY).toBe(0); // in place
+    expect(fades(0)).toBe(1);
+    expect(motion().transform[0].translateY).toBe(0);
     await until(() => expect(onAfterClose).toHaveBeenCalledTimes(1));
   });
 });
@@ -1287,7 +1244,7 @@ describe("BottomSheet", () => {
     await render(sheet(false));
     await screen.rerender(sheet(true));
     expect(blur).toHaveBeenCalledWith(field);
-    expect(screen.queryByText("Body")).toBeNull(); // not presented while the field is still first responder
+    expect(screen.queryByText("Body")).toBeNull();
     await until(() => expect(screen.getByText("Body")).toBeTruthy());
     focused.mockRestore();
     blur.mockRestore();
@@ -1325,7 +1282,6 @@ describe("BottomSheet", () => {
     const ev = (y: number, t: number) => ({
       nativeEvent: { pageX: 0, pageY: y, timestamp: t },
     });
-    // The handle must claim on touch start: a move-based claim never fired on device.
     expect(handle.props.onStartShouldSetResponder(ev(0, 0))).toBe(true);
     await fireEvent(handle, "responderGrant", ev(0, 0));
     await fireEvent(handle, "responderMove", ev(dy / 2, ms / 2));

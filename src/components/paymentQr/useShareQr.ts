@@ -6,11 +6,8 @@ import { renderQrPng } from "@/components/paymentQr/helpers/renderQrPng";
 import { guardInFlight, shareImage } from "@/domain/shareImage";
 import { Member } from "@/types/TExpense";
 
-// Draws the member's code to a PNG in the cache and opens the share sheet.
-// The member is fixed for the life of the full-size view that calls this
 export default function useShareQr(member: Pick<Member, "id" | "paymentQr">) {
   const { id, paymentQr } = member;
-  // Closing the view mid-way must not open the share sheet afterwards
   const cancelled = useRef(false);
   useEffect(() => {
     cancelled.current = false;
@@ -18,7 +15,6 @@ export default function useShareQr(member: Pick<Member, "id" | "paymentQr">) {
       cancelled.current = true;
     };
   }, []);
-  // made on the first tap and kept, so a second tap finds the pending one
   const guarded = useRef<(() => Promise<unknown>) | null>(null);
 
   return () => {

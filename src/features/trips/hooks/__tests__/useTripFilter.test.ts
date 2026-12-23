@@ -25,7 +25,6 @@ describe("useTripFilter", () => {
     await act(async () => result.current.setFilter("owe"));
     expect(mockSelection).toHaveBeenCalledTimes(1);
 
-    // The chip's ✕ and "Show all trips" clear through the same setter
     await act(async () => result.current.setFilter("all"));
     expect(mockSelection).toHaveBeenCalledTimes(2);
   });

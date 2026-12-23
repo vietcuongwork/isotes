@@ -24,7 +24,7 @@ beforeEach(() => {
   useRemovedPersonStore.setState(initialState);
 });
 afterEach(() => {
-  jest.restoreAllMocks(); // drop the setTimeout and clearTimeout spies
+  jest.restoreAllMocks();
   jest.useRealTimers();
 });
 
@@ -39,7 +39,7 @@ describe("useUndoToast", () => {
 
   it("shows a person set from outside the hook and starts the 5 seconds", async () => {
     const { result } = await renderHook(() => useUndoToast());
-    await act(async () => setRemoved(person("hoa"))); // as Person's footer does
+    await act(async () => setRemoved(person("hoa")));
     await act(async () => jest.advanceTimersByTime(4000));
     expect(result.current.removed?.id).toBe("hoa");
     await act(async () => jest.advanceTimersByTime(1000));
@@ -62,7 +62,7 @@ describe("useUndoToast", () => {
     let second: Member | null = null;
     await act(async () => {
       first = result.current.takeForUndo();
-      second = result.current.takeForUndo(); // same render: the store, not the render, stops it
+      second = result.current.takeForUndo();
     });
     expect(first).toEqual(person("hoa"));
     expect(second).toBeNull();

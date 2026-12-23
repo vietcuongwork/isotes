@@ -1,10 +1,8 @@
-// Local midnight from the Y/M/D parts, as parseDateId in utils/date does
 function parseDateId(dateId: string): Date {
   const [year, month, day] = dateId.split("-").map(Number);
   return new Date(year, month - 1, day);
 }
 
-// VoiceOver's text for a bar: "Monday Oct 12, ¥52,300"; it adds ", button"
 export function formatDayBarLabel(dateId: string, amountText: string): string {
   const date = parseDateId(dateId);
   const weekday = date.toLocaleDateString("en-US", { weekday: "long" });
@@ -15,7 +13,6 @@ export function formatDayBarLabel(dateId: string, amountText: string): string {
   return `${weekday} ${monthDay}, ${amountText}`;
 }
 
-// The day preview's title: "Tue, Oct 13"
 export function formatDayPreviewTitle(dateId: string): string {
   return parseDateId(dateId).toLocaleDateString("en-US", {
     weekday: "short",
@@ -24,7 +21,6 @@ export function formatDayPreviewTitle(dateId: string): string {
   });
 }
 
-// The label under a column: "Mon 12"
 export function formatDayColumnLabel(dateId: string): string {
   const date = parseDateId(dateId);
   const weekday = date.toLocaleDateString("en-US", { weekday: "short" });

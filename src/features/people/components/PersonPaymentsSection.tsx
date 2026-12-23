@@ -12,7 +12,6 @@ interface PersonPaymentsSectionProps {
   onEditPayment: (row: PaymentRowView) => void;
 }
 
-// Every payment of one person, above their expenses
 export default function PersonPaymentsSection(
   props: PersonPaymentsSectionProps,
 ) {

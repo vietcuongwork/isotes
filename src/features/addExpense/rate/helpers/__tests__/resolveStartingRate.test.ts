@@ -49,7 +49,6 @@ describe("resolveStartingRate", () => {
     });
   });
 
-  // Criterion 1: fresh, then newest cached, then the trip's last rate, then none
   it.each([
     [
       "ok fetch, cached row, trip rate → fetched",
@@ -116,7 +115,6 @@ describe("resolveStartingRate", () => {
   });
 });
 
-// Criterion 2: today's row expires after 60 minutes, a past date's never does
 describe("isCachedRateFresh", () => {
   it.each([
     ["today's row at 59 minutes is fresh", today, 59 * MINUTE, true],

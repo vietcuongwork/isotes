@@ -15,7 +15,7 @@ import SelectionSummaryBar from "@/features/addExpense/components/members/Select
 import SplitMethodControl from "./SplitMethodControl";
 import SplitSummary from "./SplitSummary";
 
-export interface SplitBottomSheetProps {
+interface SplitBottomSheetProps {
   visible: boolean;
   onClose: () => void;
 }
@@ -43,8 +43,6 @@ export default function SplitBottomSheet(
   );
 }
 
-// Its own component so the search resets on every open: the sheet unmounts
-// its children while hidden, but SplitBottomSheet itself stays mounted
 function SplitContent(): ReactElement {
   const {
     query,
@@ -72,14 +70,10 @@ function SplitContent(): ReactElement {
       <View className="gap-space-4 px-space-5 pb-space-5">
         <SplitMethodControl />
 
-        {/* Amount to split and the result line */}
         <SplitSummary variant="sheet" />
 
         <MemberSearchField query={query} onChangeQuery={setQuery} />
 
-        {/* Roster: count, rows (or no matches) and the Add person row, 8 apart.
-            Rows are a .map, not a FlatList: one scroll view serves the whole
-            sheet and a trip's member list is short */}
         <View className="gap-space-2">
           <SelectionSummaryBar context="split" />
 

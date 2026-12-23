@@ -7,7 +7,6 @@ import { useFocusEffect } from "expo-router";
 import * as Sharing from "expo-sharing";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-// One family per font file, so the weight never depends on a file's own metadata
 const FONT_SOURCES = {
   "Fraunces-Regular": [require("@/assets/fonts/Fraunces_72pt-Regular.ttf")],
   "Fraunces-Medium": [require("@/assets/fonts/Fraunces_72pt-Medium.ttf")],
@@ -31,11 +30,9 @@ export function useShareInsightsImage(args: UseShareInsightsImageArgs) {
   const [building, setBuilding] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  // Each share has its own flag, so a later share can't revive a cancelled one
   const currentAttempt = useRef({ cancelled: false });
   const unmounted = useRef(false);
 
-  // A tab switch only blurs this screen, so a blur cancels the share too
   useFocusEffect(
     useCallback(
       () => () => {
@@ -57,7 +54,6 @@ export function useShareInsightsImage(args: UseShareInsightsImageArgs) {
     latest.current = { fonts, happy, sleeping, tripId, buildModel };
   });
 
-  // made on the first tap and kept, so a second tap finds the pending one
   const guarded = useRef<(() => Promise<unknown>) | null>(null);
   const runShare = () => {
     guarded.current ??= guardInFlight(async () => {
@@ -87,8 +83,6 @@ export function useShareInsightsImage(args: UseShareInsightsImageArgs) {
             return file.uri;
           },
           share: (uri) => {
-            // shareAsync settles only when the sheet closes, so the disc
-            // drops its spinner as the sheet opens; the guard stays pending
             setBuilding(false);
             return Sharing.shareAsync(uri, {
               UTI: "public.png",
@@ -100,7 +94,6 @@ export function useShareInsightsImage(args: UseShareInsightsImageArgs) {
         if (result === "failed" && !attempt.cancelled) setFailed(true);
         return result;
       } finally {
-        // A share cancelled by blur still drops the spinner, so the disc works on return
         if (!unmounted.current) setBuilding(false);
       }
     });

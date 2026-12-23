@@ -31,7 +31,6 @@ const currency = (code: string) => {
   if (!found) throw new Error(`no currency ${code}`);
   return found;
 };
-// A saved euro expense at 160, so the trip's last euro rate is 160
 const euroExpense: Expense = {
   id: "e1",
   tripId: "t1",

@@ -22,7 +22,6 @@ export default function SpendPairTiles(props: SpendPairTilesProps) {
     currency.symbol,
     currency.decimalDigits,
   );
-  // an expense with no description reads as its activity, as on Expenses
   const biggestTitle = getExpenseTitle(biggest);
   const biggestText = formatDisplayAmount(
     biggest.amount,
@@ -32,7 +31,6 @@ export default function SpendPairTiles(props: SpendPairTilesProps) {
 
   return (
     <View className="flex-row gap-space-2">
-      {/* Per day */}
       <View
         accessible
         className="flex-1 gap-space-1 rounded-lg bg-card p-space-4 shadow-card"
@@ -48,7 +46,6 @@ export default function SpendPairTiles(props: SpendPairTilesProps) {
         <Text className="text-ink-500 text-caption">per spending day</Text>
       </View>
 
-      {/* Biggest */}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Biggest, ${biggestText}, ${biggestTitle}`}

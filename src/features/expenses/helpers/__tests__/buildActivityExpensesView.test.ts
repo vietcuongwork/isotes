@@ -34,7 +34,6 @@ function makeExpense(
   };
 }
 
-// In the query's order: date desc, then createdAt desc
 const TRIP = [
   makeExpense("dinner", "food", 30, "2026-11-04"),
   makeExpense("taxi", "transport", 54, "2026-11-04"),
@@ -65,7 +64,6 @@ describe("buildActivityExpensesView", () => {
 
   it("captions the total, count and the same percent as the Insights row", () => {
     const view = build("food");
-    // The Insights rows take their amount and percent from activityShares
     const row = activityShares(TRIP).find((r) => r.activity.id === "food");
     if (view.kind !== "list" || !row) {
       throw new Error("expected a list and a row");

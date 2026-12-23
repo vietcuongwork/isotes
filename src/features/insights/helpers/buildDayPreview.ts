@@ -6,7 +6,7 @@ import { Currency } from "@/types/TCreateTrip";
 import { Activity, Expense, Member } from "@/types/TExpense";
 import { formatDisplayAmount } from "@/utils/currency";
 
-export interface DayPreviewRow {
+interface DayPreviewRow {
   id: string;
   title: string;
   meta: string;
@@ -23,19 +23,12 @@ export interface DayPreviewData {
 
 const MAX_ROWS = 5;
 
-// Biggest first. sort() is stable and the query lists a day newest first,
-// so a tie keeps the Expenses list's order
-export function sortDayExpenses(
-  expenses: Expense[],
-  dateId: string,
-): Expense[] {
+function sortDayExpenses(expenses: Expense[], dateId: string): Expense[] {
   return expenses
     .filter((expense) => expense.date === dateId)
     .sort((a, b) => b.amount - a.amount);
 }
 
-// Takes the trip's expenses and picks the day's own; only called for a
-// day with a bar, so the day has at least one expense
 export function buildDayPreview(input: {
   dateId: string;
   expenses: Expense[];

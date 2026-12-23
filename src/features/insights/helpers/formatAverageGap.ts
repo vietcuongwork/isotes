@@ -1,8 +1,6 @@
 import { Currency } from "@/types/TCreateTrip";
 import { formatDisplayAmount, roundToDecimals } from "@/utils/currency";
 
-// "€85.00 above average"; equal after rounding to the currency's digits
-// reads "right on average", so float dust can't show as €0.00 above
 export function formatAverageGap(input: {
   total: number;
   average: number;

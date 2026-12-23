@@ -17,7 +17,6 @@ export default function UndoToast(props: UndoToastProps) {
   }, [message]);
 
   return (
-    // NOTE - no token for the 52pt toast height, falling back to min-h-[52px]
     <Animated.View
       entering={FadeInDown}
       exiting={FadeOutDown}
@@ -26,15 +25,12 @@ export default function UndoToast(props: UndoToastProps) {
         bottomClassName,
       )}
     >
-      {/* NOTE - no token for 14/20 regular (the board's message), falling back to text-label (medium) */}
       <Text className="flex-1 text-card text-label">{message}</Text>
-      {/* NOTE - no token for the 44pt touch target, falling back to min-h-[44px] */}
       <Pressable
         onPress={onUndo}
         accessibilityRole="button"
         className="min-h-[44px] justify-center px-space-3"
       >
-        {/* NOTE - no token for 14/20 semibold (the board's Undo), falling back to text-label (medium) */}
         <Text className="text-card text-label">Undo</Text>
       </Pressable>
     </Animated.View>

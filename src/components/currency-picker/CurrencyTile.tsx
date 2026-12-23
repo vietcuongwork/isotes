@@ -6,12 +6,10 @@ interface CurrencyTileProps {
   selected?: boolean;
 }
 
-/** DESIGN.md `currency-tile` / `currency-tile-selected`. Hidden from VoiceOver: its button or row carries the label. */
 export default function CurrencyTile(props: CurrencyTileProps) {
   const { code, selected = false } = props;
 
   return (
-    // NOTE - no token for the 48×40 tile, falling back to w-[48px] h-[40px] (currency-tile's own size)
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"

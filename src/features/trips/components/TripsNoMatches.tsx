@@ -6,14 +6,12 @@ import { Pressable, Text, View } from "react-native";
 interface TripsNoMatchesProps {
   query: string;
   filter: TripFilter;
-  /** Clears the filter; the query stays */
   onShowAll: () => void;
 }
 
 interface NoMatchCopy {
   title: string;
   body: string;
-  /** Ends the title when a query is on too */
   where: string;
 }
 
@@ -63,7 +61,6 @@ export default function TripsNoMatches(props: TripsNoMatchesProps) {
       </Text>
       <Text className="text-ink-700 text-body">{body}</Text>
       {filter !== "all" && (
-        // NOTE - no token for the 44pt touch target, falling back to h-[44px]
         <Pressable
           accessibilityRole="button"
           onPress={onShowAll}

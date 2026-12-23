@@ -11,7 +11,6 @@ import {
 import { ChevronLeft, ChevronRight } from "lucide-react-native";
 import { Pressable, Text, View } from "react-native";
 
-// NOTE - no token for the day grid (44 pt cell, 2 pt inset, 1.5 pt ring), falling back to constants; a 40 pt disc leaves a 2 pt margin each side (the library's own padding is 6)
 const DAY_HEIGHT = 44;
 const DAY_INSET = 2;
 const DAY_CIRCLE_RADIUS = 999;
@@ -19,7 +18,6 @@ const RING = 1.5;
 
 const micro = textStyle("micro");
 const body = textStyle("body");
-// weight 600 is a family on this font setup, not fontWeight
 const semibold = fontFamily["outfit-semibold"];
 
 const theme: CalendarTheme = {
@@ -60,7 +58,6 @@ const theme: CalendarTheme = {
         color: colors.ink[900],
       },
     }),
-    // today keeps its ring when it is also the selected day
     active: ({ isToday }) => ({
       container: {
         aspectRatio: 1,
@@ -88,7 +85,6 @@ const startOfMonth = (date: Date) =>
   new Date(date.getFullYear(), date.getMonth(), 1);
 
 interface DateCalendarProps {
-  /** Any date ID within the month to display */
   calendarMonthId: string;
   selectedDateId: string;
   onSelectDate: (dateId: string) => void;
@@ -123,12 +119,9 @@ export default function DateCalendar(props: DateCalendarProps) {
 
   return (
     <View className="items-center gap-space-1">
-      {/* Month row */}
       <View className="w-full flex-row items-center justify-between">
         <Text className="text-ink-900 text-heading">{calendarRowMonth}</Text>
-        {/* //NOTE - no token, -mr-[10px] is the board's pull so the chevron ink lines up with the sheet edge */}
         <View className="-mr-[10px] flex-row">
-          {/* //NOTE - no token, h-[44px] w-[44px] is the board's tap target size */}
           <Pressable
             onPress={() => goToMonth(-1)}
             accessibilityRole="button"
@@ -137,7 +130,6 @@ export default function DateCalendar(props: DateCalendarProps) {
           >
             <ChevronLeft size={20} color={colors.ink[900]} />
           </Pressable>
-          {/* //NOTE - no token, h-[44px] w-[44px] is the board's tap target size */}
           <Pressable
             onPress={() => goToMonth(1)}
             accessibilityRole="button"
@@ -149,13 +141,11 @@ export default function DateCalendar(props: DateCalendarProps) {
         </View>
       </View>
 
-      {/* Weekdays and days */}
       <View className="w-full">
         <Calendar.Row.Week>
           {weekDaysList.map((weekDay, i) => (
             <Calendar.Item.WeekName
               key={i}
-              // NOTE - no token for the 32pt weekday row height, falling back to height={32} (the board's)
               height={32}
               theme={theme.itemWeekName}
             >

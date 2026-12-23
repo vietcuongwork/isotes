@@ -47,7 +47,6 @@ function DrawerAction(props: DrawerActionProps) {
   const { icon: Icon, label, onPress } = props;
 
   return (
-    // NOTE - no token for the 44pt touch target, falling back to min-h-[44px]
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -67,14 +66,12 @@ interface DrawerNoMatchesProps {
   onShowAll: () => void;
 }
 
-// Under the pinned trip, when the filter leaves nothing else
 function DrawerNoMatches(props: DrawerNoMatchesProps) {
   const { title, onShowAll } = props;
 
   return (
     <View className="items-start px-space-3 pt-space-2">
       <Text className="text-ink-700 text-body">{title}</Text>
-      {/* NOTE - no token for the 44pt touch target, falling back to h-[44px] */}
       <Pressable
         accessibilityRole="button"
         onPress={onShowAll}
@@ -94,29 +91,21 @@ export default function TripDrawer() {
     isOpen,
     tripId,
   );
-  // Where the filter menu opens; null while it's closed
   const [menuAnchor, setMenuAnchor] = useState<MenuAnchor | null>(null);
   const filterButtonRef = useRef<View>(null);
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  // The root Stack's trip route, only while this renders in the tabs layout
   const route = useRoute();
   const rootNavigation = useNavigation("/");
   const router = useRouter();
   const rowMotion = useTripRowMotion();
-  // Trips sits under the trip and stays quiet while the drawer is open
   useFilterAnnouncement(filter, view?.matchCount, isOpen);
 
-  // NOTE - no token in a style sum, falling back to 64 (space-16) peek, 360 max (DESIGN.md Sizing)
   const panelWidth = Math.min(width - 64, 360);
 
-  // router.replace becomes a tab jump on this route, so the root Stack's route
-  // is replaced directly; the old trip unmounts for ADR 0004's draft reset.
-  // why: [[Investigate_drawer-switch-replace]]
   const handleSelect = (selectedTripId: string) => {
     close();
     if (selectedTripId === tripId) return;
-    // The Expenses tab reads tripId from its own params, as expo-router nests them
     rootNavigation.dispatch(
       StackActions.replace(route.name, {
         tripId: selectedTripId,
@@ -131,7 +120,6 @@ export default function TripDrawer() {
     router.push(EXPO_ROUTER.CREATE_TRIP);
   };
 
-  // Replaces this screen with Trips when Trips isn't under it (a deep link)
   const handleAllTrips = () => {
     close();
     router.dismissTo(EXPO_ROUTER.TRIPS);
@@ -141,8 +129,6 @@ export default function TripDrawer() {
 
   const openMenu = () => {
     filterButtonRef.current?.measureInWindow((x, y, buttonWidth, height) => {
-      // 8 gap under the icon, right edges aligned
-      // NOTE - no token in a measured sum, falling back to 8 (space-2)
       setMenuAnchor({ top: y + height + 8, right: width - (x + buttonWidth) });
     });
   };
@@ -150,7 +136,6 @@ export default function TripDrawer() {
   if (!isOpen) return null;
 
   return (
-    // Without collapsable={false}, removing this view cuts the children's exit animations short
     <View
       collapsable={false}
       accessibilityViewIsModal
@@ -163,7 +148,6 @@ export default function TripDrawer() {
         style={StyleSheet.absoluteFill}
       >
         <View className="flex-1 bg-scrim">
-          {/* Only the strip beside the panel takes taps, so its bounds match what's tappable */}
           <Pressable
             testID="drawer-scrim"
             accessibilityRole="button"
@@ -183,8 +167,6 @@ export default function TripDrawer() {
           style={{ paddingTop: insets.top }}
           className="flex-1 rounded-r-xl bg-card px-space-5 pb-space-8 shadow-lifted"
         >
-          {/* //NOTE - no token for the 44pt touch target, falling back to h-[44px] w-[44px] */}
-          {/* //NOTE - no token for 10, falling back to -ml-[10px]: (44 target − 24 icon) / 2 lines the icon up with the gutter */}
           <Pressable
             testID="drawer-close"
             accessibilityRole="button"
@@ -213,8 +195,6 @@ export default function TripDrawer() {
           <View className="mt-space-1 flex-row">
             <TripFilterChip filter={filter} onClear={() => setFilter("all")} />
           </View>
-          {/* grow-0: the list takes its content's height, and scrolls once that's taller than the room left */}
-          {/* Mounted with its rows, so the list it opens with doesn't animate */}
           {view && (
             <Animated.FlatList
               data={view.trips}
@@ -231,7 +211,6 @@ export default function TripDrawer() {
                   />
                 </Animated.View>
               )}
-              // The list's cells move, not the rows inside them
               itemLayoutAnimation={rowMotion.layout}
               skipEnteringExitingAnimations
               ListFooterComponent={
@@ -248,7 +227,6 @@ export default function TripDrawer() {
             />
           )}
 
-          {/* Actions, pinned below the list */}
           <View className="mt-space-4 gap-space-1 border-t border-ink-100 pt-space-3">
             <DrawerAction
               icon={Plus}
@@ -264,11 +242,9 @@ export default function TripDrawer() {
         </View>
       </Animated.View>
 
-      {/* Last, so it draws over the panel */}
       {menuAnchor && (
         <TripFilterMenu
           anchor={menuAnchor}
-          // NOTE - no token for the menu's width, falling back to 262 (board C · Drawer)
           width={262}
           filter={filter}
           sort={sort}

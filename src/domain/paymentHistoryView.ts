@@ -10,19 +10,19 @@ export type PaymentRowView = {
   id: string;
   payment: TPayment;
   payer: Member;
-  title: string; // "Paid Tom" | "Paid you" | "Tom paid you" | "You paid Linh"
-  amount: string; // "¥3,000"
-  meta: string; // "Cash · Oct 9" | "Cash · Oct 8 · Taxi"
-  after: string | null; // "left ¥8,600" | "now square" | "then gets back ¥400"
-  label: string; // `${title} ${amount}, ${meta}. Edit payment`
+  title: string;
+  amount: string;
+  meta: string;
+  after: string | null;
+  label: string;
 };
 
 export type PaymentHistoryView = {
   rows: PaymentRowView[];
-  preview: PaymentRowView[]; // first 3
-  seeAll: string | null; // "See all 4 payments" when more than 3
-  badge: { text: string; sub: string | null } | null; // "Square on Oct 10", "Owing again since Oct 12"
-  sentGot: string; // " · sent ¥13,600 · got ¥400", each part only when not 0
+  preview: PaymentRowView[];
+  seeAll: string | null;
+  badge: { text: string; sub: string | null } | null;
+  sentGot: string;
 };
 
 const PREVIEW_COUNT = 3;
@@ -51,7 +51,6 @@ export function getPaymentHistoryView(input: {
     formatDisplayAmount(amount, currency.symbol, currency.decimalDigits);
   const byId = new Map(members.map((m) => [m.id, m]));
 
-  // A payment whose member was removed has no avatar to show, so it is skipped
   const rows = history.entries.flatMap((entry): PaymentRowView[] => {
     const { payment } = entry;
     const payer = byId.get(payment.fromMemberId);

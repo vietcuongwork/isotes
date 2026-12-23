@@ -13,8 +13,6 @@ export const initialState: Pick<TripFilterState, "filter" | "sort"> = {
   sort: "recent",
 };
 
-// No persist and no reset on unmount: the choice lasts while the app runs,
-// shared by Trips and the drawer
 export const useTripFilterStore = create<TripFilterState>((set) => ({
   ...initialState,
   setFilter: (filter) => set({ filter }),

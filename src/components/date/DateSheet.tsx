@@ -17,8 +17,6 @@ interface DateSheetProps {
   onClose: () => void;
 }
 
-// Its own component so the shown month resets to the selected date on every
-// open: the sheet unmounts its children while hidden
 function DateContent(props: {
   date: string;
   onSelect: (dateId: string) => void;
@@ -31,7 +29,6 @@ function DateContent(props: {
   const yesterday = toDateId(
     new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1),
   );
-  // Today and Yesterday always; a third pill for a selection that is neither
   const pills = [
     { id: today, label: "Today" },
     { id: yesterday, label: "Yesterday" },
@@ -46,7 +43,6 @@ function DateContent(props: {
   };
 
   return (
-    // Dynamic mode sizes the sheet from this scroll view's content
     <BottomSheetScrollView>
       <View className="gap-space-4 px-space-5 pb-space-5">
         <QuickPickPills
@@ -65,8 +61,6 @@ function DateContent(props: {
   );
 }
 
-// Child date sheet for Add expense and Record payment; any date allowed. The
-// opener owns the date: Add expense passes a store-backed onSelect
 export default function DateSheet(props: DateSheetProps): ReactElement {
   const { visible, date, onSelect, onClose } = props;
   const safeAreaInsets = useSafeAreaInsets();

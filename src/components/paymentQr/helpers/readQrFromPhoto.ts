@@ -6,7 +6,7 @@ import {
   toScanResult,
 } from "@/components/paymentQr/helpers/scanResult";
 
-export type PhotoQrResult = { kind: "cancelled" } | ScanResult;
+type PhotoQrResult = { kind: "cancelled" } | ScanResult;
 
 export async function readQrFromPhoto(): Promise<PhotoQrResult> {
   const picked = await ImagePicker.launchImageLibraryAsync({
@@ -16,6 +16,6 @@ export async function readQrFromPhoto(): Promise<PhotoQrResult> {
   try {
     return toScanResult(await scanFromURLAsync(picked.assets[0].uri, ["qr"]));
   } catch {
-    return { kind: "none" }; // an unreadable file reads as no QR (spec edge case)
+    return { kind: "none" };
   }
 }

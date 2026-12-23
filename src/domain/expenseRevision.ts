@@ -8,7 +8,6 @@ interface SnapshotExpense {
   date: string;
   splitMethod: SplitMethod;
   paidByMemberId: string;
-  // The currency lens; omitted or null when paid in the trip currency
   paidCurrencyCode?: string | null;
   paidAmount?: number | null;
   rate?: number | null;
@@ -53,7 +52,6 @@ export function buildExpenseSnapshot(
   };
 }
 
-// The compared fields as one string, splits in member order
 function comparable(snapshot: ExpenseSnapshot): string {
   return JSON.stringify([
     snapshot.amount,
@@ -76,7 +74,6 @@ function comparable(snapshot: ExpenseSnapshot): string {
   ]);
 }
 
-// `people` and `version` are left out: a rename is not an edit
 export function isSnapshotChanged(
   a: ExpenseSnapshot,
   b: ExpenseSnapshot,

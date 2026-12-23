@@ -16,7 +16,6 @@ import { Trash2 } from "lucide-react-native";
 import { FlatList, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-// A stable empty list, so a page without photos keeps the same prop between renders
 const NO_PHOTOS: ExpensePhoto[] = [];
 
 export default function ExpenseDetailScreen() {
@@ -57,7 +56,6 @@ export default function ExpenseDetailScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-ink-50" edges={["top"]}>
-      {/* Header */}
       <View className="flex-row items-center justify-between px-space-5 pt-space-2">
         <BackButton onPress={() => router.back()} />
         <Text className="flex-1 text-center text-ink-500 text-label">
@@ -74,8 +72,6 @@ export default function ExpenseDetailScreen() {
       <View className="flex-1" onLayout={onLayout}>
         {pageHeight > 0 && (
           <FlatList
-            // The first layout can run before the safe area inset applies. A new height remounts
-            // the list, so its starting offset is never left over from the old one
             key={pageHeight}
             ref={listRef}
             data={expenses}
@@ -113,12 +109,10 @@ export default function ExpenseDetailScreen() {
         )}
       </View>
 
-      {/* Footer */}
       <View className="flex-row gap-space-3 border-t border-ink-200 bg-ink-50 px-space-5 pb-space-8 pt-space-3">
         <View className="flex-1">
           <PrimaryButton label="Edit expense" onPress={handleEdit} />
         </View>
-        {/* NOTE - no token for the 52pt round button, falling back to h-[52px] w-[52px] (the pill's height) */}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Delete expense"

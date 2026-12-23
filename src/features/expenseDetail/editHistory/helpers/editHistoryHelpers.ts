@@ -10,7 +10,6 @@ import { ExpenseRevision, ExpenseSnapshot } from "@/types/TExpenseRevision";
 import { formatDisplayAmount, roundToDecimals } from "@/utils/currency";
 import { formatSaveTime, formatShortDate } from "@/utils/date";
 
-// In the order the sheet names them
 export type ChangeKind =
   | "amount"
   | "split"
@@ -30,7 +29,6 @@ export interface SaveRow {
   quiet: boolean;
   accessibilityLabel: string;
   changes: ChangeRow[];
-  // Null when no share moved, and when nothing moved for you
   shares: ShareRow[] | null;
   position: ShareLine | null;
 }
@@ -54,12 +52,10 @@ export interface PersonView {
 export type ChangeRow =
   | {
       kind: "amount";
-      // Empty when the total didn't move; `to` then reads "¥3,240, unchanged"
       from: string;
       to: string;
       fromLabel: string;
       toLabel: string;
-      // Under a currency lens, the rate that applied: "Rate: €1 = ¥162.0 → ¥165.5"
       rateLine?: RateLine;
     }
   | {
@@ -73,12 +69,10 @@ export type ChangeRow =
   | { kind: "people"; text: string; accessibilityLabel: string }
   | { kind: "split"; from: string; to: string };
 
-// "get": the save moved money toward you; "owe": away from you
-export type MoneyTone = "get" | "owe";
+type MoneyTone = "get" | "owe";
 
-export interface RateLine {
+interface RateLine {
   text: string;
-  // VoiceOver reads the arrow as words
   accessibilityLabel: string;
 }
 
@@ -86,7 +80,6 @@ export interface ShareRow {
   person: PersonView;
   from: string;
   to: string;
-  // Empty when this person's share didn't move
   delta: string;
   badge: "joined" | "left" | null;
   sharesSuffix: string | null;
@@ -95,23 +88,18 @@ export interface ShareRow {
   accessibilityLabel: string;
 }
 
-// How your own share moved in one save. "out" means you aren't in the split after it
 export interface ShareLine {
   kind: "fell" | "rose" | "out";
   text: string;
-  // The part of `text` shown in bold; empty when you're out
   amount: string;
-  // The closed row's wording
   short: string;
 }
 
-// The kinds shown as plain old and new text
 export type TextChangeRow = Extract<ChangeRow, { fromLabel: string }>;
 export type AmountChangeRowData = Extract<ChangeRow, { kind: "amount" }>;
 
 interface ChangeContext {
   members: Member[];
-  // Every version of the expense, oldest first: where a deleted member's name comes from
   snapshots: ExpenseSnapshot[];
   currency: Currency;
   now: Date;
@@ -135,7 +123,6 @@ const METHOD_NAMES: Record<SplitMethod, string> = {
 
 const QUIET_KINDS: ChangeKind[] = ["description", "activity", "date"];
 
-// "a", "a and b", "a, b and c"
 function joinNames(names: string[]): string {
   if (names.length < 2) return names.join("");
   return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
@@ -162,7 +149,6 @@ export function getLiveSnapshot(
   );
 }
 
-// Oldest first: each revision is the expense before one save, the live one is last
 export function getVersions(
   revisions: ExpenseRevision[],
   live: ExpenseSnapshot,
@@ -170,8 +156,6 @@ export function getVersions(
   return [...revisions.map((revision) => revision.snapshot), live];
 }
 
-// The member as they are now; a deleted one as the newest snapshot naming them stored them.
-// `snapshots` come oldest first
 export function resolvePerson(
   id: string,
   members: Member[],
@@ -197,8 +181,6 @@ export function resolvePerson(
   };
 }
 
-// The typed value a split method compares: under a lens, the amounts typed in
-// the paid currency, so a new rate alone never moves the split
 function getTypedField(snapshot: ExpenseSnapshot) {
   if (snapshot.splitMethod === "shares") return "shares";
   return snapshot.paidCurrencyCode === null
@@ -206,9 +188,6 @@ function getTypedField(snapshot: ExpenseSnapshot) {
     : "paidIndividualAmount";
 }
 
-// A new method, or the same method with a typed value changed for someone in both.
-// "equally" has no typed value: a new total or new people already name their own kind.
-// Across two paid currencies the typed values can't be compared, so only the method counts
 function isSplitChanged(a: ExpenseSnapshot, b: ExpenseSnapshot): boolean {
   if (a.splitMethod !== b.splitMethod) return true;
   if (a.splitMethod === "equally") return false;
@@ -228,8 +207,6 @@ function isPeopleChanged(a: ExpenseSnapshot, b: ExpenseSnapshot): boolean {
   );
 }
 
-// The total, or what it was typed as: currency, paid amount and rate are part
-// of the amount kind (spec, Edit history)
 function isAmountChanged(a: ExpenseSnapshot, b: ExpenseSnapshot): boolean {
   return (
     a.amount !== b.amount ||
@@ -255,7 +232,6 @@ export function getChangedKinds(
   return changed.filter(([, isChanged]) => isChanged).map(([kind]) => kind);
 }
 
-// `short` names two fields at most; `full` is what VoiceOver reads
 export function getSummaryLabel(kinds: ChangeKind[]) {
   const names = kinds.map((kind) => KIND_NAMES[kind]);
   const short =
@@ -280,7 +256,6 @@ function getMethodLabel(snapshot: ExpenseSnapshot): string {
   return `${name} · ${total} ${total === 1 ? "share" : "shares"}`;
 }
 
-// "3 → 3 · Tom joined, Linh left"
 function getPeopleText(
   a: ExpenseSnapshot,
   b: ExpenseSnapshot,
@@ -308,7 +283,6 @@ interface PaidVersion {
   rate: number;
 }
 
-// The version's lens; null in the trip currency, or for a code the app no longer knows
 function getPaidVersion(snapshot: ExpenseSnapshot): PaidVersion | null {
   const { paidCurrencyCode, paidAmount, rate } = snapshot;
   if (paidCurrencyCode === null || paidAmount === null || rate === null)
@@ -317,13 +291,11 @@ function getPaidVersion(snapshot: ExpenseSnapshot): PaidVersion | null {
   return currency ? { currency, amount: paidAmount, rate } : null;
 }
 
-// A rate as typed, every stored decimal: 162 → "¥162", 162.001 → "¥162.001"
 function formatStoredRate(rate: number, trip: Currency): string {
   const decimals = String(rate).split(".")[1]?.length ?? 0;
   return formatDisplayAmount(rate, trip.symbol, decimals);
 }
 
-// The two trip sides of a rate change, as stored when the 4-digit forms match
 function formatRatePair(
   a: number,
   b: number,
@@ -335,7 +307,6 @@ function formatRatePair(
   return [formatStoredRate(a, trip), formatStoredRate(b, trip)];
 }
 
-// "Rate: €1 = ¥162.0 → ¥165.5", or the one rate alone when `to` is left out
 function toRateLine(from: string, to?: string): RateLine {
   return to === undefined
     ? { text: `Rate: ${from}`, accessibilityLabel: `Rate, ${from}` }
@@ -345,8 +316,6 @@ function toRateLine(from: string, to?: string): RateLine {
       };
 }
 
-// The Amount row's second line, only where a rate is involved: the rate moved,
-// the currency changed, or one version is in the trip currency (spec, Edit history)
 export function getRateLine(
   a: ExpenseSnapshot,
   b: ExpenseSnapshot,
@@ -368,7 +337,6 @@ export function getRateLine(
   return toRateLine(`${before.currency.symbol}1 = ${from}`, to);
 }
 
-// The amount as it was typed: in the paid currency under a lens, else the trip total
 function formatTypedAmount(snapshot: ExpenseSnapshot, trip: Currency): string {
   const paid = getPaidVersion(snapshot);
   return paid
@@ -376,7 +344,6 @@ function formatTypedAmount(snapshot: ExpenseSnapshot, trip: Currency): string {
     : formatMoney(snapshot.amount, trip);
 }
 
-// The typed amount before → after, or once when it didn't move
 function getAmountRow(
   a: ExpenseSnapshot,
   b: ExpenseSnapshot,
@@ -453,7 +420,6 @@ function getChangeRow(
   }
 }
 
-// One row per changed field, in the summary order
 export function getChangeRows(
   a: ExpenseSnapshot,
   b: ExpenseSnapshot,
@@ -474,7 +440,6 @@ function getShare(
   return snapshot.splits.find((s) => s.memberId === memberId)?.individualAmount;
 }
 
-// "· 2 shares", only when the newer version splits by shares
 function getSharesSuffix(
   snapshot: ExpenseSnapshot,
   memberId: string,
@@ -484,21 +449,18 @@ function getSharesSuffix(
   return `· ${row.shares ?? 0} ${row.shares === 1 ? "share" : "shares"}`;
 }
 
-// The newer split's order, then who left. Null when no share moved
 export function getShareRows(
   a: ExpenseSnapshot,
   b: ExpenseSnapshot,
   members: Member[],
   ownerId: string,
   currency: Currency,
-  // Where a deleted member's name comes from, oldest first
   snapshots: ExpenseSnapshot[] = [a, b],
 ): ShareRow[] | null {
   const ids = new Set([...b.splits, ...a.splits].map((s) => s.memberId));
   const moves = [...ids].map((id) => {
     const before = getShare(a, id);
     const after = getShare(b, id);
-    // Stored amounts are floats, so the difference is rounded
     const delta = roundToDecimals(
       (after ?? 0) - (before ?? 0),
       currency.decimalDigits,
@@ -538,7 +500,6 @@ export function getShareRows(
   });
 }
 
-// Your share's move in one save, the same way for any payer; null when it didn't move
 export function getPositionLine(
   a: ExpenseSnapshot,
   b: ExpenseSnapshot,
@@ -569,7 +530,6 @@ export function getPositionLine(
   };
 }
 
-// Newest first: one row per save, then Created. `revisions` come oldest first
 export function getSaveRows(input: {
   revisions: ExpenseRevision[];
   expense: Expense;
@@ -618,7 +578,6 @@ export function getSaveRows(input: {
     };
   });
 
-  // expenses.created_at is in seconds
   const createdTime = formatSaveTime(expense.createdAt * 1000, uses24h);
   const createdTotal = formatTotal(versions[0]);
   const created: CreatedHistoryRow = {

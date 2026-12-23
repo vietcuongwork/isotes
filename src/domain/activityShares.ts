@@ -7,9 +7,6 @@ export interface ActivityShare {
   percent: number;
 }
 
-// Activities with spending, by amount, ties in ACTIVITIES order. Percents
-// use largest-remainder rounding, so they add up to 100. Insights' By
-// activity rows and the activity expenses caption both read these
 export function activityShares(expenses: Expense[]): ActivityShare[] {
   const amountById = new Map<string, number>();
   for (const expense of expenses) {
@@ -21,7 +18,6 @@ export function activityShares(expenses: Expense[]): ActivityShare[] {
     (activity) => (amountById.get(activity.id) ?? 0) > 0,
   )
     .map((activity) => ({ activity, amount: amountById.get(activity.id) ?? 0 }))
-    // Array.sort is stable, so equal amounts keep the ACTIVITIES order
     .sort((a, b) => b.amount - a.amount);
 
   const total = sorted.reduce((sum, row) => sum + row.amount, 0);
@@ -32,8 +28,6 @@ export function activityShares(expenses: Expense[]): ActivityShare[] {
   return sorted.map((row, index) => ({ ...row, percent: percents[index] }));
 }
 
-// Floors each share, then gives the leftover points to the largest
-// remainders. Equal remainders go to the earlier row.
 function largestRemainderPercents(amounts: number[], total: number): number[] {
   const exact = amounts.map((amount) => (amount * 100) / total);
   const percents = exact.map(Math.floor);

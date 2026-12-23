@@ -102,7 +102,6 @@ describe("buildActivityRows", () => {
       "food",
       "transport",
     ]);
-    // Three equal thirds: the leftover point goes to the first row
     expect(rows.map((row) => row.percent)).toEqual([34, 33, 33]);
   });
 

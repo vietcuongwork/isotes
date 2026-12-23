@@ -17,7 +17,6 @@ const CARD_WIDTH = 148;
 const CARD_HEIGHT = 188;
 const CARD_TOP = 24;
 
-// One, two or three cards fanned from a bottom pivot, scaled to fit the page
 export default function PhotoFan({
   photos,
   pendingIds,
@@ -31,7 +30,6 @@ export default function PhotoFan({
   const layout = getFanLayout(cards.length, scale);
 
   return (
-    // NOTE - no token for the 232pt fan box: h-[232px] scaled by the fit (derived from the card height and the tilt's lift)
     <View style={{ height: FAN_BOX_HEIGHT * scale }} className="w-full">
       {cards.map((card, i) => {
         const place = layout[i];
@@ -53,7 +51,6 @@ export default function PhotoFan({
               ],
             }}
           >
-            {/* The card keeps its 148x188 size and shrinks from the top-left */}
             <View
               style={{
                 width: CARD_WIDTH,

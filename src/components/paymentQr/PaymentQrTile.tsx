@@ -8,7 +8,6 @@ import { Member } from "@/types/TExpense";
 import { cn } from "@/utils/cn";
 
 interface PaymentQrTileProps {
-  // "link" sits in a Balance row; "card" is the Person screen's
   variant: "link" | "card";
   member: Member;
   text: string;
@@ -34,8 +33,6 @@ export default function PaymentQrTile(props: PaymentQrTileProps) {
         VARIANT_CLASS[variant],
       )}
     >
-      {/* Thumbnail */}
-      {/* NOTE - no token for the QR's white ground, falling back to numberPad.key */}
       <View className="h-space-12 w-space-12 items-center justify-center rounded-sm bg-numberPad-key">
         <PaymentQrCode text={text} size={40} />
       </View>

@@ -17,20 +17,14 @@ interface TripDetailsCardProps {
   onNoteSubmit: () => void;
 }
 
-// The name wraps, so it's multiline (a UITextView), which keeps title's line height
 const nameTextStyle = textStyle("title");
 
-// NOTE - no token for body without its line height, falling back to body's
-// font and size: iOS draws single-line TextInput text low when lineHeight is
-// set ([[Learn_react-native_textinput-lineheight-ios]])
 const body = textStyle("body");
 const noteTextStyle = {
   fontFamily: body.fontFamily,
   fontSize: body.fontSize,
-  // A recycled view can carry the name's kern; an explicit 0 replaces it, and
-  // turns off the font's kerning pairs (~1% wider). why: [[Investigate_textinput-recycled-placeholder]]
   letterSpacing: 0,
-  height: body.lineHeight, // 24: body's line height, back as the box's height
+  height: body.lineHeight,
 };
 
 function NameField(
@@ -64,7 +58,6 @@ function NameField(
               placeholderTextColor={colors.ink[400]}
               multiline
               scrollEnabled={false}
-              // Return moves on instead of adding a line break
               submitBehavior="submit"
               returnKeyType="next"
               onSubmitEditing={onSubmit}
@@ -76,7 +69,6 @@ function NameField(
       </Animated.View>
       {error && (
         <View className="flex-row items-center gap-space-1">
-          {/* //NOTE - no token for a 16pt inline icon (icons are 20 or 24), falling back to size={16} */}
           <CircleAlert size={16} strokeWidth={1.75} color={colors.owe[600]} />
           <Text className="text-owe-600 text-caption">{error}</Text>
         </View>
@@ -107,8 +99,6 @@ function NoteField(
             onBlur={onBlur}
             placeholder="Dates, the occasion, who's coming"
             placeholderTextColor={colors.ink[400]}
-            // A recycled view can carry the name's line height; this sends a
-            // paragraph style without one (react-native#59132)
             lineBreakModeIOS="tail"
             submitBehavior="submit"
             returnKeyType="next"
@@ -122,7 +112,6 @@ function NoteField(
   );
 }
 
-/** The trip's name and note in one card. */
 export default function TripDetailsCard(props: TripDetailsCardProps) {
   const { control, nameRef, noteRef, onNoteSubmit } = props;
 

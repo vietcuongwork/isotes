@@ -4,8 +4,6 @@ import { colors } from "@/themes/color";
 import { textStyle } from "@/themes/typography";
 import { View } from "react-native";
 
-// font and size only: iOS draws single-line TextInput text low when lineHeight is
-// set ([[Learn_react-native_textinput-lineheight-ios]])
 const body = textStyle("body");
 const inputTextStyle = {
   fontFamily: body.fontFamily,
@@ -18,8 +16,6 @@ export default function DescriptionField() {
 
   return (
     <View className="h-space-12 justify-center rounded-md bg-ink-100 px-space-4">
-      {/* BottomSheetTextInput: waits for the number pad to leave before raising the
-        system keyboard */}
       <BottomSheetTextInput
         value={description}
         onChangeText={setDescription}

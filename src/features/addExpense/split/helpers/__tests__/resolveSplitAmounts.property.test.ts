@@ -3,8 +3,6 @@ import * as fc from "fast-check";
 import { resolveSplitAmounts } from "@/features/addExpense/split/helpers/splitHelpers";
 import { Member } from "@/types/TExpense";
 
-// expenseHelpers imports the draft store only for its dirty check; the real
-// store pulls flash-calendar → flash-list ESM, which Jest doesn't transform
 jest.mock("@/stores/useExpenseSheetStore", () => ({ draftInitialState: {} }));
 
 const toMember = (i: number): Member => ({
@@ -17,8 +15,6 @@ const toMember = (i: number): Member => ({
   createdAt: 0,
 });
 
-// A valid equally/shares draft: ≥1 selected member, payer among them, ≥1 share each.
-// "amounts" takes string inputs checked by validateExpenseSheet — a separate test.
 const draft = fc
   .record({
     memberCount: fc.integer({ min: 1, max: 8 }),
@@ -67,7 +63,6 @@ describe("resolveSplitAmounts", () => {
           `m${payerIndex}`,
         );
 
-        // Compare in minor units: float sums of 2-decimal amounts aren't exact
         const minors = rows.map((r) => r.individualAmount * scale);
         expect(minors.every((m) => Math.abs(m - Math.round(m)) < 1e-6)).toBe(
           true,

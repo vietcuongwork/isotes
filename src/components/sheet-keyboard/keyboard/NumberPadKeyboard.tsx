@@ -1,6 +1,4 @@
 /** @jsxImportSource react */
-// Plain React JSX, not NativeWind's: css-interop's Pressable wrapper drops a
-// function `style` (the keys' pressed state), and nothing here uses className
 import { colors as tokens } from "@/themes/color";
 import { CornerDownLeft, Delete } from "lucide-react-native";
 import React, { memo, ReactNode, useEffect, useRef } from "react";
@@ -10,9 +8,7 @@ import type { NumberPadKey } from "./numberPadLogic";
 export interface NumberPadKeyboardProps {
   onKey: (key: NumberPadKey) => void;
   onDone: () => void;
-  /** `false` greys out "." (integer-only field). */
   decimalEnabled?: boolean;
-  /** Bottom padding under the keys (home indicator), like the system keyboard. */
   bottomInset?: number;
 }
 
@@ -43,15 +39,10 @@ const DIGIT_KEYS = new Set<NumberPadKey>([
 
 const KEY_HEIGHT = 48;
 const GAP = 6;
-//NOTE - no token, 40 is the system pad's space under the keys beyond the safe area
 const BOTTOM_EXTRA = 40;
 const REPEAT_DELAY_MS = 450;
 const REPEAT_EVERY_MS = 75;
 
-/**
- * The pad UI only: 1–9, ".", "0", "000", delete (repeats while held) and Done.
- * It has no idea which input it edits; the host wires `onKey` / `onDone`.
- */
 export const NumberPadKeyboard = memo(function NumberPadKeyboard({
   onKey,
   onDone,
@@ -101,13 +92,11 @@ const colors = tokens.numberPad;
 interface KeyButtonProps {
   label: string;
   a11yLabel: string;
-  /** Rendered instead of the label text (the label stays as the a11y fallback). */
   icon?: ReactNode;
   onPress?: () => void;
   onPressIn?: () => void;
   onPressOut?: () => void;
   disabled?: boolean;
-  /** `digit` is the white key; `function` is the grey one (".", "000", delete, Done). */
   tone?: "digit" | "function";
   tall?: boolean;
 }
@@ -141,7 +130,6 @@ function KeyButton({
         tall && styles.tallKey,
         {
           backgroundColor: pressed ? active : idle,
-          //NOTE - no token for a disabled key, falling back to opacity 0.35
           opacity: disabled ? 0.35 : 1,
         },
       ]}
@@ -160,7 +148,6 @@ function KeyButton({
   );
 }
 
-/** Deletes on touch-down, then repeats while held, like the system keyboard. */
 function DeleteKey({ onKey }: { onKey: (key: NumberPadKey) => void }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -198,7 +185,7 @@ const styles = StyleSheet.create({
     gap: GAP,
     paddingTop: 23,
     paddingHorizontal: 5,
-    borderTopLeftRadius: 28, // = rounded-xl token
+    borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     backgroundColor: colors.bg,
   },
@@ -208,13 +195,11 @@ const styles = StyleSheet.create({
   key: {
     flex: 1,
     height: KEY_HEIGHT,
-    borderRadius: 12, // = rounded-md token
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
   },
   tallKey: { flex: 0, height: KEY_HEIGHT * 3 + GAP * 2 },
-  // System font (no fontFamily) to match the iOS decimal pad, not Outfit
   label: { fontSize: 22, fontWeight: "400" },
-  //NOTE - no token, 20 is the system pad's "000" size
   tripleZeroLabel: { fontSize: 20, fontWeight: "400" },
 });

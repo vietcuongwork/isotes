@@ -8,7 +8,6 @@ interface OneMemberCardProps {
   tripId: string;
 }
 
-// Balances need a second person; the button pushes People (board 48–56)
 export default function OneMemberCard(props: OneMemberCardProps) {
   const { tripId } = props;
   const router = useRouter();
@@ -20,7 +19,6 @@ export default function OneMemberCard(props: OneMemberCardProps) {
         Balances need two or more people. Add the people you&apos;re travelling
         with to split what you&apos;ve spent.
       </Text>
-      {/* //NOTE - no token for the 44pt touch target, falling back to h-[44px] */}
       <Pressable
         accessibilityRole="button"
         onPress={() => router.push(EXPO_ROUTER.PEOPLE(tripId))}

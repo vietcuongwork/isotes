@@ -5,7 +5,6 @@ import { qrSquares } from "@/components/paymentQr/helpers/qrSquares";
 import { colors } from "@/themes/color";
 
 const PNG_SIZE = 1024;
-// Blank modules around the code, which scanners need on an image of its own
 const QUIET_MODULES = 4;
 
 export function renderQrPng(text: string): Uint8Array {
@@ -13,7 +12,6 @@ export function renderQrPng(text: string): Uint8Array {
   if (!surface) throw new Error("renderQrPng: MakeOffscreen returned null");
 
   const canvas = surface.getCanvas();
-  // NOTE - no token for the QR's white ground, falling back to numberPad.key
   canvas.clear(Skia.Color(colors.numberPad.key));
   const paint = Skia.Paint();
   paint.setColor(Skia.Color(colors.ink[900]));

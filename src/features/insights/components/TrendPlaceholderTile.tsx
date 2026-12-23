@@ -2,14 +2,11 @@ import { colors } from "@/themes/color";
 import { Text, View } from "react-native";
 import Svg, { Line, Rect } from "react-native-svg";
 
-// NOTE - no token for the 80 × 64 drawing or its 2.5 stroke (board StateOneExpense)
 const ART_WIDTH = 80;
 const ART_HEIGHT = 64;
 const STROKE = 2.5;
 const DASH = "4 4";
 
-// One day of spending has no trend yet: a base line, the one real bar drawn
-// solid, and two dashed bars for the days still to come
 function TrendLineArt() {
   const stroke = colors.ink[900];
   const base = ART_HEIGHT - STROKE / 2;

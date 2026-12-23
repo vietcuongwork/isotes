@@ -3,17 +3,14 @@ import { Member, MemberColor } from "@/types/TExpense";
 
 export const MEMBER_COLORS = Object.keys(colors.member) as MemberColor[];
 
-// NFC, trimmed, runs of whitespace collapsed to one space; case kept (saved names)
 export function cleanName(name: string): string {
   return name.normalize("NFC").trim().replace(/\s+/g, " ");
 }
 
-// The comparison form: cleanName plus case folded; accents still count
 export function normalizeName(name: string): string {
   return cleanName(name).toLowerCase();
 }
 
-// The member whose name matches under normalizeName, if any; skipId leaves out the person being edited
 export function findMemberByName(
   members: Member[],
   name: string,
@@ -26,7 +23,6 @@ export function findMemberByName(
   );
 }
 
-// Edit person's Save: something changed, the name is usable, and nobody else has it
 export function canSavePersonEdit(input: {
   member: Member;
   name: string;
@@ -40,7 +36,6 @@ export function canSavePersonEdit(input: {
   return cleaned !== member.name || color !== member.memberColor;
 }
 
-// The first palette color no member has; sand when all 12 are taken
 export function firstUnusedColor(members: Member[]): MemberColor {
   const used = members.map((m) => m.memberColor);
   return (

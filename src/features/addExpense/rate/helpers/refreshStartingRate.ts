@@ -24,7 +24,6 @@ interface Fallbacks {
 
 const NO_FALLBACKS: Fallbacks = { newestCached: null, tripRate: null };
 
-// Steps 2 and 3, read only when the fetch failed
 async function readFallbacks(
   pair: Pair,
   expenses: Expense[],
@@ -36,14 +35,11 @@ async function readFallbacks(
   return { newestCached, tripRate: used?.rate ?? null };
 }
 
-// Looks up the draft's starting rate and applies it, unless a newer lookup or
-// draft replaced this one first. Returns the applied source, or null.
 export async function refreshStartingRate(): Promise<RateSource | null> {
   const { paidCurrency, currency, date, expenses, beginRateLookup } =
     useExpenseSheetStore.getState();
   if (!paidCurrency) return null;
 
-  // Taken before the cache read, so a pick during the read still supersedes it
   const requestId = beginRateLookup();
   const today = toDateId(new Date());
   const pair = { paid: paidCurrency.code, trip: currency.code };
@@ -72,8 +68,6 @@ export async function refreshStartingRate(): Promise<RateSource | null> {
     .getState()
     .applyRate(requestId, rateInput, rateSource);
 
-  // After the apply, so a failed write can't leave the draft loading. A
-  // dropped result still caches its row (spec, "Only the newest request applies").
   if (fetched?.kind === "ok") {
     await upsertExchangeRate({
       paidCurrencyCode: pair.paid,

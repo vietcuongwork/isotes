@@ -21,20 +21,16 @@ type BeforeAfterRowProps = Pick<
   tabular?: boolean;
 };
 
-// The label column every change row shares; the values wrap beside it
 export function ChangeRowFrame(props: ChangeRowFrameProps) {
   const { label, isFirst, children } = props;
 
   return (
     <View
-      // NOTE - no token for the 44pt row height, falling back to min-h-[44px]
       className={cn(
         "min-h-[44px] flex-row items-center gap-space-2",
         !isFirst && "border-t border-ink-100",
       )}
     >
-      {/* NOTE - no token for the 72pt label width or caption at weight 500:
-          w-[72px], and caption with the medium family in style */}
       <Text style={styles.label} className="w-[72px] text-ink-500 text-caption">
         {label}
       </Text>
@@ -59,7 +55,6 @@ export default function BeforeAfterRow(props: BeforeAfterRowProps) {
 
   return (
     <ChangeRowFrame label={label} isFirst={isFirst}>
-      {/* NOTE - no token for 14/20 regular: label with the regular family in style */}
       <Text
         accessibilityLabel={fromLabel}
         style={[changeValueStyles.before, numbers]}

@@ -34,7 +34,6 @@ export default function PeopleSummaryRow(
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`Split between ${label}`}
-      // NOTE - no token for the 48pt row height, falling back to h-[48px] (the board's row)
       className="h-[48px] flex-row items-center gap-space-3"
     >
       <TripAvatarStack members={displayMembers} ringClassName="bg-ink-50" />

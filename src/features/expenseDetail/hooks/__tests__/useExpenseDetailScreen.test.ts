@@ -23,7 +23,6 @@ jest.mock("@/db/expenseRevisions", () => ({
 jest.mock("drizzle-orm/expo-sqlite", () => ({
   useLiveQuery: () => ({ data: [] }),
 }));
-// The expense sheet store pulls flash-calendar → flash-list ESM, which Jest doesn't transform
 jest.mock("@marceloterreiro/flash-calendar", () => ({
   toDateId: () => "2026-01-01",
 }));
@@ -60,7 +59,6 @@ describe("useExpenseDetailScreen", () => {
     await act(() => result.current.onLayout(layout(600)));
     await act(() => result.current.goTo(1));
     await act(() => result.current.goTo(0));
-    // iOS ends the first scroll where the second tap stopped it, still on page 3
     await act(() => result.current.onMomentumScrollEnd(scrollEnd(1200)));
     expect(result.current.pager.label).toBe("Expense 1 of 3");
     await act(() => result.current.onMomentumScrollEnd(scrollEnd(0)));
@@ -79,18 +77,15 @@ describe("useExpenseDetailScreen", () => {
     expect(result.current.pager.label).toBe("Expense 1 of 3");
   });
 
-  // A new date moves the edited expense to the end, and the store re-sorts
-  // before or after the sheet reports the save
   it("keeps the edited expense on screen when a new date re-sorts it", async () => {
     jest
       .mocked(useLocalSearchParams)
       .mockReturnValue({ tripId: "t1", expenseId: "e1" });
     const { result } = await renderHook(() => useExpenseDetailScreen());
     await act(() => result.current.onLayout(layout(600)));
-    // Paged away and back, so the page comes from the screen's own moves
     await act(() => result.current.goTo(1));
     await act(() => result.current.goTo(0));
-    useExpenseSheetStore.setState({ editingExpenseId: "e1" }); // the edit sheet is open on e1
+    useExpenseSheetStore.setState({ editingExpenseId: "e1" });
 
     await act(() =>
       useExpenseSheetStore.setState({
@@ -100,7 +95,6 @@ describe("useExpenseDetailScreen", () => {
 
     expect(result.current.pager.label).toBe("Expense 3 of 3");
     expect(result.current.currentExpense?.id).toBe("e1");
-    // No render showed another expense, so the closing sheet keeps the edit
     expect(useExpenseSheetStore.getState().editingExpenseId).toBe("e1");
   });
 

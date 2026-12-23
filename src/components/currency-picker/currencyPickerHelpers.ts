@@ -1,7 +1,7 @@
 import { Currency } from "@/types/TCreateTrip";
 import { foldForSearch } from "@/utils/text";
 
-export interface CurrencyLetterGroup {
+interface CurrencyLetterGroup {
   letter: string;
   currencies: Currency[];
 }
@@ -24,7 +24,6 @@ export function filterCurrencies(
   options: Currency[],
   query: string,
 ): Currency[] {
-  // Query and fields compare in the same form, so "Kč" and "kc" both find CZK
   const needle = foldForSearch(query);
   return options.filter((option) =>
     [option.name, option.code, option.symbol].some((field) =>

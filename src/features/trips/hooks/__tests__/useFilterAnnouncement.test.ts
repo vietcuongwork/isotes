@@ -3,8 +3,6 @@ import { TripFilter } from "@/types/TTrips";
 import { renderHook } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 
-// tripsHelpers → expenseHelpers imports the draft store only for its dirty
-// check; the real store pulls flash-calendar → flash-list ESM, which Jest doesn't transform
 jest.mock("@/stores/useExpenseSheetStore", () => ({ draftInitialState: {} }));
 
 interface Props {
@@ -58,7 +56,6 @@ describe("useFilterAnnouncement", () => {
   });
 
   it("says nothing while inactive, nor when it becomes active again", async () => {
-    // A pick in the drawer while Trips sits under the trip
     const { rerender } = await render({
       filter: "all",
       count: 4,

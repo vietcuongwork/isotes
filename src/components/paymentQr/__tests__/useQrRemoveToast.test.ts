@@ -36,7 +36,7 @@ describe("useQrRemoveToast", () => {
     const { result } = await renderHook(() => useQrRemoveToast());
     await act(async () => result.current.show(removed));
     await act(async () => {
-      const { undo } = result.current; // both taps see the same render
+      const { undo } = result.current;
       undo();
       undo();
     });

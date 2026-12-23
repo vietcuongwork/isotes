@@ -4,12 +4,11 @@ import { getInitial } from "@/utils/utils";
 import { getMemberNetForExpense } from "@/domain/tripBalance";
 import { formatDisplayAmount, roundToDecimals } from "@/utils/currency";
 
-// The amount exists only when there is money to settle.
 export type ExpensePosition =
   | { tone: "owe" | "get"; label: string; amount: number }
   | { tone: "neutral"; label: string };
 
-export interface SplitSheetRow {
+interface SplitSheetRow {
   id: string;
   name: string;
   initial: string;
@@ -34,8 +33,6 @@ export function getDisplayName(member: Member): string {
   return member.isOwner ? "You" : member.name;
 }
 
-// The viewer's position on one expense. Amounts are real columns, so the net
-// is rounded the way ExpenseRow's getNetLine rounds it.
 export function getExpensePosition(input: {
   expense: Pick<Expense, "paidByMemberId" | "amount">;
   splits: Pick<Split, "memberId" | "individualAmount">[];
@@ -67,7 +64,7 @@ export function getPagerState(index: number, total: number) {
   };
 }
 
-export function getCountLabel(count: number): string {
+function getCountLabel(count: number): string {
   return count === 1 ? "1 person" : `${count} people`;
 }
 
@@ -93,8 +90,6 @@ export function getSplitSummary(input: {
   } else if (expense.splitMethod === "amounts" && min !== max) {
     result = `${formatMoney(min, currency)} to ${formatMoney(max, currency)} each`;
   } else {
-    // Equally: the payer's row holds the rounding remainder, so the smallest
-    // row is the plain share.
     result = `${formatMoney(min, currency)} each`;
   }
 
@@ -107,7 +102,6 @@ export function getSplitSummary(input: {
   };
 }
 
-// The read-only split sheet: one row per person in the split, in trip order.
 export function getSplitSheet(input: {
   expense: Expense;
   members: Member[];
@@ -157,7 +151,6 @@ export function getSplitSheet(input: {
   };
 }
 
-// The page to show after a delete: the one above, the new first, or none when empty
 export function getIndexAfterDelete(
   deletedIndex: number,
   remaining: number,
@@ -166,7 +159,6 @@ export function getIndexAfterDelete(
   return deletedIndex === 0 ? 0 : deletedIndex - 1;
 }
 
-// The edit draft belongs to one expense: it goes once the screen shows another
 export function shouldEndEdit(
   editingExpenseId: string | null,
   currentId: string | undefined,
@@ -178,14 +170,12 @@ export function shouldEndEdit(
   );
 }
 
-// "Edited once", "Edited twice", "Edited 3 times"
 export function getEditedCountLabel(count: number): string {
   if (count === 1) return "Edited once";
   if (count === 2) return "Edited twice";
   return `Edited ${count} times`;
 }
 
-// "Edited twice · last Oct 13 by You". Every save is the trip owner's, so no name is stored
 export function getEditHistorySubtitle(
   count: number,
   lastAt: number | null,

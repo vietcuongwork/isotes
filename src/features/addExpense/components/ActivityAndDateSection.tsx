@@ -22,14 +22,12 @@ export default function ActivityAndDateSection(
   const setActivity = useExpenseSheetStore((s) => s.setActivity);
   const date = useExpenseSheetStore((s) => s.date);
 
-  // A pick closes the popover. It is open here, so the toggle closes it.
   const handleSelect = (picked: Activity) => {
     setActivity(picked);
     onToggleActivityPicker();
   };
 
   return (
-    // Outer view pads; the row has none, so the popover's top-full is the row's real bottom
     <View className="px-space-5 pt-space-4">
       <View className="flex-row gap-space-2">
         <ActivityField

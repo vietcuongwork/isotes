@@ -7,11 +7,8 @@ interface BalanceBarProps {
   width: number;
 }
 
-// A 64-wide track with a center line: get grows right of it, owe grows left.
-// The row's label already says the amount, so VoiceOver skips the bar.
 export default function BalanceBar(props: BalanceBarProps) {
   const { tone, width } = props;
-  // get starts at the center line, owe ends at it
   const left = tone === "get" ? BAR_HALF_WIDTH : BAR_HALF_WIDTH - width;
 
   return (
@@ -27,7 +24,6 @@ export default function BalanceBar(props: BalanceBarProps) {
             "absolute top-space-1 h-space-2 rounded-pill",
             tone === "get" ? "bg-get-600" : "bg-owe-600",
           )}
-          // NOTE - no token: left and width are computed from the net
           style={{ width, left }}
         />
       )}

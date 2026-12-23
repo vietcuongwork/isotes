@@ -17,18 +17,13 @@ import {
   roundToDecimals,
 } from "@/utils/currency";
 
-// What a draft needs from the trip to resolve its split
 type DraftContext = { members: Member[]; decimalDigits: number };
 
-// The draft Add expense starts from: the empty one, seeded from the members once
-// they load (getDefaultExpenseSplit needs at least one)
 export function getAddBaseline(members: Member[]): ExpenseDraft {
   if (members.length === 0) return draftInitialState;
   return { ...draftInitialState, ...getDefaultExpenseSplit(members) };
 }
 
-// What a save writes: the expense's columns and its split rows. Under a lens
-// the amounts are typed in the paid currency and convert once, here.
 export function getSaveValues(draft: ExpenseDraft, context: DraftContext) {
   const { members, decimalDigits } = context;
   const { paidByMemberId, splitMethod, paidCurrency } = draft;
@@ -61,7 +56,6 @@ export function getSaveValues(draft: ExpenseDraft, context: DraftContext) {
     };
   }
 
-  // No rate yet: validation blocks Save, and the total reads as 0
   const rate = parseRateInput(draft.rateInput);
   const amount = convertToTrip(typedAmount, rate ?? 0, decimalDigits);
   const splits =
@@ -101,8 +95,6 @@ export function getSaveValues(draft: ExpenseDraft, context: DraftContext) {
   };
 }
 
-// The save values in one comparable form, so retyping one in another form
-// changes nothing
 function getResolvedDraft(draft: ExpenseDraft, context: DraftContext) {
   const { data, splits } = getSaveValues(draft, context);
 
@@ -130,7 +122,6 @@ export function getIsDraftChanged(
   );
 }
 
-// A converted total that rounds to 0, or that Number can't hold exactly
 function isConvertedTotalInvalid(
   draft: Pick<ExpenseDraft, "amount" | "paidCurrency" | "rateInput">,
   decimalDigits: number,
@@ -145,7 +136,6 @@ function isConvertedTotalInvalid(
   return total <= 0 || String(Math.floor(total)).length > MAX_INTEGER_DIGITS;
 }
 
-// Checks run on what was typed: under a lens, in the paid currency
 export function validateExpenseSheet(
   params: Pick<
     ExpenseDraft,
@@ -172,7 +162,6 @@ export function validateExpenseSheet(
     rateInput,
   } = params;
   const tripDecimals = params.decimalDigits;
-  // typed amounts are checked in the currency they're typed in
   const decimalDigits = paidCurrency?.decimalDigits ?? tripDecimals;
 
   const totalAmount = parseAmountInput(amount);

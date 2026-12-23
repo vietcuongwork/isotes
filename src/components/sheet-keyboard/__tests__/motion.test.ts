@@ -13,7 +13,6 @@ describe("leadIn", () => {
     const lead = 0.12;
     const { start, easing } = leadIn(KEYBOARD_EASING, lead);
     expect(start).toBeCloseTo(KEYBOARD_EASING(lead));
-    // overall progress at original time t = lead + u * (1 - lead)
     for (const u of [0, 0.2, 0.5, 0.8, 1]) {
       const overall = start + (1 - start) * easing(u);
       expect(overall).toBeCloseTo(KEYBOARD_EASING(lead + u * (1 - lead)));

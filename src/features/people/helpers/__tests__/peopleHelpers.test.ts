@@ -245,10 +245,10 @@ describe("formatPersonSummary", () => {
 
 describe("canRemovePerson", () => {
   it.each([
-    [true, 0, 0, false], // You, even with no expenses
+    [true, 0, 0, false],
     [false, 0, 0, true],
-    [false, 1, 0, false], // paid for or in the split of one expense
-    [false, 0, 1, false], // sent or received one payment
+    [false, 1, 0, false],
+    [false, 0, 1, false],
   ])(
     "isOwner %p, expenseCount %p, paymentCount %p",
     (isOwner, expenseCount, paymentCount, expected) => {

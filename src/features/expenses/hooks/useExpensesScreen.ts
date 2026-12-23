@@ -22,7 +22,6 @@ export default function useExpensesScreen() {
   const { data: trip, error } = useLiveQuery(getTripById(tripId));
   const { data: memberRows } = useLiveQuery(getMembersByTripId(tripId));
   const { data: expenseRows } = useLiveQuery(getExpensesByTripId(tripId));
-  // Only the summary tiles read payments; the store has no payments field
   const { data: paymentRows } = useLiveQuery(getPaymentsByTripId(tripId));
   const setCurrency = useExpenseSheetStore((s) => s.setCurrency);
   const setMembers = useExpenseSheetStore((s) => s.setMembers);
@@ -71,7 +70,7 @@ export default function useExpensesScreen() {
   }, [transformedTrip, setCurrency, setTripName]);
 
   useEffect(() => {
-    setExpenses(transformedExpenses); // an empty list is written too
+    setExpenses(transformedExpenses);
   }, [transformedExpenses, setExpenses]);
 
   useEffect(() => {
@@ -79,13 +78,6 @@ export default function useExpensesScreen() {
 
     setMembers(transformedMembers);
 
-    // Seed the draft's paid-by/split defaults as soon as members are known
-    // (moved here 2026-09-23, from useAddExpenseBottomSheet), so
-    // paidByMemberId is almost always already seeded by the time the
-    // add-expense sheet opens rather than seeded on the sheet's own first
-    // render. Guarded on paidByMemberId, not a ref: it must re-seed after
-    // resetDraft()/reset() clears it back to "", not only when the member
-    // list itself changes.
     if (paidByMemberId) return;
 
     const defaults = getDefaultExpenseSplit(transformedMembers);
@@ -102,9 +94,6 @@ export default function useExpensesScreen() {
   ]);
 
   useEffect(() => {
-    // Unmount only, so the draft survives the sheet closing and reopening.
-    // Holds while switching trips replaces this screen (push, or the drawer's
-    // root Stack replace); setParams would skip it. why: ADR 0004
     return () => {
       reset();
       resetAddPerson();

@@ -1,6 +1,5 @@
 export type DayBarTone = "biggest" | "today" | "plain";
 
-// The biggest day's colour wins when today is also the biggest day
 export function dayBarTone({
   dateId,
   highlightDateId,

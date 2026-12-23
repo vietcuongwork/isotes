@@ -1,7 +1,6 @@
 import { ActivityShare, activityShares } from "@/domain/activityShares";
 import { Expense } from "@/types/TExpense";
 
-// An ink shade from colors.ink, one per stacked-bar segment in row order
 export type ActivityFill = 900 | 700 | 500 | 300 | 100;
 
 export interface ActivityRow extends ActivityShare {
@@ -20,8 +19,6 @@ const LAST_FILL: ActivityFill = 100;
 const MAX_ROWS = 5;
 const ROWS_BEFORE_MORE = 4;
 
-// Rows from activityShares, each with its bar fill. Past 5 activities, the
-// top 4 stay and the rest fold into "n more".
 export function buildActivityRows(expenses: Expense[]): {
   rows: ActivityRow[];
   more: ActivityMore | null;

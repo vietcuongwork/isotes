@@ -23,10 +23,8 @@ type EditHistoryContentProps = Pick<
   "expense" | "members" | "currency"
 >;
 
-// NOTE - the board stops the sheet 72 below the window top (844 - 772); the sheet measures its gap from the safe area
 const TOP_GAP_FROM_WINDOW = 72;
 
-// Mounted only while the sheet shows, so each open reads and starts afresh
 function EditHistoryContent(props: EditHistoryContentProps) {
   const { expense, members, currency } = props;
   const history = useEditHistory({ expense, members, currency });

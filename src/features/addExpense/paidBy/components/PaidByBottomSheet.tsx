@@ -18,7 +18,7 @@ import MemberNoMatches from "@/features/addExpense/components/members/MemberNoMa
 import MemberSearchField from "@/features/addExpense/components/members/MemberSearchField";
 import SelectionSummaryBar from "@/features/addExpense/components/members/SelectionSummaryBar";
 
-export interface PaidByBottomSheetProps {
+interface PaidByBottomSheetProps {
   visible: boolean;
   onClose: () => void;
 }
@@ -46,8 +46,6 @@ export default function PaidByBottomSheet(
   );
 }
 
-// Its own component so the search resets on every open: the sheet unmounts
-// its children while hidden, but PaidByBottomSheet itself stays mounted
 function PaidByContent(): ReactElement {
   const amount = useExpenseSheetStore((s) => s.amount);
   const { symbol, decimalDigits } = useExpenseSheetStore(selectLensCurrency);
@@ -64,7 +62,6 @@ function PaidByContent(): ReactElement {
   return (
     <BottomSheetScrollView>
       <View className="gap-space-4 px-space-5 pb-space-5">
-        {/* Amount */}
         <View className="flex-row items-baseline gap-space-2">
           <Text className="text-ink-900 text-title">
             {formatDisplayAmount(
@@ -78,12 +75,9 @@ function PaidByContent(): ReactElement {
 
         <MemberSearchField query={query} onChangeQuery={setQuery} />
 
-        {/* Roster: count, rows (or no matches) and the Add person row, 8 apart */}
         <View className="gap-space-2">
           <SelectionSummaryBar context="paidBy" />
 
-          {/* Rows: a .map, not a FlatList, since one scroll view serves the whole
-              sheet and a trip's member list is short */}
           {filteredMembers.length === 0 ? (
             <MemberNoMatches query={query} memberCount={members.length} />
           ) : (

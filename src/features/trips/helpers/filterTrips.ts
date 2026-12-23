@@ -7,18 +7,15 @@ interface FilterTripsInput {
   query: string;
   filter: TripFilter;
   sort: TripSort;
-  /** Listed first whatever it matches: the drawer's current trip */
   pinnedTripId?: string;
 }
 
-export interface TripListView {
+interface TripListView {
   trips: TripCardData[];
   matchCount: number;
-  /** Trips per filter, after the search */
   counts: Record<TripFilter, number>;
 }
 
-// Each ties by id, so the order is stable
 const COMPARE_TRIPS: Record<
   TripSort,
   (a: TripCardData, b: TripCardData) => number
@@ -31,7 +28,6 @@ const COMPARE_TRIPS: Record<
     a.trip.createdAt - b.trip.createdAt || a.trip.id.localeCompare(b.trip.id),
 };
 
-// A trip never opened sorts by when it was created
 const viewedAt = (card: TripCardData) =>
   card.lastOpenedAt ?? card.trip.createdAt;
 
@@ -44,7 +40,6 @@ function getCardState(card: TripCardData) {
   });
 }
 
-// A trip with nothing logged counts under `all` only
 function countByFilter(cards: TripCardData[]): Record<TripFilter, number> {
   const counts = { all: cards.length, get: 0, owe: 0, square: 0 };
   for (const card of cards) {

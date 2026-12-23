@@ -21,7 +21,6 @@ export async function insertExpenseWithSplits(
 ) {
   const expenseId = randomUUID();
 
-  // The callback is synchronous so both drivers run it between begin and commit
   db.transaction((tx) => {
     tx.insert(expenses)
       .values({ ...data, id: expenseId })
@@ -44,15 +43,13 @@ export function getExpensesByTripId(tripId: string) {
   });
 }
 
-export type DeleteExpenseResult =
+type DeleteExpenseResult =
   { kind: "deleted"; photoFileNames: string[] } | { kind: "not-found" };
 
-// The callback is synchronous so both drivers run it between begin and commit
 export async function deleteExpense(
   expenseId: string,
 ): Promise<DeleteExpenseResult> {
   return db.transaction((tx) => {
-    // The caller deletes these files after the commit
     const photoFileNames = tx
       .delete(expensePhotos)
       .where(eq(expensePhotos.expenseId, expenseId))
@@ -69,16 +66,16 @@ export async function deleteExpense(
       .delete(expenses)
       .where(eq(expenses.id, expenseId))
       .returning({ id: expenses.id })
-      .all(); // none when the id is already gone
+      .all();
     return deleted.length > 0
       ? ({ kind: "deleted", photoFileNames } as const)
       : ({ kind: "not-found" } as const);
   });
 }
 
-export type UpdateExpenseResult = { kind: "updated" } | { kind: "not-found" };
+type UpdateExpenseResult = { kind: "updated" } | { kind: "not-found" };
 
-export type ExpenseUpdate = Pick<
+type ExpenseUpdate = Pick<
   NewExpense,
   | "paidByMemberId"
   | "amount"
@@ -91,7 +88,6 @@ export type ExpenseUpdate = Pick<
   | "rate"
 >;
 
-// The callback is synchronous so both drivers run it between begin and commit
 export async function updateExpenseWithSplits(
   expenseId: string,
   data: ExpenseUpdate,
@@ -105,7 +101,6 @@ export async function updateExpenseWithSplits(
       .all();
     if (!row) return { kind: "not-found" } as const;
 
-    // The before-copy, written only when this save changes something
     const oldSplits = tx
       .select()
       .from(expenseSplits)
@@ -122,7 +117,6 @@ export async function updateExpenseWithSplits(
       )
       .all();
     const before = buildExpenseSnapshot(row, oldSplits, people);
-    // An omitted description is left as stored by the update below
     const after = buildExpenseSnapshot(
       {
         ...data,

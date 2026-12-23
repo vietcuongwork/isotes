@@ -1,33 +1,18 @@
-/**
- * Pure geometry and gesture decisions for the sheet and its scroll view.
- * Kept free of React Native so they are proven by unit tests.
- */
-
 export interface SheetGeometry {
-  /** Resting height: the snap height, or header + content + home indicator (Infinity until measured). */
   preferredHeight: number;
-  /** Space between the top safe-area gap and the screen bottom. */
   room: number;
   safeBottom: number;
-  /** What must stay visible above a keyboard: the header plus a usable strip of the scroll view. */
   minAboveKeyboard: number;
 }
 
-/** The usable scroll strip kept visible above a keyboard (pt), below the header. */
 export const MIN_VISIBLE_SCROLL = 96;
 
-/**
- * Height of the sheet when a keyboard covers `inset` px. The sheet stays docked to the screen
- * bottom and keyboards slide over it; it only grows (its top rises) when its resting height would
- * leave less than `minAboveKeyboard` visible above the keyboard.
- */
 export function surfaceHeightAt(inset: number, g: SheetGeometry): number {
   const resting = Math.min(g.preferredHeight, g.room);
   const needed = inset > 0 ? inset + g.minAboveKeyboard : 0;
   return Math.max(0, Math.min(g.room, Math.max(resting, needed)));
 }
 
-/** How much the sheet grows above its resting height for a keyboard of `inset` px. */
 export function raiseAt(inset: number, g: SheetGeometry): number {
   return Math.max(
     0,
@@ -35,20 +20,10 @@ export function raiseAt(inset: number, g: SheetGeometry): number {
   );
 }
 
-/**
- * How much of the scroll viewport is covered at the bottom. The scroll view reaches the sheet's
- * bottom edge (the screen bottom: content is drawn behind keyboards and the home indicator, so
- * no blank strip ever shows next to a keyboard); this much of it becomes bottom content inset.
- */
 export function coveredAt(inset: number, g: SheetGeometry): number {
   return Math.max(inset, g.safeBottom);
 }
 
-/**
- * How much the visible scroll area grows (+) or shrinks (-) when the keyboard
- * inset moves from `from` to `to`. Lets the scroll view reveal the focused
- * field at the start of a keyboard transition instead of after it.
- */
 export function viewportDelta(
   from: number,
   to: number,
@@ -59,21 +34,12 @@ export function viewportDelta(
   return visible(to) - visible(from);
 }
 
-/**
- * The sheet's raise during one keyboard transition, moving linearly in the
- * inset from `from` to `to`. Linear (instead of following the clamped geometry)
- * so the top edge eases along the keyboard's own curve instead of starting late
- * and moving 1:1 with the keyboard. Immutable: swapping a whole segment is
- * atomic (updating several Animated values one by one rendered a torn
- * in-between frame).
- */
 export interface Segment {
   from: number;
   to: number;
   raise: [number, number];
 }
 
-/** A segment's raise at `inset`, clamped to its range. */
 export function segmentValue(seg: Segment, inset: number): number {
   const [start, end] = seg.raise;
   if (seg.to === seg.from) return end;
@@ -81,14 +47,6 @@ export function segmentValue(seg: Segment, inset: number): number {
   return start + (end - start) * t;
 }
 
-/**
- * The segment for a transition from `from` to `to`. It starts from what is
- * *displayed* now (the previous segment at `from`), so retargeting mid-flight
- * is continuous, and ends at the true geometry for `to`. Without a previous
- * segment (mount, geometry change) it starts from the true geometry.
- * `hold` keeps the raise where it is: a hand-off between keyboards, where the
- * next one moves the top once instead of it dropping and rising again.
- */
 export function nextSegment(
   prev: Segment | null,
   from: number,
@@ -101,18 +59,11 @@ export function nextSegment(
 }
 
 export interface ScrollSession {
-  /** Offset when the keyboard opened. */
   baseline: number;
-  /** We scrolled (to reveal a field) while it was up. */
   auto: boolean;
-  /** The user scrolled while it was up. */
   manual: boolean;
 }
 
-/**
- * Where to scroll when the keyboard closes: back to where the user was before it opened if only
- * our reveal moved the content, else stay; always within the scrollable range ending at `end`.
- */
 export function restoreOffset(
   session: ScrollSession,
   current: number,
@@ -124,24 +75,14 @@ export function restoreOffset(
 }
 
 export interface RevealInput {
-  /** Top of the focused field, in scroll-content coordinates. */
   fieldY: number;
   fieldHeight: number;
-  /** Current content offset. */
   scrollY: number;
-  /** Visible height of the scroll view. */
   viewportHeight: number;
   contentHeight: number;
-  /** Space to keep between the field and the viewport edge. */
   margin: number;
 }
 
-/**
- * The smallest scroll that shows the whole field plus `margin`, clamped to the
- * scrollable range. `null` means "don't scroll" (already visible, or the
- * viewport hasn't been measured). A field taller than the viewport gets its
- * top aligned, so the caret line stays visible.
- */
 export function revealOffset({
   fieldY,
   fieldHeight,
@@ -165,21 +106,14 @@ export function revealOffset({
 }
 
 export const DISMISS = {
-  /** px/ms downward velocity that closes regardless of distance. */
   flickVelocity: 1,
-  /** Fraction of the sheet height that closes on a slow drag. */
   distanceRatio: 0.3,
-  /** Upper bound on the distance threshold, for tall sheets. */
   maxDistance: 150,
-  /** Threshold used before the sheet has been measured. */
   unmeasuredDistance: 150,
-  /** Pull-down past the top of the scroll content that closes the sheet (px). */
   overscrollDistance: 90,
-  /** Downward release velocity at the top of the content that closes (iOS reports px/ms, negative = down). */
   overscrollVelocity: -1.6,
 };
 
-/** Should releasing a handle drag of `dy` px at `vy` px/ms close the sheet? */
 export function shouldDismissDrag(
   dy: number,
   vy: number,
@@ -194,11 +128,6 @@ export function shouldDismissDrag(
   return dy >= threshold;
 }
 
-/**
- * Should a scroll gesture that ends while the content is pulled past its top
- * close the sheet? `offsetY` is negative while overscrolled; `velocityY` is
- * the iOS `onScrollEndDrag` velocity (negative when flicking down).
- */
 export function shouldDismissOverscroll(
   offsetY: number,
   velocityY: number,
@@ -210,7 +139,6 @@ export function shouldDismissOverscroll(
   );
 }
 
-/** How far (0..1) the keyboard is through a transition from `from` to `to`, read from the inset. */
 export function transitionProgress(
   inset: number,
   from: number,
@@ -220,10 +148,6 @@ export function transitionProgress(
   return Math.min(1, Math.max(0, (inset - from) / (to - from)));
 }
 
-/**
- * Scroll offset that moves from `y0` to `target` in step with the keyboard: it starts at
- * progress `p0` (where the keyboard was when the scroll started) and lands with it at 1.
- */
 export function followOffset(
   y0: number,
   target: number,
@@ -235,36 +159,25 @@ export function followOffset(
   return y0 + (target - y0) * t;
 }
 
-/** Finger travel (pt) beyond which a touch is a drag, not a tap. */
 export const TAP_SLOP = 10;
 
 export interface Tap {
-  /** Distance between touch start and end. */
   moved: number;
-  /** The touch turned into a scroll. */
   scrolled: boolean;
-  /** keyboardShouldPersistTaps="always". */
   persistAlways: boolean;
-  /** A text input is focused (some keyboard is up or coming). */
   hasFocus: boolean;
-  /** Native tags of the touched view and of the focused input (null if unknown). */
   targetTag: number | null;
   focusedTag: number | null;
 }
 
-/** A tap anywhere but the focused text input (buttons included) closes the keyboard. */
 export function tapDismissesKeyboard(t: Tap): boolean {
   if (!t.hasFocus || t.persistAlways || t.scrolled || t.moved > TAP_SLOP)
     return false;
-  return t.targetTag !== null && t.targetTag !== t.focusedTag; // unknown target: keep the keyboard
+  return t.targetTag !== null && t.targetTag !== t.focusedTag;
 }
-
-// ---------------------------------------------------------------------------
-// Snap mode
 
 export type SnapPoint = number | `${number}%`;
 
-/** Snap heights in px, ascending, each limited to `room` (the space below the top gap). */
 export function resolveSnapPoints(
   points: readonly SnapPoint[],
   windowHeight: number,
@@ -279,17 +192,10 @@ export function resolveSnapPoints(
 }
 
 export const SNAP = {
-  /** How far ahead the release velocity is projected (ms) when choosing a snap point. */
   projectionMs: 200,
-  /** Fraction of the pull past the highest point that the sheet follows (rubber band). */
   rubberBand: 0.25,
 };
 
-/**
- * Sheet height and closing offset while dragging the handle: between snap
- * points the sheet resizes; past the highest it rubber-bands; below the lowest
- * it keeps that height and translates down (towards closing).
- */
 export function dragGeometry(
   baseHeight: number,
   dy: number,
@@ -304,12 +210,6 @@ export function dragGeometry(
   return { height: wanted, translate: 0 };
 }
 
-/**
- * Where a released drag settles. `height` is the unclamped dragged height
- * (baseHeight - dy), `velocity` the finger velocity in px/ms (positive = down).
- * Projects the motion forward and picks the nearest snap point, or 'close' when
- * the projection falls well below the lowest point (or a fast flick down from it).
- */
 export function chooseSnap(
   height: number,
   velocity: number,

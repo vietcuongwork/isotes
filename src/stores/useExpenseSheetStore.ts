@@ -15,7 +15,6 @@ import { create } from "zustand";
 
 const today = toDateId(new Date());
 
-// Module-level, so a reset can't hand out an id a stale lookup still holds
 let lastRateRequest = 0;
 
 interface ExpenseSheetState {
@@ -36,7 +35,6 @@ interface ExpenseSheetState {
   tripName: string;
   expenses: Expense[];
   editingExpenseId: string | null;
-  // The Add draft, set aside while an edit draft fills the fields above
   parkedAddDraft: ExpenseDraft | null;
   setActivity: (activity: Activity) => void;
   setAmount: (amount: string) => void;
@@ -50,16 +48,13 @@ interface ExpenseSheetState {
   setSplitMethod: (splitMethod: SplitMethod) => void;
   setSplitAmounts: (splitAmounts: Record<string, string>) => void;
   setSplitShares: (splitShares: Record<string, number>) => void;
-  // null or the trip currency turns the lens off
   setPaidCurrency: (
     currency: Currency | null,
     startingRateInput: string,
   ) => void;
   setRate: (rateInput: string, rateSource: RateSource) => void;
-  // The rate lookup in flight; only its result applies (spec, "Only the newest request applies")
   pendingRateRequest: number | null;
   beginRateLookup: () => number;
-  // false when the request is no longer pending, so its result was dropped
   applyRate: (
     requestId: number,
     rateInput: string,
@@ -75,12 +70,6 @@ interface ExpenseSheetState {
   endEdit: () => void;
 }
 
-// "members", "currency", "tripName" and "expenses" are session-scoped — live-synced from the trip by
-// useExpensesScreen's effects, not part of the expense being composed. Kept
-// separate from the draft fields so resetDraft() (submit, "Start over") can
-// clear the draft without wiping data that only a screen unmount/remount
-// re-populates. See design_decisions.md "useExpenseSheetStore is reset on
-// ExpensesScreen unmount..." (2026-09-23).
 export const draftInitialState = {
   activity: ACTIVITIES[0],
   amount: "",
@@ -97,8 +86,6 @@ export const draftInitialState = {
   pendingRateRequest: null as number | null,
 };
 
-// Typed text cut to a currency's decimals: "20.50" → "20" for won. Cut at the
-// point first, since formatAmountInput with 0 decimals would join the digits.
 function trimAmountInput(text: string, decimalDigits: number): string {
   if (text === "") return text;
   return decimalDigits === 0
@@ -106,7 +93,6 @@ function trimAmountInput(text: string, decimalDigits: number): string {
     : formatAmountInput(text, decimalDigits);
 }
 
-// The currency the sheet's amounts are typed in
 export const selectLensCurrency = (state: {
   paidCurrency: Currency | null;
   currency: Currency;
@@ -129,7 +115,6 @@ export function pickDraft(state: ExpenseDraft): ExpenseDraft {
   };
 }
 
-// A lookup can't outlive the park, so a loading source comes back as none
 function parkDraft(state: ExpenseDraft): ExpenseDraft {
   const draft = pickDraft(state);
   return draft.rateSource.kind === "loading"
@@ -181,8 +166,6 @@ export const useExpenseSheetStore = create<ExpenseSheetState>((set, get) => ({
   setDate: (date) => set({ date }),
   setMembers: (members) => set({ members }),
   setPaidByMemberId: (paidByMemberId) => set({ paidByMemberId }),
-  // Someone leaving the split drops their typed amount, so their field shows
-  // the placeholder and coming back (Everyone included) starts on auto.
   setSelectedMemberIds: (selectedMemberIds) =>
     set((state) => ({
       selectedMemberIds,
@@ -192,8 +175,6 @@ export const useExpenseSheetStore = create<ExpenseSheetState>((set, get) => ({
         ),
       ),
     })),
-  // Newly selected members reset to defaults (amount back to auto, 1 share)
-  // so re-selecting never pins someone to a stale amount/share count.
   selectMembers: (memberIds) =>
     set((state) => {
       const added = memberIds.filter(
@@ -211,7 +192,6 @@ export const useExpenseSheetStore = create<ExpenseSheetState>((set, get) => ({
         },
       };
     }),
-  // Only draft fields change, so resetDraft needs no matching change
   removeMemberFromDraft: (memberId, ownerId) =>
     set((state) => {
       const splitAmounts = { ...state.splitAmounts };
@@ -231,7 +211,6 @@ export const useExpenseSheetStore = create<ExpenseSheetState>((set, get) => ({
   setSplitMethod: (splitMethod) => set({ splitMethod }),
   setSplitAmounts: (splitAmounts) => set({ splitAmounts }),
   setSplitShares: (splitShares) => set({ splitShares }),
-  // Switching currency keeps the typed digits, cut to the new decimals
   setPaidCurrency: (currency, startingRateInput) =>
     set((state) => {
       const paidCurrency =
@@ -240,7 +219,6 @@ export const useExpenseSheetStore = create<ExpenseSheetState>((set, get) => ({
           : currency;
       const { decimalDigits } = paidCurrency ?? state.currency;
       const rateInput = paidCurrency ? startingRateInput : "";
-      // Paid in passes "" and the lookup fills the rate; a non-empty starting rate counts as the trip's
       const rateSource: RateSource =
         rateInput === "" ? { kind: "none" } : { kind: "trip" };
       return {
@@ -257,7 +235,6 @@ export const useExpenseSheetStore = create<ExpenseSheetState>((set, get) => ({
         ),
       };
     }),
-  // A rate set by hand wins over a lookup still running
   setRate: (rateInput, rateSource) =>
     set({ rateInput, rateSource, pendingRateRequest: null }),
   beginRateLookup: () => {
@@ -281,12 +258,11 @@ export const useExpenseSheetStore = create<ExpenseSheetState>((set, get) => ({
   setDraft: (draft) => set({ ...draft, pendingRateRequest: null }),
   startEdit: (expenseId, draft) =>
     set((state) => {
-      if (state.editingExpenseId === expenseId) return {}; // the kept draft stays
+      if (state.editingExpenseId === expenseId) return {};
       return {
         ...draft,
         editingExpenseId: expenseId,
         pendingRateRequest: null,
-        // Park the Add draft only on the first edit; a second edit replaces the first's draft
         parkedAddDraft:
           state.editingExpenseId === null
             ? parkDraft(state)

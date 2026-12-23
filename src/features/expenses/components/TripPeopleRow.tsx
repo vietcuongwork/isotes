@@ -14,8 +14,6 @@ interface TripPeopleRowProps {
 
 export default function TripPeopleRow(props: TripPeopleRowProps) {
   const { members, tripId } = props;
-  // The owner and a member added in the same second can tie on createdAt,
-  // so You is sorted first here; the stable sort keeps the rest in order
   const sorted = [...members].sort(
     (a, b) => Number(b.isOwner) - Number(a.isOwner),
   );
@@ -32,7 +30,6 @@ export default function TripPeopleRow(props: TripPeopleRowProps) {
       onPress={() => router.push(EXPO_ROUTER.PEOPLE(tripId))}
       className="h-space-12 flex-row items-center gap-space-3 rounded-md bg-ink-100 px-space-3"
     >
-      {/* The "+N" disc is one step darker than the row, as on the Trips card */}
       <TripAvatarStack
         members={sorted}
         ringClassName="bg-ink-100"

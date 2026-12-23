@@ -12,8 +12,6 @@ import { useLiveQuery } from "drizzle-orm/expo-sqlite";
 import { useLocalSearchParams } from "expo-router";
 import { useMemo } from "react";
 
-// Reads the whole trip, as Expenses does: the caption's percent needs the
-// trip total. No payments: this screen has no summary tiles
 export default function useActivityExpensesScreen() {
   const { tripId, activityId } = useLocalSearchParams<{
     tripId: string;

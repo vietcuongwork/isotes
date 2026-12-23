@@ -114,9 +114,6 @@ describe("buildDaySeries", () => {
     expect(series.spanDays).toBe(4);
   });
 
-  // New York falls back on 2026-11-01, a 25-hour day, so a 24-hour step from
-  // its midnight stays on Nov 1. Jest's process.env can't move the clock's
-  // zone: run with TZ=America/New_York on the command to exercise it.
   it("counts the span across the daylight-saving change", () => {
     const series = buildDaySeries({
       expenses: [

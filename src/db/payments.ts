@@ -15,7 +15,7 @@ export async function insertPayment(
   return transformPaymentRow(row);
 }
 
-export type UpdatePaymentResult =
+type UpdatePaymentResult =
   { kind: "updated"; payment: TPayment } | { kind: "not-found" };
 
 export async function updatePayment(
@@ -29,10 +29,10 @@ export async function updatePayment(
     .returning();
   return row
     ? { kind: "updated", payment: transformPaymentRow(row) }
-    : { kind: "not-found" }; // the payment was deleted while the sheet was open
+    : { kind: "not-found" };
 }
 
-export type DeletePaymentResult = { kind: "deleted" } | { kind: "not-found" };
+type DeletePaymentResult = { kind: "deleted" } | { kind: "not-found" };
 
 export async function deletePayment(
   paymentId: string,
@@ -40,11 +40,10 @@ export async function deletePayment(
   const deleted = await db
     .delete(payments)
     .where(eq(payments.id, paymentId))
-    .returning({ id: payments.id }); // none when the id is already gone (Undo tapped twice)
+    .returning({ id: payments.id });
   return deleted.length > 0 ? { kind: "deleted" } : { kind: "not-found" };
 }
 
-// Returns the query itself, so a screen can hand it to useLiveQuery
 export function getPaymentsByTripId(tripId: string) {
   return db
     .select()

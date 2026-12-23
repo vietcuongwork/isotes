@@ -10,8 +10,6 @@ interface MemberSearchFieldProps {
   onChangeQuery: (query: string) => void;
 }
 
-// font and size only: iOS draws single-line TextInput text low when lineHeight is
-// set ([[Learn_react-native_textinput-lineheight-ios]])
 const body = textStyle("body");
 const searchTextStyle = {
   fontFamily: body.fontFamily,
@@ -41,15 +39,12 @@ export default function MemberSearchField(
         style={searchTextStyle}
       />
       {query !== "" && (
-        // NOTE - no token for the 44pt tap target, falling back to h-[44px] w-[44px]
-        // -mr-space-3 eats into the field's 16 padding, so the glyph sits 4 from the edge
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Clear search"
           onPress={() => onChangeQuery("")}
           className="-mr-space-3 h-[44px] w-[44px] items-center justify-center"
         >
-          {/* //NOTE - no filled CircleX icon, falling back to a CircleX filled ink-500 with a card stroke */}
           <CircleX
             size={20}
             strokeWidth={2}

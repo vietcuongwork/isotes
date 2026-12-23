@@ -12,13 +12,10 @@ import { ReactElement } from "react";
 interface PaidInBottomSheetProps {
   visible: boolean;
   onClose: () => void;
-  /** Runs once the sheet has finished closing. */
   onAfterClose: () => void;
-  /** After a new pick; foreign when it isn't the trip currency. */
   onPicked: (foreign: boolean) => void;
 }
 
-/** The amount chip's picker: the currency the expense was paid in. */
 export default function PaidInBottomSheet(
   props: PaidInBottomSheetProps,
 ): ReactElement {
@@ -29,12 +26,9 @@ export default function PaidInBottomSheet(
   const setPaidCurrency = useExpenseSheetStore((s) => s.setPaidCurrency);
   const expenses = useExpenseSheetStore((s) => s.expenses);
 
-  // Every saved expense on the trip counts, the one being edited included
   const used = getTripPaidCurrencies(expenses);
 
   const tripCaption = `${trip.symbol} · no conversion`;
-  // Search results and A to Z: the trip currency keeps its caption (A to Z
-  // leaves it out), others show their symbol
   const getCaption = (currency: Currency) =>
     currency.code === trip.code ? tripCaption : currency.symbol;
 
@@ -54,8 +48,6 @@ export default function PaidInBottomSheet(
     });
   }
 
-  // A pick of the current currency only closes (the picker closes itself).
-  // A foreign pick starts empty; the opener looks its rate up.
   const handleSelect = (currency: Currency) => {
     if (currency.code === lensCode) return;
     setPaidCurrency(currency, "");

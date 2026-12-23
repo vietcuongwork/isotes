@@ -30,30 +30,9 @@ import {
 } from "./sheetMath";
 
 export interface BottomSheetScrollViewProps extends ScrollViewProps {
-  /** Space kept between the focused field and the viewport edge. */
   revealMargin?: number;
 }
 
-/**
- * The sheet's scroll view. It keeps the focused TextInput visible, reports its
- * content height (a sheet without snapPoints sizes from it), and pulls the
- * sheet down when dragged past its top. Outside a sheet it is a ScrollView.
- *
- * It reaches the sheet's bottom edge, so content is drawn behind keyboards and
- * the home indicator, and the covered part becomes bottom `contentInset` (the
- * way UIKit scroll views handle the keyboard). In a dynamic sheet only the
- * home indicator covers it (the sheet rides on the keyboard); in a snap
- * (fixed) sheet the keyboard slides over it. Either way it stays scrollable
- * while the number pad is shown. When the keyboard closes, the content goes
- * back to where it was before it opened, unless the user scrolled meanwhile.
- *
- * The focused field is revealed when a keyboard transition *starts*, against
- * the viewport size the sheet predicts for its end, so the scroll moves
- * together with the keyboard. A second pass when the transition settles
- * corrects any misprediction (normally a no-op).
- *
- * Any TextInput descendant works (it uses the globally focused input).
- */
 export function BottomSheetScrollView({
   revealMargin = 20,
   keyboardShouldPersistTaps = "handled",
@@ -75,26 +54,17 @@ export function BottomSheetScrollView({
     target: null as number | null,
     scrolled: false,
   });
-  // The part of the viewport covered by a keyboard or the home indicator (sheet.coveredAt). Held
-  // as the inset it was computed for, so a safe-area change re-renders it.
   const [coverInset, setCoverInset] = useState(0);
   const coverInsetNow = useRef(0);
   const cover = sheet ? sheet.coveredAt(coverInset) : 0;
-  // In a sheet the home indicator's strip is padding at the end of the content, so the sheet can
-  // take its height from the content's own layout. The bottom inset covers only the rest.
   const safeBottom = sheet ? (host?.safeArea.bottom ?? 0) : 0;
-  // Scroll restore: where the content was when a keyboard opened, and who moved it since.
   const session = useRef<ScrollSession | null>(null);
 
-  // Stable host values only (the context value changes whenever `padUp` flips).
   const onTransitionStart = host?.onTransitionStart;
   const onSettled = host?.onSettled;
   const currentInset = host?.currentInset;
   const inset = host?.inset;
 
-  // During a keyboard transition the scroll follows the keyboard frame by frame (same progress as
-  // the inset), instead of UIKit's own scroll animation, whose timing differs: on a fixed sheet the
-  // content trailed a falling pad by up to ~100pt.
   const following = useRef<string | null>(null);
   const stopFollowing = useCallback(() => {
     if (following.current !== null) inset?.removeListener(following.current);
@@ -126,10 +96,6 @@ export function BottomSheetScrollView({
   );
   useEffect(() => stopFollowing, [stopFollowing]);
 
-  /**
-   * Scrolls the focused field into view; `viewport` overrides the measured height (a prediction),
-   * and `transition` makes the scroll move with the keyboard.
-   */
   const reveal = useCallback(
     (viewport?: number, transition?: KeyboardTransition) => {
       const focused = TextInput.State.currentlyFocusedInput();
@@ -145,13 +111,13 @@ export function BottomSheetScrollView({
             scrollY: m.scrollY,
             viewportHeight:
               viewport ??
-              m.viewport - (sheet ? sheet.coveredAt(coverInsetNow.current) : 0), // the uncovered part
+              m.viewport - (sheet ? sheet.coveredAt(coverInsetNow.current) : 0),
             contentHeight: m.content,
             margin: revealMargin,
           });
           if (offset !== null) scrollTo(offset, transition);
         },
-        () => {}, // the focused input is not inside this scroll view
+        () => {},
       );
     },
     [revealMargin, scrollTo, sheet],
@@ -173,13 +139,8 @@ export function BottomSheetScrollView({
         (sheet ? sheet.viewportDelta(from, to) : 0);
       if (to > 0 && !session.current)
         session.current = { baseline: m.scrollY, auto: false, manual: false };
-      // Closing, not handing over to the other keyboard (a field is still focused during a hand-off).
       const closing = to === 0 && !TextInput.State.currentlyFocusedInput();
-      // More inset: room to scroll right away. Less: it goes once the keyboard has settled, so
-      // nothing jumps mid-way; meanwhile the content moves with the keyboard (below).
       if (covered(to) >= covered(coverInsetNow.current)) applyCover(to);
-      // Back to where the user was before the keyboard opened, or (hand-off) just back within the
-      // new end if the content is past it.
       const end = Math.max(0, m.content - visible);
       const target =
         closing && session.current
@@ -227,8 +188,6 @@ export function BottomSheetScrollView({
         ...rest.scrollIndicatorInsets,
         bottom: (rest.scrollIndicatorInsets?.bottom ?? 0) + cover,
       }}
-      // A reveal can be sent before the new inset is mounted, and UIKit would clamp it to the old
-      // end. revealOffset already clamps to the right range.
       scrollToOverflowEnabled
       onScroll={(e: NativeSyntheticEvent<NativeScrollEvent>) => {
         metrics.current.scrollY = e.nativeEvent.contentOffset.y;
@@ -236,18 +195,17 @@ export function BottomSheetScrollView({
       }}
       onLayout={(e) => {
         metrics.current.viewport = e.nativeEvent.layout.height;
-        // Outside a KeyboardHost there is no transition signal: reveal on resize.
         if (!host) reveal();
         onLayout?.(e);
       }}
       onContentSizeChange={(w, h) => {
-        metrics.current.content = h - safeBottom; // the scroll math keeps measuring without the strip
+        metrics.current.content = h - safeBottom;
         sheet?.reportContentHeight(h);
         onContentSizeChange?.(w, h);
       }}
       onScrollBeginDrag={(e) => {
         tap.current.scrolled = true;
-        stopFollowing(); // the finger takes over
+        stopFollowing();
         if (session.current) session.current.manual = true;
         rest.onScrollBeginDrag?.(e);
       }}
@@ -263,9 +221,6 @@ export function BottomSheetScrollView({
         collapsable={false}
         testID="keyboard-aware-content"
         style={safeBottom ? { paddingBottom: safeBottom } : undefined}
-        // A tap anywhere that isn't a text input closes whichever keyboard is up (pad or system),
-        // buttons included. Raw touch events fire even when a child (a button) handles the press,
-        // so the button still gets this same tap. Scrolls and drags don't count.
         onTouchStart={(e) => {
           const { pageX, pageY, target } = e.nativeEvent;
           tap.current = {
@@ -282,7 +237,6 @@ export function BottomSheetScrollView({
             e.nativeEvent.pageY - t.y,
           );
           if (!host) return;
-          // Decide after the tap's own focus change: a tap on a text input keeps a keyboard.
           requestAnimationFrame(() => {
             const focused = TextInput.State.currentlyFocusedInput();
             const dismiss = tapDismissesKeyboard({
@@ -291,7 +245,6 @@ export function BottomSheetScrollView({
               persistAlways: keyboardShouldPersistTaps === "always",
               hasFocus: !!focused,
               targetTag: t.target,
-              // findNodeHandle accepts Fabric host instances at run time; its typings predate them.
               focusedTag: focused
                 ? findNodeHandle(focused as unknown as View)
                 : null,
