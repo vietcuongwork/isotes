@@ -6,7 +6,6 @@ import {
   DayTotal,
 } from "@/features/insights/helpers/buildDaySeries";
 import { dayBarTone, DayBarTone } from "@/features/insights/helpers/dayBarTone";
-import { formatCompactAmount } from "@/features/insights/helpers/formatCompactAmount";
 import {
   formatDayBarLabel,
   formatDayColumnLabel,
@@ -230,13 +229,6 @@ function DayPlot(props: DayPlotProps) {
                 )}
               >
                 {isToday ? "Today" : formatDayColumnLabel(day.dateId)}
-              </Text>
-              <Text
-                numberOfLines={1}
-                style={tabularNums}
-                className={cn("text-ink-900 text-label", labelClassName)}
-              >
-                {formatCompactAmount(day.total)}
               </Text>
             </View>
           );

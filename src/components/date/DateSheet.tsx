@@ -10,7 +10,7 @@ import { ReactElement, useState } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-interface PaymentDateSheetProps {
+interface DateSheetProps {
   visible: boolean;
   date: string;
   onSelect: (dateId: string) => void;
@@ -19,7 +19,7 @@ interface PaymentDateSheetProps {
 
 // Its own component so the shown month resets to the selected date on every
 // open: the sheet unmounts its children while hidden
-function PaymentDateContent(props: {
+function DateContent(props: {
   date: string;
   onSelect: (dateId: string) => void;
 }): ReactElement {
@@ -65,10 +65,9 @@ function PaymentDateContent(props: {
   );
 }
 
-// The payment's child date sheet: Add expense's pills and calendar, any date allowed
-export default function PaymentDateSheet(
-  props: PaymentDateSheetProps,
-): ReactElement {
+// Child date sheet for Add expense and Record payment; any date allowed. The
+// opener owns the date: Add expense passes a store-backed onSelect
+export default function DateSheet(props: DateSheetProps): ReactElement {
   const { visible, date, onSelect, onClose } = props;
   const safeAreaInsets = useSafeAreaInsets();
 
@@ -82,7 +81,7 @@ export default function PaymentDateSheet(
       closeVariant="done"
       safeAreaInsets={safeAreaInsets}
     >
-      <PaymentDateContent date={date} onSelect={onSelect} />
+      <DateContent date={date} onSelect={onSelect} />
     </BottomSheet>
   );
 }

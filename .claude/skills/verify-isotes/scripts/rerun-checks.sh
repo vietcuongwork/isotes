@@ -7,17 +7,17 @@
 # Flows with a Needs line are skipped unless --with-temp. why: an acceptance re-run once ran a
 # delay-dependent flow without its delay; its pass proved nothing and deleted a fixture person
 # ([[Feat_person-detail_implementation]] T24).
-# Usage: ctr.sh <slug> [--with-temp]
-# Prints one line per flow and writes the same lines to .sim/maestro/ctr-<slug>-<time>.txt.
+# Usage: rerun-checks.sh <slug> [--with-temp]
+# Prints one line per flow and writes the same lines to .sim/maestro/checks-<slug>-<time>.txt.
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 2
 here=.claude/skills/verify-isotes/scripts
 
-[ $# -ge 1 ] || { echo 'usage: ctr.sh <slug> [--with-temp]' >&2; exit 2; }
+[ $# -ge 1 ] || { echo 'usage: rerun-checks.sh <slug> [--with-temp]' >&2; exit 2; }
 dir=.sim/ctr/$1
 with_temp=${2:-}
-[ -d "$dir" ] || { echo "ctr.sh: no folder $dir" >&2; exit 2; }
-summary=.sim/maestro/ctr-$1-$(date +%m%d-%H%M%S).txt
+[ -d "$dir" ] || { echo "rerun-checks.sh: no folder $dir" >&2; exit 2; }
+summary=.sim/maestro/checks-$1-$(date +%m%d-%H%M%S).txt
 mkdir -p .sim/maestro
 
 say() { echo "$1" | tee -a "$summary"; }
@@ -36,6 +36,19 @@ run_flow() {
   ' 600 "$here/flow.sh" "$@" >/dev/null 2>&1
 }
 
+# Header values are read verbatim, so a note after one breaks the lookup
+# (why: [[Feat_insights-share-image_review]] Retro proposal 1)
+bad=0
+for f in "$dir"/*.yaml; do
+  needs=$(sed -n 's/^# Needs: //p' "$f" | head -1)
+  [ -z "$needs" ] && continue
+  if [[ ! "$needs" =~ ^[A-Za-z0-9._-]+\.patch$ ]] || [ ! -f "$dir/$needs" ]; then
+    say "BAD HEADER $(basename "$f"): '# Needs: $needs' is not one .patch file in $dir. Why: rerun-checks.sh applies it with git apply. Fix: name the patch alone, and move notes to a plain '# ' line (a fixture goes on '# Fixture:')."
+    bad=1
+  fi
+done
+[ "$bad" = 0 ] || exit 2
+
 if [ -f "$dir/setup.yaml" ]; then
   run_flow "$dir/setup.yaml" || { say "FAIL setup (stopping)"; exit 1; }
   say "PASS setup"
@@ -52,7 +65,7 @@ for f in "$dir"/*.yaml; do
   args=()
   prefix=$(sed -n 's/^# Trip: //p' "$f" | head -1)
   if [ -n "$prefix" ]; then
-    IFS='|' read -r A_ID A < <("$here/trip.sh" "$prefix") || { say "FAIL $name: no trip '$prefix'"; continue; }
+    IFS='|' read -r A_ID A < <("$here/trip.sh" "$prefix") || { say "FAIL $name: no trip '$prefix'. '# Trip:' takes a bare trip-name prefix; move any note to a plain '# ' line."; continue; }
     args=(-e A="$A" -e A_ID="$A_ID")
   fi
 
@@ -73,4 +86,4 @@ for f in "$dir"/*.yaml; do
       { say "STOP: src differs after reversing $patch"; exit 3; }
   fi
 done
-echo "ctr.sh: summary → $summary"
+echo "rerun-checks.sh: summary → $summary"

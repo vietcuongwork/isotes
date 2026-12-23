@@ -12,7 +12,9 @@
 set -euo pipefail
 slug=${1:?usage: deferred.sh <slug> [--final]}
 final=${2:-}
-vault=/Users/admin/repository/vault/isotes
+# The vault is the Obsidian server's folder. .mcp.json is private, so only the main checkout has it.
+main=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
+vault=$(jq -er '.mcpServers.obsidian.args[-1]' "$main/.mcp.json")
 plan="$vault/Feat_${slug}_planning.md"
 impl="$vault/Feat_${slug}_implementation.md"
 [ -f "$plan" ] || { echo "deferred: no $plan"; exit 2; }

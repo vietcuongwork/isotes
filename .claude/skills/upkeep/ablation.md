@@ -1,0 +1,11 @@
+# Ablation
+
+Checks whether a piece of the harness still earns its place, by running the same tasks with it and without it. Method from pstack's eval playbook (https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/playbooks/eval.md), cut to one model and script-graded checks: no multi-model arena and no judge from another vendor.
+
+1. **Write the rules down first.** In the vault's `Ref_upkeep.md`, before any run: the candidate (the lines removed), the tasks, the checks, a cost cap, and the decision rule. Default rule: delete the candidate when the run without it passes at least as many checks as the run with it, over 2 trials each. A gap of one check in either direction is inconclusive: keep the candidate and say so. Don't change the rule after seeing results.
+2. **Tasks.** Each task is a file in `tasks/<name>.md`, built from a past setback in a review note's "Lessons and retro" ("What planning missed" in notes before 2026-12-19): the prompt as a user would write it, the commit to start from, and checks a script can run (`npx tsc --noEmit`, one Jest file, lint, `pnpm plan:check`, a grep). Code-only tasks, no simulator. Before the first ablation, build 3 to 5 tasks plus one negative-control task: work the candidate has nothing to do with, which catches a rule that bloats or derails unrelated work.
+3. **Pilot.** Run the with-arm once on each task. A task it passes in full or fails in full can't show a difference: replace it before the real runs.
+4. **Blind.** Prompts, worktree names and branch names carry the task's goal only. Words like eval, test run, ablation, judge, score or benchmark tell the agent it is being measured, so they stay out.
+5. **Arms.** With: the harness as it is. Without: the same, with the candidate removed. Each trial runs in a fresh worktree at the task's commit, as `claude -p "<prompt>" --output-format json`, on the model the candidate's phase uses. Log each trial's `total_cost_usd`.
+6. **Grade** from the checks and from the files the transcript shows were read, never from the agent's own report of what it did. Count every trial, a crash or a timeout included. Read the failing trials' output and one passing pair; the checks already graded the rest.
+7. **Record** each arm's pass counts and cost in `Ref_upkeep.md`, apply the rule from step 1, and delete the worktrees.

@@ -11,7 +11,7 @@ four-digit number, then a short hyphenated slug. Every ADR gets a row in
 
 - **Status:** accepted
 - **Date:** {YYYY-MM-DD}
-- **Area:** {data | money | state | sheets | tooling}
+- **Area:** {data | money | state | sheets | tooling | ui}
 
 **Decision**
 {What we chose, stated plainly.}
@@ -27,7 +27,7 @@ four-digit number, then a short hyphenated slug. Every ADR gets a row in
 ```
 
 Name the concept and the module that owns it, not line numbers: the decision should
-still read true after a refactor. Add a new area only when none of the five fits.
+still read true after a refactor. Add a new area only when none of the six fits.
 
 ## Changing a decision
 

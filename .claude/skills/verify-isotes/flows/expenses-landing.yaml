@@ -1,0 +1,84 @@
+# Run and tree-read commands: ../SKILL.md "Drive" (one driver per session).
+# Insights bar and Biggest tile land on a day in the Expenses list (Fix_expenses-landing).
+# Trip: Flow share-long (60 days, Oct 6 is the oldest day, so its card ends the list).
+#   IFS='|' read -r A_ID A < <(.claude/skills/verify-isotes/scripts/trip.sh "Flow share-long")
+#   flow.sh expenses-landing.yaml -e A="$A" -e A_ID="$A_ID"
+appId: com.anonymous.isotes
+name: expenses-landing
+---
+- stopApp
+- openLink: isotes:///${A_ID}/expense
+- extendedWaitUntil:
+    visible: "${A}"
+    timeout: 15000
+- tapOn: "Insights, tab, 3 of 3"
+# The chart opens on the newest days; ten drags bring Oct 6 into view.
+- repeat:
+    times: 10
+    commands:
+      - swipe:
+          start: 10%, 34%
+          end: 90%, 34%
+          duration: 150
+- tapOn: "Tuesday Oct 6, .*"
+# Oct 6 is the last day, so the list stops with its card at the top. Oct 7's header
+# then sits above the list's top edge, still in the tree (y -19 to 8) but not below
+# the menu button; a landing that stops short leaves it below the button and times out.
+- extendedWaitUntil:
+    visible: "Tuesday, Oct 6"
+    timeout: 8000
+- extendedWaitUntil:
+    notVisible:
+      text: "Wednesday, Oct 7"
+      below: "Open menu"
+    timeout: 8000
+
+# Again after a drag to the top: the list is far from the target.
+- repeat:
+    times: 14
+    commands:
+      - swipe:
+          start: 50%, 25%
+          end: 50%, 90%
+          duration: 80
+# A tap while the list still coasts only stops it, so wait before the tab tap.
+- waitForAnimationToEnd:
+    timeout: 4000
+- tapOn: "Insights, tab, 3 of 3"
+- tapOn: "Tuesday Oct 6, .*"
+- extendedWaitUntil:
+    visible: "Tuesday, Oct 6"
+    timeout: 8000
+- extendedWaitUntil:
+    notVisible:
+      text: "Wednesday, Oct 7"
+      below: "Open menu"
+    timeout: 8000
+
+# The Biggest tile (Oct 6 holds the largest expense) lands with its row above the tab bar.
+- repeat:
+    times: 14
+    commands:
+      - swipe:
+          start: 50%, 25%
+          end: 50%, 90%
+          duration: 80
+# A tap while the list still coasts only stops it, so wait before the tab tap.
+- waitForAnimationToEnd:
+    timeout: 4000
+- tapOn: "Insights, tab, 3 of 3"
+- scrollUntilVisible:
+    element: "Biggest, .*"
+    direction: DOWN
+- tapOn: "Biggest, .*"
+- extendedWaitUntil:
+    visible: "Tuesday, Oct 6"
+    timeout: 8000
+- assertVisible:
+    text: "Day 2026-10-06, .*"
+    above: "Expenses, tab, 1 of 3"
+- extendedWaitUntil:
+    notVisible:
+      text: "Wednesday, Oct 7"
+      below: "Open menu"
+    timeout: 8000

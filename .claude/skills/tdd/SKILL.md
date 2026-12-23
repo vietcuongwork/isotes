@@ -1,6 +1,6 @@
 ---
 name: tdd
-description: Test-first red→green loop with Jest. Use only (a) on an implementation task tagged TDD in a Feat_ planning or Fix_ note, or (b) when diagnosing-bugs reaches Phase 5 and a correct seam exists. Not for behaviour only observable on device (rendering, focus, gestures, keyboard timing).
+description: Test-first red→green loop. Use only (a) on an implementation task tagged TDD in a Feat_ planning or Fix_ note, or (b) when diagnosing-bugs reaches Phase 5 and a correct seam exists. Not for behaviour only observable in the running app (rendering, focus, gestures, timing).
 ---
 
 # Test-Driven Development
@@ -9,11 +9,11 @@ TDD is the red → green loop. This skill is the reference that makes that loop 
 
 When exploring the codebase, read `GLOSSARY.md` (if it exists) so test names and interface vocabulary match the project's domain language, and respect the accepted ADRs in the area you're touching (`documentation/adr/README.md`).
 
-## Scope in isotes
+## Scope
 
-- **TDD**: anything callable as a plain function — split/remainder math (`splitHelpers.ts`), transforms, DB access functions, and pure logic extracted from UI (e.g. `sheetMath`, `keyboardInset` in `src/components/sheet-keyboard/__tests__/`).
-- **Not TDD → Sim-verified**: rendering, focus/blur, gestures, keyboard timing, NativeWind styling. Jest can pass while the device fails here (see `.claude/rules/isotes-code-style.md`, Pressable function styles), so a green test is false confidence.
-- Tests live in a `__tests__/` folder next to the code. Run one file with `pnpm test -- <path>`, the full suite once at the end of the task.
+- **TDD**: anything callable as a plain function — calculations, transforms, and pure logic extracted from UI. The verify skill's `PLANNING.md` names this app's seams, the code that can't be one, and where tests live.
+- **Not TDD → checked Live**: rendering, focus, gestures, timing, styling. A unit test can pass while the app fails here, so a green test is false confidence.
+- Run one test file at a time, and the full suite once at the end of the task.
 
 ## What a good test is
 
@@ -39,6 +39,6 @@ When the shape of that interface is itself in question (how deep the module is, 
 
 ## Rules of the loop
 
-- **Red before green.** Propose the failing test, write and run it after approval, and show it failing. Then propose only enough code to pass it — each file per "Smallest steps" (AGENTS.md). Don't anticipate future tests or add speculative features.
+- **Red before green.** Propose the failing test, write and run it after approval, and show it failing. Then propose only enough code to pass it, as a second proposal (harness.md "How changes land"). Don't anticipate future tests or add speculative features.
 - **One slice at a time.** One seam, one test, one minimal implementation per cycle.
 - **Refactoring is not part of the loop.** It belongs to the review stage (see the `review-two-axis` skill), not the red → green implementation cycle.

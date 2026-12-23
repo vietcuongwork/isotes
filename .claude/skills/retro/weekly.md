@@ -15,10 +15,8 @@ It proposes and reads. It edits only the vault note `Ref_usage-report.md`, only 
 4. **Write This week**, in this order:
    - **Waiting.** Each proposal unanswered (`later`, or an empty cell) for 2 weeks or more, with its date and signal. Omit the list when there are none.
    - **Purposes and focus.** One reading per Purposes entry and per `open` Current focus entry. Each cites the numbers it rests on (cost per task, simulator cost per task, rework per task, tokens per unit) and the week they come from.
-   - **Experiments.** For each `open` Current focus entry, apply the Experiments step in `SKILL.md`. For model routing, print implement's rework per task for the week next to the worst baseline week (W41 to W43), the two numbers the early-revert rule compares.
    - **Proposed action.** One item from the report's "Where to save", with its cost and the change to try. Add it to Decisions (step 5) unless Decisions already has it.
    - **Setback layers.** The tally from `SKILL.md`, over the Deviation lines of tasks written that week. The report's By phase labels line has the counts. Name the largest layer.
-   - **Routing gaps.** The "Routing gaps" step in `SKILL.md`.
    - **Principle pruning.** Only when the week number is a multiple of 4. The "Principle pruning" step in `SKILL.md`.
    - **Results.** For each `accept` row with no Result and a week of data since its date, one line with the row's signal number before and after.
 

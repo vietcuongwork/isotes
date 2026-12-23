@@ -1,7 +1,8 @@
 #!/bin/bash
 # dry-run.sh <scenario>: build the scratch repo and a stub run.json, print the run folder.
 # Scenarios: ok, continue, continue3, crash, crash2, limit, limit-forever, hardstop,
-# branch-main, branch-nocommit, branch-worktree, handoff.
+# nostageword, added, branch-main, branch-nocommit, branch-worktree, handoff, error-result.
+# limit-forever and error-result need dry-bin/ first on the driver's PATH.
 set -eu
 SCENARIO="${1:?usage: dry-run.sh <scenario>}"
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
@@ -12,6 +13,12 @@ stub() { # stub <name> <model> <effort> <word>: one stage object
   jq -n --arg n "$1" --arg m "$2" --arg e "$3" --arg w "$4" '{
     name: $n, model: $m, effort: $e,
     prompt: ("Append the line " + $n + " to stub.txt in the current directory, using a shell command. Then end your reply with a last line that is exactly the following text, with nothing after it: " + $w)}'
+}
+
+# fake <name> <text> <is_error>: a stage answered by dry-bin/claude, not a model
+fake() {
+  jq -n --arg n "$1" --arg t "$2" --argjson e "$3" \
+    '{name: $n, model: "haiku", effort: "low", prompt: "fake", fake: {text: $t, error: $e}}'
 }
 
 # counted <name> <k> <word1> <word2>: append a line, then answer word1 until the line has been seen k times
@@ -76,8 +83,13 @@ case "$SCENARIO" in
   continue3) stages=$(jq -s '.' <(stub stage-a haiku low "continue T1") <(stub stage-b haiku low done)) ;;
   crash | crash2) stages=$(jq -s '.' <(stub stage-a haiku low done) <(slow stage-b done) <(stub stage-c haiku low done)) ;;
   limit) stages=$(jq -s '.' <(counted stage-a 2 "Claude usage limit reached" done) <(stub stage-b haiku low done)) ;;
-  limit-forever) stages=$(jq -s '.' <(stub stage-a haiku low "Claude usage limit reached") <(stub stage-b haiku low done)) ;;
+  limit-forever) stages=$(jq -s '.' <(fake stage-a "Claude usage limit reached" false) <(fake stage-b done false)) ;;
+  error-result) stages=$(jq -s '.' <(fake stage-a "API Error: 500 internal" true) <(fake stage-b done false)) ;;
   hardstop) stages=$(jq -s '.' <(stub stage-a haiku low done) <(stub stage-b haiku low "stopped: file not in plan") <(stub stage-c haiku low done)) ;;
+  # a last line that is prose, not a stage word: the driver's own harness stop
+  nostageword) stages=$(jq -s '.' <(stub stage-a haiku low done) <(stub stage-b haiku low "The line is appended and the stage is finished.") <(stub stage-c haiku low done)) ;;
+  # review adds a phase; start with AUTOPILOT_ALL_ADDED_STUB set so the inserted stage is a stub too
+  added) stages=$(jq -s '.' <(stub review haiku low "added phase-x") <(stub acceptance haiku low done)) ;;
   *) echo "unknown scenario: $SCENARIO" >&2; exit 2 ;;
 esac
 
@@ -87,7 +99,7 @@ git -C "$DRY" init -q -b main
 echo "dry" > "$DRY/README.md"
 git -C "$DRY" add README.md
 git -C "$DRY" -c user.name=dry -c user.email=dry@example.com commit -q -m "dry baseline"
-# the dry run stands in for the launcher's worktree step (no isotes package to warm)
+# the dry run stands in for the launcher's worktree step (no app to prepare)
 [ -n "$WT" ] && git -C "$DRY" worktree add -q -b feature/stub "$WT"
 # the handoff stages write vault notes: give the scratch repo the real obsidian server
 if [ "$SCENARIO" = handoff ]; then

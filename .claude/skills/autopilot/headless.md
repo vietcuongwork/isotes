@@ -15,7 +15,7 @@ Read vault notes only with the Obsidian MCP (`search_notes`, `read_note`), inclu
 
 ## The acceptance gate
 
-In a run, the review gate (`autopilot` Preflight, and the planning note's "`Feat_{slug}_review` `done`" blocker) is met when the review stage ended `done` in `run.json` `history`. The review note stays `in-progress` until the launching session's handoff review, so don't stop on its status.
+In a run, the review gate (`autopilot` Preflight, and the planning note's "`Feat_{slug}_review` `done`" blocker) is met when the review stage ended `done` or `added <phase>` in `run.json` `history`. The review note stays `in-progress` until the launching session's handoff review, so don't stop on its status.
 
 ## A stuck task
 
@@ -27,7 +27,7 @@ In a run, the review gate (`autopilot` Preflight, and the planning note's "`Feat
 
 ## Finishing the phase
 
-- Commit the green Demo: write the message in the `commit-message` format, with no `Co-Authored-By` or `Claude-Session` line, to `$AUTOPILOT_ALL_RUN/commit-msg.txt`, then run `.claude/skills/autopilot-all/commit-phase.sh <phase> $AUTOPILOT_ALL_RUN/commit-msg.txt` from the checkout the phase changed. It marks the green Demo, stages the project paths and commits, and the driver logs the commit. Never use a raw `git commit`, never push, and never open a pull request.
+- Commit the green Demo: write the message in the `commit-message` format, with no `Co-Authored-By` or `Claude-Session` line, to `$AUTOPILOT_ALL_RUN/commit-msg.txt`, then run `.claude/skills/autopilot-all/commit-phase.sh <phase> $AUTOPILOT_ALL_RUN/commit-msg.txt` from the checkout the phase changed. It marks the green Demo, stages the paths in CLAUDE.md's "Commit paths" row and commits, and the driver logs the commit. Never use a raw `git commit`, never push, and never open a pull request.
 - Skip "fresh session" in Preflight and "the user commits" in Finish. Write no diary entry, because the launching session writes the one entry for the run.
-- The run's own simulator may relaunch, reset and run `cleanup.sh` with no question.
+- The run may relaunch, reset and clean up its own test environment with no question.
 - End the reply with the stage word on its own last line: `done`, `continue <task>` or `stopped: <reason>`.

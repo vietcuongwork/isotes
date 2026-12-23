@@ -10,6 +10,11 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { fonts } from "@/assets/fonts";
 import { colors } from "@/themes/color";
 import "../../global.css";
+import { FlashList } from "@shopify/flash-list";
+import { remapProps } from "nativewind";
+
+// FlashList hands contentContainerStyle to its ScrollView, so this lets a className reach it
+remapProps(FlashList, { contentContainerClassName: "contentContainerStyle" });
 
 // Set native root view background color before anything mounts. Light, because
 // iOS rounds the lower screen's corners during a swipe back and this shows there
@@ -34,7 +39,7 @@ export default function RootLayout() {
     useDatabaseMigrations();
   useStudio();
 
-  // [lifecycle] lines are permanent: .sim/cu.sh waits for "ready", and a
+  // [lifecycle] lines are permanent: verify-isotes/scripts/app.sh waits for "ready", and a
   // failed migration otherwise renders null with no log
   useEffect(() => {
     if (migrationError)

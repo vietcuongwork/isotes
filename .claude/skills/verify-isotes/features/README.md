@@ -11,6 +11,20 @@ This directory is the maintained source for verifying isotes' user-facing behavi
 ## Driving conventions
 
 - Every recipe is a flow in `../flows/`, run with SKILL.md's "Whole flow" command; it cold-starts the app with `launchApp`.
+- **Reach a trip with no taps:** links work on a cold start only, so stop the app first. Escape `( ) + . ?` in a trip name used as a text selector.
+
+  ```yaml
+  appId: com.anonymous.isotes
+  ---
+  - stopApp
+  - openLink: isotes:///<tripId>/expense
+  - extendedWaitUntil:
+      visible: "<trip name>"
+      timeout: 15000
+  ```
+
+- **Stable handles:** `Add expense` (the `+`), `id: number-pad`, `id: sheet-close`, `Expenses, tab, 1 of 3` (`selected: true` when open). Trip cards' labels are compound (`<name>, +₫9,666, 5 expenses · …`): match them by regex.
+- **Baseline trip:** a screenshot baseline must outlive `cleanup.sh`, so its flow opens the trip the script protects (`BASELINE`, named `Flow golden-path 10-15 19:44`) or a trip named outside the `Flow …` pattern. A baseline taken on an ordinary flow trip lost that trip, and its title then differed behind every sheet.
 - Select by accessibility label, `testID` (`id:`) or visible text, never `point:`. Text selectors are full-string regex.
 - A task that renames, removes or replaces a labelled element, or puts a new screen in a flow's path, updates the flows and the feature file that use it in the same task. An assertion that changes because the spec changed on purpose needs the user's OK first, logged on the task's Deviation line ("Frozen targets" in CLAUDE.md).
 - A flow that writes creates its own trip, `Flow <flow> <MM-DD HH:mm>`, and never edits or deletes another. `../scripts/cleanup.sh` removes flow trips at the end of a test session (SKILL.md, Cleanup).
@@ -25,7 +39,9 @@ This directory is the maintained source for verifying isotes' user-facing behavi
 - Save each check flow a `[Live]` task writes in `.sim/ctr/<feature-slug>/`, named by the acceptance criterion it checks (`c07-chips.yaml`), with its measuring command (`pixels.sh`, `traits.sh`, `db.sh`) as a comment at the top. A task that renames a label greps this folder as well as `flows/`.
 - The folder's `setup.yaml` creates its own trip, `Flow ctr-<feature-slug> <MM-DD HH:mm>`, and adds every person the checks need, so no check reads or changes another flow's trip. A check that removes or renames someone does it to a person only that check uses. why: checks that deleted and renamed people on a shared trip needed hand restores, and `cleanup.sh` later deleted that trip with 17 checks tied to it ([[Feat_person-detail_implementation]] T24).
 - Each check's header names its trip by prefix, never with a date stamp (`# Trip: Flow ctr-<feature-slug>`). A check that needs temporary code adds `# Needs: <name>.patch`, a `git diff` saved next to it in the folder.
-- The acceptance task re-runs the folder with `../scripts/ctr.sh <feature-slug> --with-temp`. It runs `setup.yaml`, then each check on the newest trip its header names. It applies a check's patch only for that check, and it writes a PASS/SKIP/FAIL summary file.
+- A check removes or renames only a person its folder's `setup.yaml` added.
+- **A patch follows its file:** a `*.patch` names exact lines, so an edit to the file it targets can break it, and `rerun-checks.sh` then reports `SKIP … no longer applies` only when the check runs. After editing such a file, run `git apply --check` on each patch that targets it, in the same task, and rebuild any that fail before the live check.
+- The acceptance task re-runs the folder with `../scripts/rerun-checks.sh <feature-slug> --with-temp`. It runs `setup.yaml`, then each check on the newest trip its header names. It applies a check's patch only for that check, and it writes a PASS/SKIP/FAIL summary file.
 
 ## Feature entry contract
 

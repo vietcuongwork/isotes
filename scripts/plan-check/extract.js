@@ -84,33 +84,6 @@ function packageName(from) {
   return from.startsWith("@") ? parts.slice(0, 2).join("/") : parts[0];
 }
 
-/** [{ task, text }] for each `- **Verify:**` line, with the number of the `**T{n} — …**` bullet above it. */
-function verifyLines(markdown) {
-  const out = [];
-  let task = null;
-  for (const line of markdown.split("\n")) {
-    const head = line.match(/^- \[[ x]\] \*\*T(\d+)\b/);
-    if (head) task = Number(head[1]);
-    const verify = line.match(/^\s*- \*\*Verify:\*\*\s*(.*)$/);
-    if (verify && task !== null) out.push({ task, text: verify[1] });
-  }
-  return out;
-}
-
-// What a headless run can't do. "device pass" counts as the real iPhone.
-const AUTOPILOT_TERMS = [
-  ["computer use", /computer use/i],
-  ["Device Hub", /device hub/i],
-  ["real iPhone", /real iphone|device pass/i],
-  ["VoiceOver", /voiceover/i],
-  ["Plannotator", /plannotator/i],
-];
-
-/** The terms in `text` that a headless run can't do, each once. */
-function autopilotBlocks(text) {
-  return AUTOPILOT_TERMS.filter(([, re]) => re.test(text)).map(([t]) => t);
-}
-
 /** src/ paths a task deletes or moves: "Delete `src/…`", "git rm src/…", "git mv src/…". */
 function deletedPaths(text) {
   const re = /(?:\b[Dd]elete|\bgit (?:rm|mv))\s+`?(src\/[\w./-]+)/g;
@@ -123,7 +96,5 @@ module.exports = {
   inlineClassNames,
   imports,
   packageName,
-  verifyLines,
-  autopilotBlocks,
   deletedPaths,
 };

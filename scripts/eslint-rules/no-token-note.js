@@ -1,4 +1,4 @@
-// Every arbitrary [Npx] class needs a "no token" note nearby (AGENTS.md "No-token styles")
+// Every arbitrary [Npx] class needs a "no token" note nearby
 const ARBITRARY_PX = /(^|[\s"'`:])(-?[a-z][a-z0-9-]*-\[[0-9.]+px\])/;
 const NOTE = /no token/i;
 // The note may sit up to 2 lines above the tag, e.g. with a second comment line between
@@ -12,7 +12,7 @@ module.exports = {
     },
     messages: {
       missing:
-        'Arbitrary "{{value}}" with no no-token note. Why: AGENTS.md "No-token styles" keeps fallbacks greppable until a token exists. Fix: a comment containing "no token" within 2 lines above the element, naming what is missing and what you fell back to.',
+        'Arbitrary "{{value}}" with no no-token note. Why: the note keeps fallbacks greppable until a token exists. Fix: a comment containing "no token" within 2 lines above the element, naming what is missing and what you fell back to.',
     },
     schema: [],
   },

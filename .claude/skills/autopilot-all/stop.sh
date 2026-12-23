@@ -32,6 +32,6 @@ done
 for p in $pid $spid; do kill -KILL "$p" 2> /dev/null; done
 
 t=$(mktemp "$RUN/.run.XXXXXX")
-jq '.state="stopped (user)" | .reason="user" | .stage_pid=null' "$J" > "$t" && mv "$t" "$J"
+jq --arg t "$(date -u +%FT%TZ)" '.state="stopped (user)" | .kind="user" | .reason="user" | .ended=$t | .stage_pid=null' "$J" > "$t" && mv "$t" "$J"
 echo "run end stopped (user)" >> "$RUN/log"
 echo "stopped (user)"

@@ -52,4 +52,4 @@ sqlite3 "$db" "BEGIN;
   COMMIT;"
 echo "after:  $(sqlite3 "$db" "$COUNTS")"
 echo "restore: xcrun simctl terminate $SIM $BUNDLE; rm -f \"$db-wal\" \"$db-shm\"; for s in \"\" -wal -shm; do [ -e \"$backup.db\$s\" ] && cp \"$backup.db\$s\" \"$db\$s\"; done"
-.sim/cu.sh relaunch
+"$(dirname "$0")/app.sh" relaunch
